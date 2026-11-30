@@ -1,6 +1,6 @@
-# Publicação da V2 em v2.salesanalyzer.app
+# Publicação da V2 em zoe.salesanalyzer.app
 
-Este roteiro descreve o Web V2 público compilado com o override Traefik e o contrato da API V2 conferido no commit `816a53d`. O Web é publicado em um projeto Docker próprio e atende somente `v2.salesanalyzer.app`; a configuração de `www.salesanalyzer.app` permanece no projeto atual.
+Este roteiro descreve o Web V2 público compilado com o override Traefik e o contrato da API V2 conferido no commit `816a53d`. O Web é publicado em um projeto Docker próprio e atende somente `zoe.salesanalyzer.app`; a configuração de `www.salesanalyzer.app` permanece no projeto atual.
 
 ## Produção em 23/11/2026 · carregamento da V2
 
@@ -12,7 +12,7 @@ A V2 pública executa a correção de carregamento do commit `500baf4`. No Radar
 | SHA-256 do pacote `.tar.gz` | `31b18d0d24d0a9b6040324b20ea6a977accb3b161d16688c4e06c3eba01fce64` |
 | Revisão preservada para rollback | `c6b9482e` |
 
-Após a publicação, `/healthz` respondeu por HTTPS com HTTP 200, estado `ok` e a revisão dos fontes acima. As páginas iniciais da V2 e da V1 responderam com HTTP 200. [Saúde da V2](https://v2.salesanalyzer.app/healthz) · [V2](https://v2.salesanalyzer.app/) · [V1](https://www.salesanalyzer.app/)
+Após a publicação, `/healthz` respondeu por HTTPS com HTTP 200, estado `ok` e a revisão dos fontes acima. As páginas iniciais da V2 e da V1 responderam com HTTP 200. [Saúde da V2](https://zoe.salesanalyzer.app/healthz) · [V2](https://zoe.salesanalyzer.app/) · [V1](https://www.salesanalyzer.app/)
 
 O fluxo Radar → Conversa → Ganho passou nos testes locais com vendedor e gestor fictícios, em desktop e celular. A homologação desse fluxo com vendedor e conversa reais continua pendente.
 
@@ -43,7 +43,7 @@ docker image save -o sales-v2-web-amd64.tar "$SA_WEB_IMAGE"
 
 O backend deve expor a API `http://sa-v2-api:4331` na rede Docker definida em `SA_BFF_NETWORK`. O perfil `deploy/production/compose.yaml` em preparação atribui o alias `sa-v2-api` somente à API nessa rede `bff`, sem publicar API, GoTrue ou bancos no host. O nome efetivo da rede é `<projeto-backend>_bff`. O Traefik existente roda em rede `host`, e seu Docker provider alcança o Web pelo IP do contêiner nessa bridge BFF. Use somente o `bff.env` do backend de produção, fora do pacote e do repositório, para fornecer `SA_API_URL`, `SA_BFF_NETWORK` e `SA_SERVICE_KEY`. A chave precisa ser a mesma configurada na API. Carregue `SA_WEB_IMAGE`, `SA_WEB_BIND_PORT` e `SA_WEB_PUBLIC_PORT` da configuração privada do ambiente de destino. Configure `SA_TRAEFIK_ENTRYPOINT` se o entrypoint HTTPS tiver outro nome.
 
-Configure `V2_WEB_ORIGIN=https://v2.salesanalyzer.app` no ambiente privado do backend. O backend usa essa origem para GoTrue e para o link `/#convite`. O override Traefik fixa `SA_WEB_ORIGIN` no mesmo valor; o Web valida `Host` e `Origin` e emite o cookie de sessão com `Secure`.
+Configure `V2_WEB_ORIGIN=https://zoe.salesanalyzer.app` no ambiente privado do backend. O backend usa essa origem para GoTrue e para o link `/#convite`. O override Traefik fixa `SA_WEB_ORIGIN` no mesmo valor; o Web valida `Host` e `Origin` e emite o cookie de sessão com `Secure`.
 
 No host, após carregar a imagem e disponibilizar `compose.web.yaml` e `compose.traefik.yaml` do pacote:
 
@@ -53,9 +53,9 @@ docker compose --env-file /caminho/privado/bff.env -f compose.web.yaml -f compos
 docker compose --env-file /caminho/privado/bff.env -f compose.web.yaml -f compose.traefik.yaml up -d --no-build --pull never --wait
 ```
 
-Use um projeto Compose dedicado ao Web. Cada ambiente vincula sua porta do Web ao loopback do host. O serviço de produção participa apenas da rede BFF. O Docker provider do Traefik encontra esse Web na rota `Host(\`v2.salesanalyzer.app\`)`, no entrypoint HTTPS, com o resolver ACME `letsencrypt`. A label `traefik.docker.network` aponta para a bridge BFF; Traefik acessa a porta interna 4319 pelo IP do Web nessa bridge. O override fixa a origem HTTPS da V2 e exige `SA_WEB_IMAGE`. O Traefik preserva o `Host` original por padrão; o Web responderá `403` se receber outro host. O override não adiciona labels públicas a API, GoTrue, bancos, Stage ou fixtures.
+Use um projeto Compose dedicado ao Web. Cada ambiente vincula sua porta do Web ao loopback do host. O serviço de produção participa apenas da rede BFF. O Docker provider do Traefik encontra esse Web na rota `Host(\`zoe.salesanalyzer.app\`)`, no entrypoint HTTPS, com o resolver ACME `letsencrypt`. A label `traefik.docker.network` aponta para a bridge BFF; Traefik acessa a porta interna 4319 pelo IP do Web nessa bridge. O override fixa a origem HTTPS da V2 e exige `SA_WEB_IMAGE`. O Traefik preserva o `Host` original por padrão; o Web responderá `403` se receber outro host. O override não adiciona labels públicas a API, GoTrue, bancos, Stage ou fixtures.
 
-Antes de iniciar, confirme que o contêiner Traefik permanece em rede `host`, que o Docker provider está ativo e que a rede BFF do backend de produção contém o alias `sa-v2-api`. Depois de iniciar, confira `https://v2.salesanalyzer.app/healthz`, o certificado TLS e a revisão do pacote. `www.salesanalyzer.app` deve continuar na rota atual.
+Antes de iniciar, confirme que o contêiner Traefik permanece em rede `host`, que o Docker provider está ativo e que a rede BFF do backend de produção contém o alias `sa-v2-api`. Depois de iniciar, confira `https://zoe.salesanalyzer.app/healthz`, o certificado TLS e a revisão do pacote. `www.salesanalyzer.app` deve continuar na rota atual.
 
 ## Dependências de produção ainda pendentes no perfil Stage
 
@@ -63,9 +63,9 @@ O Compose Stage do commit `816a53d` ainda configura Mailpit para e-mails de conv
 
 ## Checklist de homologação pública
 
-1. Abrir `https://v2.salesanalyzer.app/` por HTTPS. Conferir que `/healthz` retorna a revisão acima e que `www.salesanalyzer.app` continua atendendo a V1.
+1. Abrir `https://zoe.salesanalyzer.app/` por HTTPS. Conferir que `/healthz` retorna a revisão acima e que `www.salesanalyzer.app` continua atendendo a V1.
 2. Fazer login como gestor real. Conferir empresa e papel exibidos, alternância de empresa autorizada, cookie `sa2_session` com `HttpOnly`, `Secure` e `SameSite=Strict`, e logout com expiração do cookie.
-3. Convidar um vendedor selecionado. Conferir entrega na caixa real, link `https://v2.salesanalyzer.app/#convite`, aceite com conta existente ou criação e login do vendedor. Conferir recuperação de senha por e-mail real.
+3. Convidar um vendedor selecionado. Conferir entrega na caixa real, link `https://zoe.salesanalyzer.app/#convite`, aceite com conta existente ou criação e login do vendedor. Conferir recuperação de senha por e-mail real.
 4. Como vendedor, verificar que Radar, lista de conversas e detalhe mostram apenas as linhas atribuídas. Abrir uma oportunidade e registrar `Venda ganha` com valor. Como gestor, confirmar o ganho e conferir o valor em Ganhos e no Dashboard.
 5. Se o atendimento real estiver habilitado, conferir o estado da linha, ativar atendimento no contato certo, enviar uma mensagem e confirmar recibo e histórico. Verificar também erro e repetição sem duplicação quando a resposta do provedor atrasar.
 6. Repetir login, Radar, conversa, ganho e convite em viewport de celular. Testar expiração de sessão, recarga da página e uma tentativa de acesso a empresa ou conversa sem permissão.

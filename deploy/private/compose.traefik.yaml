@@ -4,11 +4,11 @@ services:
   web:
     image: ${SA_WEB_IMAGE:?Informe a imagem pública do Web V2}
     environment:
-      SA_WEB_ORIGIN: https://v2.salesanalyzer.app
+      SA_WEB_ORIGIN: https://zoe.salesanalyzer.app
     labels:
       traefik.enable: "true"
       traefik.docker.network: ${SA_BFF_NETWORK:?Informe a rede Docker do BFF V2}
-      traefik.http.routers.sa-v2-web.rule: "Host(`v2.salesanalyzer.app`)"
+      traefik.http.routers.sa-v2-web.rule: "Host(`zoe.salesanalyzer.app`)"
       traefik.http.routers.sa-v2-web.entrypoints: ${SA_TRAEFIK_ENTRYPOINT:-websecure}
       traefik.http.routers.sa-v2-web.tls: "true"
       traefik.http.routers.sa-v2-web.tls.certresolver: letsencrypt

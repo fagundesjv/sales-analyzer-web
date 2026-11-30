@@ -25,7 +25,7 @@ function send(port, method, path, host, origin, cookie) {
 }
 
 for (const [webOrigin,secure] of [
-  ["https://v2.salesanalyzer.app",true],
+  ["https://zoe.salesanalyzer.app",true],
   ["http://127.0.0.1:4349",false],
 ]) {
   test("Sessão na origem " + webOrigin,async () => {
@@ -80,7 +80,7 @@ for (const [webOrigin,secure] of [
 }
 
 test("Origem pública explícita exige HTTPS sem caminho",() => {
-  for (const origin of ["http://v2.salesanalyzer.app","https://v2.salesanalyzer.app/portal"]) {
+  for (const origin of ["http://zoe.salesanalyzer.app","https://zoe.salesanalyzer.app/portal"]) {
     const result = spawnSync(process.execPath,["server/private-web.mjs"],{
       env:{...process.env,SA_WEB_ORIGIN:origin,SALES_WEB_PUBLIC_PORT:"4319"},
       encoding:"utf8",
