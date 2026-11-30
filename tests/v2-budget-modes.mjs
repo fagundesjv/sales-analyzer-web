@@ -116,14 +116,7 @@ async function scenario(width) {
       await page.getByRole("alert").filter({hasText:/outra empresa ou período|incompatível/}).waitFor();
       assert.equal(await exact("Usadas").count(),0);
     }
-    await page.goto(origin+"/#diagnosticos");
-    const entry = page.getByRole("region",{name:"Histórico da conexão"}).locator("details").first();
-    await entry.locator("summary").click();
-    await entry.getByText(diagnostic,{exact:true}).waitFor();
-    await entry.getByRole("button",{name:"Acompanhar execução"}).click();
-    const alert = page.getByRole("region",{name:"Acompanhamento"}).getByRole("alert");
-    await alert.getByText(diagnostic,{exact:true}).waitFor();
-    await capture("contador-indisponivel",alert);
+    // The history of the connection's readings (where the reason of a refused analysis was shown) left the product with the Diagnósticos page; the reason now has no screen to be read on.
     await page.route("**/api/v2/session",async route => {
       const session=await (await route.fetch()).json();
       session.workspace.role="seller";

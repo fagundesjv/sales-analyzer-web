@@ -1,5 +1,5 @@
 // The analysis of the company on the compiled bundle (frequency and period), over the fixture that follows the contract of the package (openapi-analise.json):
-// the step of the sign-up in the standard look, the choice that a floor tightens without erasing, the skip, the other looks that skip it, and the same choice in Ajustes.
+// the step of the sign-up in the standard look, the choice that a floor tightens without erasing, the skip, the other looks that skip it, and the same choice in Ajustes › Operação › Configuração da Zoe, with the one button that saves and starts the reading.
 import assert from "node:assert/strict";
 import {resolve} from "node:path";
 import {chromium} from "playwright";
@@ -15,7 +15,7 @@ async function open(web, {width = 1440, dark = false, as, experience}) {
   const ctx = await browser.newContext({viewport:{width,height:width < 600 ? 844 : 1000},locale:"pt-BR",timezoneId:"UTC",reducedMotion:"reduce"}), page = await ctx.newPage(), errors = [], calls = [];
   page.setDefaultTimeout(15000);page.on("pageerror",error => errors.push(error.message));
   page.on("response",response => {if (response.status() === 404 && !/\/api\/v2\/reading-settings/.test(response.url())) errors.push("404 " + new URL(response.url()).pathname);});
-  page.on("request",request => {if (/\/api\/v2\/(?:reading-settings|onboarding$)/.test(request.url()) && request.method() !== "GET") calls.push({method:request.method(), path:new URL(request.url()).pathname.replace("/api/v2/", ""), body:JSON.parse(request.postData() ?? "null")});});
+  page.on("request",request => {if (/\/api\/v2\/(?:reading-settings|onboarding$|diagnostics$)/.test(request.url()) && request.method() !== "GET") calls.push({method:request.method(), path:new URL(request.url()).pathname.replace("/api/v2/", ""), body:JSON.parse(request.postData() ?? "null")});});
   if (dark) await page.addInitScript(() => localStorage.setItem("sales-v2-integrated-theme","dark"));
   await ctx.addCookies([{name:"sa2_session",value:web.open(as,experience ? {experience} : undefined).token,domain:host,path:"/api/v2",httpOnly:true,sameSite:"Strict"}]);
   return {page,ctx,errors,calls,async clean(name) {assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),name + " ultrapassa " + width);},async close() {assert.deepEqual(errors,[]);await ctx.close();}};
@@ -97,18 +97,31 @@ try {
     await page.goto(web.origin + "/#configurar/horario");await page.getByRole("heading",{name:/Quando vocês atendem/}).waitFor();assert.equal(await page.getByRole("list",{name:"Próximas etapas"}).innerText().then(text => /Análise/.test(text)), false);
     await page.goto(web.origin + "/#empresa");await page.getByRole("heading",{name:"Empresa",level:1}).waitFor();assert.equal(await page.getByText("Análise da Zoe").count(), 0);assert.deepEqual(asked, []);await t.close();}
 
-  // Ajustes: the same choices, what was read, and the save of who may; the seller only reads.
-  {const t = await open(web,{as:"ana-ajustes"}), {page} = t;await page.goto(web.origin + "/#empresa");const section = page.getByRole("region",{name:"Análise da Zoe"});await section.waitFor();
+  // Configuração da Zoe (Ajustes › Operação): the same choices and what was read, and one button that saves what changed and starts the reading of every connected line; the seller only reads.
+  {const t = await open(web,{as:"ana-ajustes"}), {page} = t;await page.goto(web.origin + "/#config-zoe");await page.getByRole("heading",{name:"Configuração da Zoe",level:1}).waitFor();
+    const main = page.locator("main"), lines = (await api(page,"reading-settings")).lines.length;assert.ok(lines >= 1,"o cenário tem linha conectada");
     assert.equal(await on(group(page,"Quanto do histórico")).innerText(), "60");assert.equal(await on(group(page,"De quanto em quanto tempo")).innerText(), "30 min");
-    assert.match(await section.innerText(), /Lendo a cada 2 horas: fora do horário da loja, de hora em hora\./);assert.match(await section.getByRole("list",{name:"O que já foi lido"}).innerText(), /120 de 300 conversas lidas[\s\S]*mensagens desde \d+ de \w+/);
-    assert.equal(await section.getByRole("button",{name:"Salvar análise"}).isDisabled(), true, "sem mudança, nada a salvar");
+    assert.match(await main.innerText(), /Lendo a cada 2 horas: fora do horário da loja, de hora em hora\./);assert.match(await main.getByRole("list",{name:"O que já foi lido"}).innerText(), /120 de 300 conversas lidas[\s\S]*mensagens desde \d+ de \w+/);
+    assert.equal(await main.getByRole("button",{name:"Salvar e analisar"}).count(), 0, "sem mudança o botão é só analisar");assert.equal(await main.getByRole("button",{name:"Salvar análise"}).count(), 0);assert.equal(await main.getByRole("button",{name:"Analisar agora"}).isEnabled(), true);
+    // A change: the button says it saves and analyses; one press sends the change (with the version) and then asks for the reading of each connected line, in that order.
     await group(page,"Quanto do histórico").getByRole("radio",{name:"15 dias"}).click();await group(page,"De quanto em quanto tempo").getByRole("radio",{name:"6 horas"}).click();
-    await section.getByRole("button",{name:"Salvar análise"}).click();await page.waitForFunction(() => [...document.querySelectorAll("button")].find(b => b.textContent === "Salvar análise")?.disabled === true);
-    assert.deepEqual(t.calls.find(call => call.method === "PUT").body, {version:1, cadenceMinutes:360, dailyTime:"08:00", windowDays:15});assert.deepEqual([(await api(page,"reading-settings")).windowDays, (await api(page,"reading-settings")).cadenceMinutes], [15, 360]);
-    await t.clean("ajustes");await t.close();}
-  {const t = await open(web,{as:"ana-ajustes-vendedor"}), {page} = t;await page.goto(web.origin + "/#empresa");const section = page.getByRole("region",{name:"Análise da Zoe"});await section.waitFor();
+    const go = main.getByRole("button",{name:"Salvar e analisar"});await go.waitFor();await go.click();
+    await page.getByRole("status").filter({hasText:"A Zoe está lendo suas conversas"}).waitFor();assert.ok(await page.getByRole("progressbar",{name:"Andamento da leitura"}).count() >= 1,"a leitura mostra o andamento");
+    await page.getByRole("status").filter({hasText:"Leitura terminada"}).waitFor({timeout:20000});assert.equal(await page.getByRole("link",{name:"Abrir conversas"}).getAttribute("href"),"#entrada");
+    const sent = t.calls.map(call => call.method + " " + call.path);assert.deepEqual(sent, ["PUT reading-settings", ...Array(lines).fill("POST diagnostics")], "primeiro salva a mudança, depois pede a leitura de cada linha");
+    assert.deepEqual(t.calls[0].body, {version:1, cadenceMinutes:360, dailyTime:"08:00", windowDays:15});assert.ok(t.calls.slice(1).every(call => typeof call.body.connectionId === "string" && Object.keys(call.body).length === 1), "o pedido da leitura leva só a linha");
+    assert.deepEqual([(await api(page,"reading-settings")).windowDays, (await api(page,"reading-settings")).cadenceMinutes], [15, 360]);
+    // Without a change nothing is saved: "Analisar agora" only asks for the reading again.
+    const before = t.calls.length;await main.getByRole("button",{name:"Analisar agora"}).click();await page.getByRole("status").filter({hasText:/A Zoe está lendo suas conversas|Leitura terminada/}).waitFor();
+    await page.waitForTimeout(300);assert.deepEqual(t.calls.slice(before).map(call => call.method + " " + call.path), Array(lines).fill("POST diagnostics"), "sem mudança não se salva nada");
+    await t.clean("config-zoe");await t.close();}
+  {const t = await open(web,{as:"ana-ajustes-vendedor"}), {page} = t;await page.goto(web.origin + "/#config-zoe");await page.getByRole("heading",{name:"Configuração da Zoe",level:1}).waitFor();
     assert.equal(await on(group(page,"De quanto em quanto tempo")).innerText(), "6 horas");assert.equal(await group(page,"De quanto em quanto tempo").getByRole("radio",{name:"1 hora"}).isDisabled(), true);
-    assert.equal(await section.getByRole("button",{name:"Salvar análise"}).count(), 0);assert.match(await section.innerText(), /Quem muda a análise é o gestor\./);await t.close();}
+    for (const name of ["Salvar e analisar", "Analisar agora", "Salvar análise"]) assert.equal(await page.getByRole("button",{name}).count(), 0, "o vendedor não vê " + name);
+    assert.match(await page.locator("main").innerText(), /Quem muda a análise é o gestor\./);assert.equal(t.calls.length, 0);await t.close();}
+  // The old place is gone: Empresa has no section of the analysis, and the Zoe configuration is in the settings of Operação.
+  {const t = await open(web,{as:"ana-ajustes"}), {page} = t;await page.goto(web.origin + "/#empresa");await page.getByRole("heading",{name:"Empresa",level:1}).waitFor();assert.equal(await page.getByRole("region",{name:"Análise da Zoe"}).count(), 0);
+    await page.goto(web.origin + "/#config-zoe");await page.getByRole("heading",{name:"Configuração da Zoe",level:1}).waitFor();await t.close();}
 
   // The phone and the dark: the picture shrinks to the hours of the day, nothing overflows, the words are readable.
   for (const [width, dark] of [[390,false],[390,true],[1440,true]]) {const t = await open(web,{as:"ana-teste",width,dark}), {page} = t;await page.goto(web.origin + "/#configurar/analise");await group(page,"Quanto do histórico").waitFor();await page.waitForTimeout(400);

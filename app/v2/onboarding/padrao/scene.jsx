@@ -107,7 +107,7 @@ export function Tree({mode, person, role, limit, number, compact}) {
 export function QrCard({whatsapp, compact}) {
   const left = useRenewal(whatsapp.pairing?.state === "qr" ? whatsapp.pairing.renewsAt : null);
   return <div className={s.qr} data-compact={compact || undefined}>
-    <div className={s.code} data-state={whatsapp.qr ? "qr" : "wait"}>{whatsapp.qr ? <QrImage key={whatsapp.qr} url={whatsapp.qr} width="364" height="364" alt="QR Code para conectar o WhatsApp" /> :
+    <div className={s.code} data-state={whatsapp.qr ? "qr" : "wait"}>{whatsapp.qr ? <QrImage url={whatsapp.qr} width="364" height="364" alt="QR Code para conectar o WhatsApp" /> :
       <span><LoaderCircle size={26} aria-hidden="true" /></span>}</div>
     <p><span role="status">{whatsapp.status}</span>{left && <span aria-hidden="true">novo código em {left}</span>}</p>
   </div>;

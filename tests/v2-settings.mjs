@@ -187,7 +187,7 @@ async function exercise(role,width,dark){
         const box=await btn(action).or(page.getByRole("link",{name:action,exact:true})).first().boundingBox();
         assert.ok(box.height>=(width<700?44:40) && box.height<=46,title+" deve manter o botão padrão ("+box.height+")");
       }
-      await route("uso");await emptyScale("Nenhuma análise neste mês","Ver diagnósticos");
+      await route("uso");await emptyScale("Nenhuma análise neste mês","Abrir conversas");
       await page.getByText(/Sua empresa tem 600 análises disponíveis/).waitFor();
       assert.equal(await exact("Análises da empresa").count(),0);await screen("uso-vazio");
       // A failed read of the wins never looks like a month without wins.

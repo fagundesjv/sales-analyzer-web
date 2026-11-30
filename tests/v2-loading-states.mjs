@@ -65,7 +65,6 @@ async function scenario(role,width) {
       ["catalogo","catalog/items","catalog",'input[placeholder="Buscar item…"]'],
       ["entrada","conversations","inbox",'input[placeholder="Buscar conversas…"]'],
       ["whatsapps","connections","channels",'h1'],
-      ["diagnosticos","connections","diagnostics",'h1'],
       ["crm","pipelines","pipeline",'select[aria-label="Funil"]'],
       ...(role==="manager" ? [["equipe","team","team",'h1']] : []),
     ]) {
@@ -79,7 +78,7 @@ async function scenario(role,width) {
           const candidates = document.querySelectorAll(selector);
           for(const el of candidates) {
             if(selector==="button" && el.textContent.trim()!=="Até hoje") continue;
-            if(selector==="h1" && !["Equipe","WhatsApps","Diagnósticos"].includes(el.textContent.trim())) continue;
+            if(selector==="h1" && !["Equipe","WhatsApps"].includes(el.textContent.trim())) continue;
             window.premature.push(el.textContent.trim() || el.getAttribute("placeholder") || el.tagName);
             break;
           }

@@ -125,6 +125,8 @@ async function verify(width,role) {
     await generate.click();
     const qrImage=dialog.getByRole("img",{name:"QR Code de pareamento do WhatsApp"});
     await qrImage.waitFor();
+    // The code comes in the brand's colour with its mark: the picture that arrived is replaced by the redrawn one (which reads the same, see v2-brand-qr).
+    await page.waitForFunction(()=>document.querySelector('img[alt="QR Code de pareamento do WhatsApp"]')?.getAttribute("src").startsWith("data:image/svg+xml"),null,{timeout:8000});
     await dialog.getByRole("button",{name:"Renovar QR Code"}).click();
     await qrImage.waitFor();
     assert.equal(state.pairings,3);
@@ -134,8 +136,9 @@ async function verify(width,role) {
     await layout("qr");
     state.lines.find(line=>line.name==="Comercial Sul").status="connected";
     await dialog.getByText("Conectado",{exact:true}).waitFor({timeout:12000});
-    await schedule.getByRole("switch",{name:"Agendar diagnóstico"}).waitFor();
-    assert.deepEqual(scheduleRequests,["GET"]);
+    // The daily diagnostic left the product: connected or not, the line has no schedule to show and none to ask the API for.
+    assert.equal(await schedule.count(),0,"O diagnóstico diário saiu do produto: a linha conectada não mostra agenda.");
+    assert.deepEqual(scheduleRequests,[],"Sem agenda na tela, nada a consultar.");
     assert.equal(await qrImage.count(),0);
     assert.equal(state.pairings,3);
     await layout("conectado");

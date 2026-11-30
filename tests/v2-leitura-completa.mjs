@@ -21,7 +21,10 @@ async function customer(scenario, width = 1440) {
 const settle = async (p, check, what = "a página não chegou lá") => {for (let i = 0; i < 60; i++) {if (await check()) return;await p.waitForTimeout(150);}throw new Error(what);};
 const list = p => p.getByRole("region", {name:"Lista de atendimentos"});
 const row = (p, name) => list(p).getByRole("link").filter({hasText:name});
-const open = async (p, name) => {await row(p, name).click();await p.getByRole("article", {name:new RegExp("Atendimento de " + name)}).waitFor();};
+// The conversation is the chat with the reading of the Zoe beside it; on a narrow container they are two panes with a switch. The card of the analysis is in the reading.
+const showReading = async p => {const pane = p.getByRole("button", {name:"Leitura da Zoe", exact:true});if (await pane.isVisible().catch(() => false)) await pane.click();};
+const showChat = async p => {const pane = p.getByRole("button", {name:"Conversa", exact:true});if (await pane.isVisible().catch(() => false)) await pane.click();};
+const open = async (p, name) => {await row(p, name).click();await p.getByRole("article", {name:new RegExp("Atendimento de " + name)}).waitFor();await showReading(p);};
 const card = p => p.getByRole("region", {name:"Análise da Zoe"});
 const flat = async locator => (await locator.innerText()).replace(/\s+/g, " ");
 const temperatures = ["Quente", "Morno", "Frio"];
@@ -48,7 +51,7 @@ try {
       "vcs parcelam em quantas vezes?", "R$ 3.890", "Preço informado", "Venda provável", "Só vira ganho quando uma pessoa registra o desfecho", "Compra provável"]) assert.ok(hot.includes(piece), piece + " em " + hot);
     assert.doesNotMatch(hot, /Não comercial/, "comercial verdadeiro não vira \"não comercial\"");
     // The statements point at the messages: the link goes to the message and marks it.
-    await card(p).getByRole("link", {name:"Ver o trecho citado"}).first().click();await p.getByRole("group", {name:"Trecho citado pela Zoe"}).waitFor();assert.match(p.url(), /\/evidencia\/m\d/);
+    await card(p).getByRole("link", {name:"Ver o trecho citado"}).first().click();await showChat(p);await p.getByRole("group", {name:"Trecho citado pela Zoe"}).waitFor();await showReading(p);assert.match(p.url(), /\/evidencia\/m\d/);
     // The suggested message is a draft: nothing is sent when it is used, the attendance is confirmed first, the text is editable, and it leaves only when the person sends it.
     const reply = card(p).getByRole("region", {name:"Mensagem sugerida"});assert.match(await flat(reply), /Oi! Parcelamos em até 10x sem juros/);assert.match(await flat(reply), /A Zoe nunca envia sozinha/);
     await reply.getByRole("button", {name:"Usar na resposta"}).click();const dialog = p.getByRole("dialog", {name:"Confirmar atendimento"});await dialog.waitFor();assert.equal(web.control.sent.length, rounds.sent, "usar a mensagem não envia");
@@ -71,7 +74,7 @@ try {
     const queue = p.getByRole("region", {name:"Fila de recuperação"});assert.ok((await queue.getByText(/^(Quente|Morno|Frio)$/).count()) >= 3, "a fila do Radar leva o selo de temperatura");await c.close();}
 
   // A phone: the card fits.
-  {const c = await customer("leitura-completa", 390), {p} = c;await p.goto(web.origin + "/#entrada");await row(p, "Marina Costa").waitFor();await row(p, "Marina Costa").click();await card(p).waitFor();
+  {const c = await customer("leitura-completa", 390), {p} = c;await p.goto(web.origin + "/#entrada");await row(p, "Marina Costa").waitFor();await row(p, "Marina Costa").click();await showReading(p);await card(p).waitFor();
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "o cartão ultrapassa 390");await c.close();}
 
   // Only the conversation answers are held to the contract here (the rest of the fixture is not the subject of this suite).

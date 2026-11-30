@@ -171,7 +171,9 @@ try{
       assert.equal(await page.locator("input[type=tel]").count(),0,"Nenhum número é pedido");
       await page.getByRole("button",{name:/mostrar o código aqui/}).click();
     }
-    const qr=page.getByAltText("QR Code para conectar o WhatsApp");await qr.waitFor();await t.clean("qr");
+    const qr=page.getByAltText("QR Code para conectar o WhatsApp");await qr.waitFor();
+    // The code comes in the brand's colour with its mark: the picture that arrived is replaced by the redrawn one (which reads the same, see v2-brand-qr).
+    await page.waitForFunction(()=>document.querySelector('img[alt="QR Code para conectar o WhatsApp"]')?.getAttribute("src").startsWith("data:image/svg+xml"),null,{timeout:8000});await t.clean("qr");
     await page.getByRole("button",{name:/Não é possível conectar novos dispositivos/}).click();await btn("Gerar outro código").click();await qr.waitFor();
     await btn("Trocar a forma de uso").or(btn("Abrir no computador")).first().click();if(width<=700)await btn("Trocar a forma de uso").click();
     await choose[look].kept(page,t);

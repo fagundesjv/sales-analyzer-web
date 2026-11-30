@@ -34,7 +34,7 @@ try {
     await context.route(/\/api\/v2\/alerts(?:\?.*)?$/,route => route.fulfill({json:{items:[{id:"alerta-1",title:"Venda em risco",kind:"risk",fromHistory:true}],nextCursor:null}}));
     try {
       for (const [hash,title] of [["dashboard","Panorama comercial"],["resultados","Ganhos"],
-        ["uso","Uso"],["diagnosticos","Diagnósticos"],
+        ["uso","Uso"],
         ["radar","Radar de recuperação"],["oportunidades","Negociações"],["alertas","Alertas"]]) {
         await page.goto(origin + "/#" + hash);
         const heading = page.getByRole("heading",{name:title,exact:true});
@@ -59,7 +59,7 @@ try {
           const head = heading.locator("xpath=ancestor::header[1]");
           const headBox = await head.boundingBox();
           assert.ok(headBox.height <= (width === 390 ? 110 : 70),title + " deve ter cabeçalho compacto");
-          assert.equal(await head.getByRole("link",{name:"Abrir diagnósticos"}).getAttribute("href"),"#diagnosticos",
+          assert.equal(await head.getByRole("link",{name:"Abrir conversas"}).getAttribute("href"),"#entrada",
             title + " deve manter a ação");
           const search = page.getByPlaceholder("Buscar contato ou sinal…");
           await search.waitFor();

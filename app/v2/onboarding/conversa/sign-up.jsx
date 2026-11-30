@@ -14,8 +14,8 @@ export function ConversationSignUp({flow, useForm}) {
     <Say>Oi! Eu sou a Zoe. Leio as conversas de venda da loja e mostro quem está esperando resposta.</Say>
     <Quote example who="Marina Costa, segunda 11:05" text="vcs parcelam em quantas vezes?">Ela já tinha recebido o preço e está esperando resposta.</Quote>
     <Say>Vamos abrir a sua conta? São 7 dias de teste, que contam de quando o WhatsApp conectar. Como você se chama e qual é o seu e‑mail de trabalho?</Say>
-    {step !== "email" && <><Answer>{values.name}, {values.email}</Answer><Say>Prazer, {first}. Mandei um código de 6 números para o seu e‑mail. Pode colar aqui.</Say></>}
-    {step === "account" && <><Answer>Código confirmado</Answer><Say>Qual é o nome da empresa? E crie uma senha para entrar depois. Ela não aparece na conversa.</Say></>}
+    {step !== "email" && <><Answer>{values.name}, {values.email}</Answer><Say>{flow.noCode ? "Prazer, " + first + "." : "Prazer, " + first + ". Mandei um código de 6 números para o seu e‑mail. Pode colar aqui."}</Say></>}
+    {step === "account" && <>{!flow.noCode && <Answer>Código confirmado</Answer>}<Say>Qual é o nome da empresa? E crie uma senha para entrar depois. Ela não aparece na conversa.</Say></>}
   </>;
   const password = flow.field("password");
   const alert = flow.error && <Alert tone="danger" role="alert" compact>{flow.error}</Alert>;

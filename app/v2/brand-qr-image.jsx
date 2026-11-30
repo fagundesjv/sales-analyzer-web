@@ -1,26 +1,37 @@
 "use client";
 import {useEffect, useState} from "react";
+import {VisuallyHidden} from "@content-ventures/design-system/v3";
+import {LoaderCircle} from "lucide-react";
 import {brandQr} from "../../lib/brand-qr";
+import css from "./brand-qr-image.module.css";
+
+/** How long the brand's drawing may take before the picture that arrived is shown instead. */
+export const BRAND_QR_WAIT_MS = 1000;
 
 /**
- * The pairing code as the person sees it. The picture that arrives from the API is shown at once and is what is scanned if nothing else comes: it is never held back.
- * Meanwhile the same modules are drawn again in the brand's colour with its mark in the middle (`brandQr`), and only when that is ready (and decoded, so the swap does not blink)
- * it takes the place. If the drawing is not sure of what it read, or fails in any way, the picture that arrived stays. A new code never wears the dress of the old one:
- * the swap is only for the url it was made from.
+ * The pairing code as the person sees it, in the brand's colour with its mark in the middle. The picture that arrives from the API is never the first thing shown:
+ *  - the first code waits, with the loading indicator, until `brandQr` answers, and then shows the redrawn one (decoded first, so the swap does not blink);
+ *  - the picture that arrived comes in only if `brandQr` fails, is not sure of what it read (it gives the same picture back), or takes more than a second; once it is shown it stays, with no late swap;
+ *  - a new code (the code renews while it waits to be scanned) leaves the previous one on the screen until the new one is ready, by the same rules, so the code never blinks nor goes blank.
+ * What is shown is always the code of the url that arrived, or the one before it for at most that second: the redrawn one reads the same as the original.
  */
 export function QrImage({url, ...props}) {
-  const [dressed, setDressed] = useState({from: url, src: url});
-  const src = dressed.from === url ? dressed.src : url;
+  const [shown, setShown] = useState(null);
   useEffect(() => {
-    let alive = true;
+    let alive = true, settled = false;
+    const show = src => {if (!alive || settled) return;settled = true;setShown(src);};
+    const late = setTimeout(() => show(url), BRAND_QR_WAIT_MS);
     brandQr(url).then(async next => {
-      if (!alive || !next || next === url) return;
+      if (!alive) return;
+      if (!next || next === url) return show(url);
       const probe = new Image();
       probe.src = next;
       await probe.decode();
-      if (alive) setDressed({from: url, src: next});
-    }).catch(() => {});
-    return () => {alive = false;};
+      show(next);
+    }).catch(() => show(url));
+    return () => {alive = false;clearTimeout(late);};
   }, [url]);
-  return <img {...props} src={src} />;
+  if (!shown) return <span role="status" className={css.wait} style={{"--qr": (Number(props.width) || 216) + "px"}}>
+    <LoaderCircle size={26} aria-hidden="true" /><VisuallyHidden>Preparando o código…</VisuallyHidden></span>;
+  return <img {...props} src={shown} />;
 }

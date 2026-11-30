@@ -25,7 +25,7 @@ if (process.argv[2] === "--compare") {
 }
 const bundle = resolve(process.argv[2]), lack = missing(), wantsReal = !!process.env.SA_API_URL;
 if (wantsReal && lack) {console.error("Falta a variável " + lack + ". Nada rodou.");process.exit(2);}
-const driver = await (wantsReal ? realDriver : fixtureDriver)(bundle), out = resolve("logs/real"), analysisSeen = new Set(), pulsed = new Set();
+const driver = await (wantsReal ? realDriver : fixtureDriver)(bundle), out = resolve("logs/real"), analysisSeen = new Set(), pulsed = new Set(), dressed = new Set();
 await mkdir(out,{recursive:true});
 const browser = await chromium.launch({channel:"chrome"});
 const looks = (process.env.LOOKS || "padrao,conversa,frase").split(","), widths = (process.env.WIDTHS || "1440,390").split(",").map(Number);
@@ -119,7 +119,11 @@ async function path(look, width) {
     if (await copy.count()) await target.getByRole("button",{name:/mostrar o código aqui/}).click();
     await code.waitFor({timeout:60000});
   }
-  await step("WhatsApp: código na tela",async () => {await qr(page);await fits();});
+  await step("WhatsApp: código na tela",async () => {await qr(page);await fits();
+    // The real picture of the code is redrawn with the brand's colour and mark when its modules are read with certainty; if not, the picture that arrived stays and it is said below, not failed.
+    if (await page.waitForFunction(() => document.querySelector('img[alt="QR Code para conectar o WhatsApp"]')?.getAttribute("src").startsWith("data:image/svg+xml"),null,{timeout:6000}).then(() => true,() => false)) dressed.add(look + " " + width);
+    // What stays as it came is kept, to see why it was not redrawn (the pairing code of a test environment, in logs/, never in the repository).
+    else await writeFile(out + "/qr-da-api-" + look + "-" + width + ".txt",await page.evaluate(() => document.querySelector('img[alt="QR Code para conectar o WhatsApp"]')?.getAttribute("src") ?? ""));});
   await step("continuar depois em outro aparelho",async () => {
     await press(page,"Continuar depois");await page.getByRole("heading",{name:"Termine a configuração"}).waitFor();
     const other = await context(), second = await other.newPage();second.setDefaultTimeout(30000);listen(second);
@@ -146,15 +150,19 @@ async function path(look, width) {
     const [answer] = await Promise.all([page.waitForResponse(response => /\/api\/v2\/usage\/pulse$/.test(response.url()),{timeout:30000}),page.reload()]);
     assert.equal(answer.status(),200);assert.ok(Number.isFinite(Date.parse((await answer.json()).serverTime)),"o servidor responde a hora");pulsed.add(look + " " + width);
   });
-  // The company's own screen, with the real cadence: what the API says it reads like, the coverage it counts, and a change made there that the API keeps.
-  if (chosen) await step("análise na tela da empresa",async () => {
-    await page.goto(driver.origin + "/#empresa");const section = page.getByRole("region",{name:"Análise da Zoe"});await section.waitFor();const data = await api(page,"reading-settings");
+  // Ajustes › Operação › Configuração da Zoe, with the real cadence: what the API says it reads like, the coverage it counts, and a change made there that the API keeps. The button saves and asks for the reading
+  // of each connected line; here the request for the reading is answered as "already reading" at the browser, so that a real reading is not started by the test (the saving is the real one).
+  if (chosen) await step("configuração da Zoe",async () => {
+    await page.route("**/api/v2/diagnostics",route => route.request().method() === "POST" ? route.fulfill({status:409,contentType:"application/json",body:JSON.stringify({error:{code:"diagnostic_already_active",message:"Já há uma leitura em andamento."}})}) : route.continue());
+    await page.goto(driver.origin + "/#config-zoe");await page.getByRole("heading",{name:"Configuração da Zoe",level:1}).waitFor();const section = page.locator("main"), data = await api(page,"reading-settings");
     assert.equal(await section.getByRole("radiogroup",{name:"Quanto do histórico"}).getByRole("radio",{checked:true}).innerText(), "30");assert.equal(await section.getByRole("radiogroup",{name:"De quanto em quanto tempo"}).getByRole("radio",{checked:true}).innerText(), cadenceLabel(chosen.cadence));
     const text = await section.innerText(), line = effectiveLine(data);if (line) assert.ok(text.includes(line), "a leitura em vigor, nas palavras da tela: " + line);const cover = coverageLine(data.coverage);if (cover) assert.ok(text.includes(cover), "o que já foi lido: " + cover);
     const next = data.cadences.find(item => item.allowed && !item.selected && item.minutes !== chosen.cadence) ?? data.cadences.find(item => item.allowed && !item.selected);
     await section.getByRole("radiogroup",{name:"Quanto do histórico"}).getByRole("radio",{name:"15 dias"}).click();await section.getByRole("radiogroup",{name:"De quanto em quanto tempo"}).getByRole("radio",{name:cadenceLabel(next.minutes), exact:true}).click();
-    await section.getByRole("button",{name:"Salvar análise"}).click();await page.waitForFunction(() => [...document.querySelectorAll("button")].find(b => b.textContent === "Salvar análise")?.disabled === true);
+    const withLine = data.lines.length > 0, save = section.getByRole("button",{name:withLine ? "Salvar e analisar" : "Salvar análise"});await save.waitFor();await save.click();
+    if (withLine) await page.getByText("A Zoe já está lendo as conversas.").waitFor();else await page.waitForFunction(() => [...document.querySelectorAll("button")].find(b => b.textContent === "Salvar análise")?.disabled === true);
     const saved = await api(page,"reading-settings");assert.equal(saved.windowDays, 15);assert.equal(saved.cadenceMinutes, next.minutes);assert.ok(saved.version > data.version);
+    await page.unroute("**/api/v2/diagnostics");
   });
   const account = stopped ? null : await api(page).catch(() => null);
   const end = driver.endTrial({E2E_EMAIL:email,E2E_WORKSPACE:account?.workspace?.id ?? ""});
@@ -181,6 +189,7 @@ await writeFile(out + "/formas-" + driver.name + ".json",JSON.stringify(shapes,n
 await writeFile(out + "/recusas-" + driver.name + ".json",JSON.stringify(refusals,null,1));
 const count = kind => results.filter(row => row[2] === kind).length;
 console.log("Sinal de uso respondido em: " + ([...pulsed].join(", ") || "nenhum (a sessão não o liga)"));
+console.log("QR com a cor e a marca em: " + ([...dressed].join(", ") || "nenhum (ficou a imagem da API)"));
 console.log("Passo Análise visto em: " + ([...analysisSeen].join(", ") || "nenhum (a API não o liga)"));
 console.log("Caminho com " + (driver.name === "api" ? "a API real" : "a API de teste") + ": " + count("OK") + " OK, " + count("FALHOU") + " falharam, " + count("não rodou") + " não rodaram");
 if (contract) {const lines = contract.report();for (const line of lines) console.log("CONTRATO  ",line);console.log(contract.seen.size + " respostas conferidas no contrato, " + lines.length + " divergências");}

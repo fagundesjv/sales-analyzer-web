@@ -43,6 +43,8 @@ try {
     const context=await browser.newContext({viewport:{width,height:width===390?844:900}});
     const page=await context.newPage(); page.setDefaultTimeout(7000);
     try {
+      // The outcome is told in the reading of the Zoe, beside the chat; on a narrow screen it is the other pane.
+      const showReading=async()=>{const pane=page.getByRole("button",{name:"Leitura da Zoe",exact:true});if(await pane.isVisible().catch(()=>false))await pane.click();};
       async function openFromRadar(web){
         await page.goto(web.origin+"/#radar");
         await page.getByRole("region",{name:"Fila de recuperação"}).getByRole("link",{name:/Contato de homologação/}).click();
@@ -53,14 +55,14 @@ try {
       await page.getByRole("button",{name:"Venda ganha",exact:true}).click();
       await page.getByRole("textbox",{name:"Valor da venda"}).fill("1.247,35");
       await page.getByRole("button",{name:"Registrar desfecho"}).click();
-      await page.getByText(/Aguardando confirmação do gestor/).waitFor();
+      await showReading();await page.getByText(/Aguardando confirmação do gestor/).waitFor();
       assert.equal(await page.getByRole("button",{name:"Revisar ganho"}).count(),0);
       await openFromRadar(pair[1]);
-      await page.getByRole("button",{name:"Revisar ganho"}).click();
+      await showReading();await page.getByRole("button",{name:"Revisar ganho"}).click();
       await page.getByRole("dialog").getByRole("button",{name:"Confirmar ganho",exact:true}).click();
-      await page.getByText(/Ganho confirmado/).waitFor();
+      await showReading();await page.getByText(/Ganho confirmado/).waitFor();
       await page.reload();
-      await page.getByText(/Ganho confirmado/).waitFor();
+      await showReading();await page.getByText(/Ganho confirmado/).waitFor();
       if (shots) await page.screenshot({path:shots+"/ganho-fixture-"+width+".png"});
       await page.goto(pair[1].origin+"/#resultados");
       await page.getByRole("region",{name:"Vendas ganhas"}).getByRole("link",{name:/Contato de homologação.*Confirmada/}).waitFor();

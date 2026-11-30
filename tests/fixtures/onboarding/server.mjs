@@ -75,8 +75,8 @@ export const scenarios={
   "uso-foco":{title:"Uso · a rodada de foco na tela",...ready,claims:{usage:true},lines:true,go:"/#entrada"},
   "uso-sinal-limite":{title:"Uso · abas demais",...ready,claims:{usage:true},pulseLimit:true,lines:true,go:"/#dashboard"},
   "uso-sinal-desligado":{title:"Uso · sem a chave",...ready,lines:true,go:"/#dashboard"},
-  "ana-ajustes":{title:"Análise · em Ajustes",...ready,claims:{readingSettings:true},readingFloor:{minutes:120,reason:"off_hours"},readingSaved:{cadenceMinutes:30,windowDays:60},lines:true,go:"/#empresa"},
-  "ana-ajustes-vendedor":{title:"Análise · em Ajustes, vendedor",...ready,role:"seller",claims:{readingSettings:true},readingSaved:{cadenceMinutes:360,windowDays:15},lines:true,go:"/#empresa"},
+  "ana-ajustes":{title:"Análise · Configuração da Zoe",...ready,claims:{readingSettings:true},readingFloor:{minutes:120,reason:"off_hours"},readingSaved:{cadenceMinutes:30,windowDays:60},lines:true,go:"/#config-zoe"},
+  "ana-ajustes-vendedor":{title:"Análise · Configuração da Zoe, vendedor",...ready,role:"seller",claims:{readingSettings:true},readingSaved:{cadenceMinutes:360,windowDays:15},lines:true,go:"/#config-zoe"},
   "hor-24":{title:"Horário · 24 horas",...atHours({hours:hoursOf(()=>({start:"00:00",end:"24:00"})),go:"/#configurar/horario"})},
   "wa-escolha":{title:"Gestor · escolha do WhatsApp",...atLine()},
   "wa-muitos":{title:"Gestor · escolha, 12 acessos",...atLine({team:{contracted:12}})},
@@ -338,13 +338,15 @@ export async function startOnboarding(bundle,{port=0,host="onboarding.localhost"
       if(!control.open)return error(res,409,"signup_closed","Cadastro fechado.");
       if(email.startsWith("semrede"))return req.socket.destroy();
       if(email.startsWith("limite"))return json(res,429,{error:{code:"signup_rate_limit",message:"Limite.",retryAfterSeconds:230}});
-      const again=signups.has(email);signups.set(email,{});return json(res,202,{status:"accepted",resendAfterSeconds:email.startsWith("curto")?1:60,expiresInSeconds:email.startsWith("curto") && !again?3:600});
+      // Where the API asks for no code (`control.codeRequired = false`) it says so, and a person who already has an account is told at once instead of by a mail.
+      if(control.codeRequired===false && email.startsWith("existente"))return error(res,409,"signup_account_exists","Já existe conta.");
+      const again=signups.has(email);signups.set(email,{});return json(res,202,{status:"accepted",resendAfterSeconds:email.startsWith("curto")?1:60,expiresInSeconds:email.startsWith("curto") && !again?3:600,...(control.codeRequired===false?{codeRequired:false}:{})});
     }
     if(path==="signup/verify"){
       const data=await body(req),open=signups.get(data.email);
       if(!strict(data,["email","code"],["visitor"]))return error(res,400,"invalid_request","Pedido inválido.");
       if(data.code==="999999")return req.socket.destroy();
-      if(!open || data.code!=="123456")return error(res,400,"signup_invalid_code","Código inválido.");
+      if(!open || data.code!==(control.codeRequired===false?"000000":"123456"))return error(res,400,"signup_invalid_code","Código inválido.");
       open.proof=randomBytes(32).toString("hex");
       return json(res,200,{proof:open.proof,expiresAt:new Date(Date.now()+30*60000).toISOString()});
     }
@@ -546,7 +548,13 @@ export async function startOnboarding(bundle,{port=0,host="onboarding.localhost"
     if(path==="connections" && !a.scenario.data)return json(res,200,{items:a.lines.map(x=>lineView(a,x)),nextCursor:null,capabilities:{whatsappSelfServe:manages(a) && a.scenario.selfServe!==false}});
     if(path==="diagnostics" && req.method==="POST"){
       if(a.account?.state==="trial_paused")return error(res,409,"account_trial_paused","As leituras do teste estão em pausa. Tente mais tarde.");
-      a.started=Date.now();a.reading=null;return json(res,202,{id:randomUUID(),connectionId:(await body(req)).connectionId,status:"queued",progress:0,reconcileHours:null,report:null,error:null,createdAt:new Date().toISOString()});
+      // One job per line that was asked, kept to be read back: queued at first, running after, completed some time later (the reading of the company, as the Zoe configuration starts it).
+      a.started=Date.now();a.reading=null;const job={id:randomUUID(),connectionId:(await body(req)).connectionId,status:"queued",progress:0,reconcileHours:null,report:null,error:null,createdAt:new Date().toISOString()};
+      (a.jobs??=new Map()).set(job.id,{...job,at:Date.now()});return json(res,202,job);
+    }
+    if(/^diagnostics\/[^/]+$/.test(path) && req.method==="GET" && a.jobs?.has(path.split("/")[1])){
+      const job=a.jobs.get(path.split("/")[1]),age=Date.now()-job.at,done=age>1800;
+      return json(res,200,{id:job.id,connectionId:job.connectionId,status:done?"completed":age>400?"running":"queued",progress:done?100:age>400?45:0,reconcileHours:null,report:null,error:null,createdAt:job.createdAt});
     }
     // Frequency and period of the analysis (contracts/reading-settings-v2.md): the choice, what holds now, and a floor that tightens it without erasing it.
     // The signal of use of a tab: only where the session says so, with the three fields the contract names and no operation key; too many tabs is refused as the API does.

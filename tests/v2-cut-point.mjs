@@ -27,7 +27,10 @@ const ratio = (page, selector) => page.locator(selector).first().evaluate(el => 
   const a = lum(parse(getComputedStyle(el).color)), b = lum(parse(getComputedStyle(ground).backgroundColor));
   return (Math.max(a,b) + .05) / (Math.min(a,b) + .05);
 });
-const thread = page => page.getByRole("region",{name:"Evidências da conversa"});
+const thread = page => page.getByRole("region",{name:"Mensagens da conversa"});
+// The conversation is the chat (messages and composer) with the reading of the Zoe beside it; on a narrow screen they are two panes with a switch. The summary of the cut is the head of the reading.
+const reading = async page => {const pane = page.getByRole("button",{name:"Leitura da Zoe",exact:true});if (await pane.isVisible().catch(() => false)) await pane.click();return page.getByRole("complementary",{name:"Leitura da Zoe"});};
+const chat = async page => {const pane = page.getByRole("button",{name:"Conversa",exact:true});if (await pane.isVisible().catch(() => false)) await pane.click();};
 const sequence = log => log.evaluate(el => [...el.children].map(child => child.matches("[data-cutoff]") ? "linha" : child.matches("[data-pace-cut]") ? "corte" : child.matches("[data-out]") ? (child.querySelector("p")?.textContent ?? "").slice(0,14) : "-"));
 const row = (page, name) => page.locator('a[href^="#entrada/todos/"]').filter({hasText:name});
 
@@ -79,11 +82,11 @@ try {
       const impact = await log.locator("[data-out]").evaluateAll(list => list.map(item => getComputedStyle(item).borderLeftWidth));assert.deepEqual(impact.slice(-3),["2px","2px","2px"],"o que veio depois leva o traço de impacto");assert.notEqual(impact[0],"2px");
       assert.ok(await ratio(page,"[data-cutoff] strong") >= 4.5 && await ratio(page,"[data-pace-cut] span") >= 4.5,label + ": a linha e a pílula são legíveis");
       // The summary of the V1 at the top of the reading: which side of the cut it is on, and when. The count of the assistant's messages is not drawn: the API does not mark them.
-      const summary = log.locator("[data-pace-summary]");assert.match(await summary.innerText(),/^Depois do corte\s*corte \d\d:\d\d$/,label + ": o resumo diz de que lado do corte está");assert.equal(await summary.getByText(/Zoe \d+\/\d+/).count(),0);
+      const aside = await reading(page), summary = aside.locator("[data-pace-summary]");assert.match(await summary.innerText(),/^Depois do corte\s*corte \d\d:\d\d$/,label + ": o resumo diz de que lado do corte está");assert.equal(await summary.getByText(/Zoe \d+\/\d+/).count(),0);
       assert.ok(await ratio(page,"[data-pace-summary] small") >= 4.5 && await ratio(page,"[data-pace-summary] [data-tone], [data-pace-summary] span span") >= 4.5,label + ": o resumo é legível");
-      const first = await page.evaluate(() => {const el = document.querySelector("[data-pace-summary]"), log = document.querySelector('[aria-label="Evidências da conversa"]');return el.getBoundingClientRect().top <= log.getBoundingClientRect().top + 60;});assert.equal(first,true,label + ": o resumo abre a leitura");
+      const first = await page.evaluate(() => {const el = document.querySelector("[data-pace-summary]"), side = document.querySelector('aside[aria-label="Leitura da Zoe"]');return el.getBoundingClientRect().top <= side.getBoundingClientRect().top + 60;});assert.equal(first,true,label + ": o resumo abre a leitura");
       await summary.locator("[tabindex]").focus();await page.keyboard.press("Shift+Tab");await page.keyboard.press("Tab");
-      const why = page.locator('[role="tooltip"]').filter({visible:true}).first();await why.waitFor();assert.equal(await why.innerText(),"Ponto de corte: 8 h de conversa. É quanto duravam, em média, as conversas desta empresa que não fecharam. Uma venda depois dele conta com a Zoe, quem quer que tenha mandado a mensagem.");await page.keyboard.press("Escape");
+      const why = page.locator('[role="tooltip"]').filter({visible:true}).first();await why.waitFor();assert.equal(await why.innerText(),"Ponto de corte: 8 h de conversa. É quanto duravam, em média, as conversas desta empresa que não fecharam. Uma venda depois dele conta com a Zoe, quem quer que tenha mandado a mensagem.");await page.keyboard.press("Escape");await chat(page);
       await t.clean(label + " conversa");await rule.scrollIntoViewIfNeeded();
       if (width === 1440 && !dark) {await page.screenshot({path:"logs/corte-conversa.png"}).catch(() => {});}
       await t.close();}
@@ -120,7 +123,7 @@ try {
     assert.equal(calls.some(call => /cut-point|passedStorePace/.test(call)),false,"sem a chave, nada do corte é pedido: " + calls.join(" "));await t.close();}
   // Whose the sale is: after the cut, the assistant's; before it, the team's.
   for (const [as, title] of [["corte-ganho","Ganho com a Zoe"],["corte-ganho-equipe","Ganho da equipe"]]) {
-    const t = await open(web,{as}), {page} = t;await page.goto(web.origin + "/#entrada");await row(page,"Rafael Nunes").click();const summary = thread(page).locator("[data-pace-summary]");await summary.waitFor();
+    const t = await open(web,{as}), {page} = t;await page.goto(web.origin + "/#entrada");await row(page,"Rafael Nunes").click();const summary = (await reading(page)).locator("[data-pace-summary]");await summary.waitFor();
     assert.match(await summary.innerText(),new RegExp("^" + title + "\\s*corte \\d\\d:\\d\\d$"));assert.equal(await summary.getAttribute("data-by"),as === "corte-ganho" ? "zoe" : "team");
     await t.close();}
   // The period of the card: seven, fifteen, thirty, sixty and ninety days. Changing it keeps the screen as it is until the new numbers come.

@@ -1,3 +1,4 @@
+// RETIRED (25/11/2026): following a diagnostic run in the Diagnósticos page left the product (published 3af5a773/57787802); the run is now started and followed in the Configuração da Zoe page (see v2-analysis.mjs). Not in regressao.sh; kept only to read how it was.
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {chromium} from "playwright";

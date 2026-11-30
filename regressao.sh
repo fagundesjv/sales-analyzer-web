@@ -15,9 +15,8 @@ run settings node tests/v2-settings.mjs $B
 run empty-states env SA_EXPECT_WHATSAPP_SELF_SERVE=1 node tests/v2-empty-states.mjs $B
 run loading-states node tests/v2-loading-states.mjs $B
 run whatsapp-connection node tests/v2-whatsapp-connection.mjs $B
-run diagnostic-schedule node tests/v2-diagnostic-schedule.mjs $B
-run diagnostic-poll node tests/v2-diagnostic-poll.mjs $B
-run diagnostic-reconciliation node tests/v2-diagnostic-reconciliation.mjs $B
+run brand-qr node tests/v2-brand-qr.mjs $B
+run signup-no-code node tests/v2-signup-no-code.mjs $B
 run outcome-flow node tests/v2-outcome-flow.mjs $B
 run attendance node tests/v2-attendance.mjs $B
 run cut-point node tests/v2-cut-point.mjs $B

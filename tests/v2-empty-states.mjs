@@ -199,30 +199,31 @@ async function scenario(role,width) {
     await page.getByRole("heading",{name:"Sua primeira leitura de exemplo"}).waitFor();
     for (const hash of ["radar","oportunidades","alertas"]) {
       await page.goto(web.origin+"/#"+hash);
-      await page.getByText("Inicie um diagnóstico para explorar como a Zoe organiza as conversas de teste.",{exact:true}).waitFor();
-      await page.getByRole("link",{name:"Iniciar diagnóstico"}).waitFor();
+      await page.getByText("Comece a análise para explorar como a Zoe organiza as conversas de teste.",{exact:true}).waitFor();
+      await page.getByRole("link",{name:"Analisar conversas"}).waitFor();
     }
     state.line={id:randomUUID(),name:"Comercial",channel:"whatsapp",source:"whatsapp",status:"connected"};
     await page.goto(web.origin+"/#entrada");
     await page.getByText("Sua linha está pronta para a primeira análise",{exact:true}).waitFor();
-    await page.getByRole("link",{name:"Iniciar diagnóstico"}).waitFor();
+    await page.getByRole("link",{name:"Analisar conversas"}).waitFor();
     for (const [hash,title] of [["radar","Veja quais conversas retomar primeiro"],["oportunidades","Acompanhe suas primeiras negociações"]]) {
       await open(hash,title,false);
-      await page.getByRole("link",{name:"Iniciar diagnóstico"}).waitFor();
-      for (const [status,heading,action] of [["queued","Leitura na fila","Acompanhar leitura"],
-        ["running","A Zoe está analisando as conversas","Acompanhar leitura"],
-        ["failed","A última leitura foi interrompida","Ver diagnóstico"],
-        ["completed",hash==="radar"?"Nenhuma conversa para priorizar":"Nenhuma negociação identificada","Ver última leitura"]]) {
+      await page.getByRole("link",{name:"Analisar conversas"}).waitFor();
+      // Where a reading is running or stopped the way on is the conversations; a finished one that found nothing offers the manager the period of the analysis (in the Zoe configuration).
+      for (const [status,heading,action,href] of [["queued","Leitura na fila","Abrir conversas","#entrada"],
+        ["running","A Zoe está analisando as conversas","Abrir conversas","#entrada"],
+        ["failed","A última leitura foi interrompida","Abrir conversas","#entrada"],
+        ["completed",hash==="radar"?"Nenhuma conversa para priorizar":"Nenhuma negociação identificada",role==="manager"?"Mudar período da análise":"Abrir conversas",role==="manager"?"#config-zoe":"#entrada"]]) {
         state.job={id:wonId,connectionId:state.line.id,status};
         await page.reload();
         await page.getByRole("heading",{name:heading,exact:true}).waitFor();
-        assert.equal(await page.getByRole("link",{name:action,exact:true}).getAttribute("href"),"#diagnosticos/"+wonId);
-        assert.equal(await page.getByRole("link",{name:"Iniciar diagnóstico",exact:true}).count(),0);
+        assert.equal(await page.getByRole("link",{name:action,exact:true}).getAttribute("href"),href);
+        assert.equal(await page.getByRole("link",{name:"Analisar conversas",exact:true}).count(),0);
       }
       state.job=null;
     }
     await open("alertas","Nenhum alerta por enquanto",false);
-    assert.equal(await page.getByRole("link",{name:"Iniciar diagnóstico",exact:true}).count(),0);
+    assert.equal(await page.getByRole("link",{name:"Analisar conversas",exact:true}).count(),0);
     if(role==="manager")await page.getByRole("button",{name:"Regras de alerta",exact:true}).waitFor();
     await page.goto(web.origin+"/#entrada");
     state.conversations=[{id:randomUUID(),title:"Marina Costa",summary:"Pedido de orçamento",priority:"high"}];
@@ -277,7 +278,6 @@ async function scenario(role,width) {
       await page.getByRole("dialog",{name:"Regras de alerta"}).getByText("Mostrar vendas em risco").waitFor();
       await page.keyboard.press("Escape");
     }
-    await open("diagnosticos","Nenhuma conexão disponível");
     await page.goto(web.origin+"/#resultados");
     await page.getByRole("link",{name:/Venda anterior/}).waitFor();
     await page.getByRole("navigation",{name:"Páginas de negociações"}).getByRole("button",{name:"Próxima"}).click();
@@ -364,10 +364,6 @@ async function scenario(role,width) {
     await visible("Conversa indisponível");
     await clickLink("Voltar às conversas");
     await visible("Toda conversa começa com uma conexão");
-    await open("diagnosticos/"+wonId,"Leitura indisponível");
-    await clickLink("Voltar aos diagnósticos");
-    await page.waitForURL("**/#diagnosticos");
-    await visible("Nenhuma conexão disponível");
     await open("zoe/"+wonId,"Consulta indisponível para esta conta");
     await clickLink("Nova pergunta");
     await visible("Consulta local por regras");
@@ -384,8 +380,8 @@ async function scenario(role,width) {
       await visible("Sem uso registrado neste mês");
       await button("Ver mês atual").click();
       await visible("Nenhuma análise neste mês");
-      await clickLink("Ver diagnósticos");
-      await visible("Nenhuma conexão disponível");
+      await clickLink("Abrir conversas");
+      await visible("Toda conversa começa com uma conexão");
       await open("plano","Saldo esgotado");
       await clickLink("Ver uso da empresa");
       await visible("Nenhuma análise neste mês");
