@@ -1,0 +1,5 @@
+/* The place of the pairing code while its drawing is being made: the size of the code, a loading indicator in the middle. */
+.wait { display: grid; place-items: center; width: var(--qr, 216px); max-width: 100%; aspect-ratio: 1; color: var(--muted); }
+.wait svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .wait svg { animation: none; } }

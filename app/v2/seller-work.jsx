@@ -1,14 +1,17 @@
 "use client";
 import {useEffect, useState} from "react";
-import {Button} from "@content-ventures/design-system/v3";
-import {CalendarClock, Check, Pause, Play, Square} from "lucide-react";
+import {Button, ButtonLink} from "@content-ventures/design-system/v3";
+import {CalendarClock, CalendarDays, Check, Pause, Play, Square} from "lucide-react";
 import {IconAction} from "../../src/ui/os/icon-action";
 import {ResponsiveDialog} from "../../src/ui/os/responsive-dialog";
 import {DetailPage} from "../../src/ui/os/detail";
 import {Pills} from "../../src/ui/os/pills";
+import {EmptyState, FirstAccess} from "../../src/ui/os/empty-state";
 import {inboxHref,localDate} from "../../lib/inbox";
-import {useV2Action,useV2Page} from "../../lib/v2-client";
-import {CursorNav,ReadState} from "./read-state";
+import {showRound} from "../../lib/usage-pulse";
+import {contactName,personName} from "../../lib/contact-name.mjs";
+import {useV2Action,useV2Page,useV2Read} from "../../lib/v2-client";
+import {CursorNav,ReadState,useListSurface} from "./read-state";
 import css from "../customer-inbox.module.css";
 import f from "../focus.module.css";
 import a from "../returns-agenda.module.css";
@@ -28,6 +31,12 @@ function TimeActive({round}) {
   </b>;
 }
 
+/** Says to the signal of use which round is on this screen while the bar is: it leaves with the bar, and the signal goes back to carrying none. */
+function ShowsRound({id}) {
+  useEffect(() => {showRound(id);return () => showRound(null);}, [id]);
+  return null;
+}
+
 export function FocusBar({read, action, candidate, currentId, onOpen}) {
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [receipt, setReceipt] = useState(null);
@@ -39,7 +48,7 @@ export function FocusBar({read, action, candidate, currentId, onOpen}) {
       if (command === "finish") {setConfirmEnd(false);setReceipt(result);}
       read.retry();
     });
-    return <>{active ? <section className={f.inlineBar} aria-label="Rodada de foco">
+    return <><ShowsRound id={active ? round.id : null} />{active ? <section className={f.inlineBar} aria-label="Rodada de foco">
       <div className={f.roundTitle}><span className={f.roundDial}><img src="/assets/idle_thumbnail.png" width="22" height="22" alt="" /></span>
         <span><strong>Foco da Zoe</strong><small>{round.status === "paused" ? "Pausado" : "Em andamento"}</small></span>
       </div><TimeActive round={round} /><div className={f.roundTools}>
@@ -69,7 +78,7 @@ export function ScheduleReturn({item,context,close}) {
   const [title,setTitle] = useState("");
   const [dueDate,setDate] = useState(localDate());
   const action = useV2Action(context);
-  return <ResponsiveDialog open title="Agendar retorno" description={item.title} size="sm" onClose={() => {if (!action.pending) close();}}>
+  return <ResponsiveDialog open title="Agendar retorno" description={contactName(item)} size="sm" onClose={() => {if (!action.pending) close();}}>
     <form className="op-form" onSubmit={e => {e.preventDefault();if (title.trim() && dueDate)
       action.run("returns","POST",{title:title.trim(),dueDate,conversationId:item.id},() => close(true));}}>
       <label className="op-field">Próxima ação<input maxLength={240} required value={title} onChange={e => setTitle(e.target.value)} /></label>
@@ -87,7 +96,7 @@ function ReturnRow({task,context,refresh}) {
   const update = delta => action.run("returns/" + task.id,"PATCH",{version:task.version,...delta},() => {setEdit(false);refresh();});
   return <li className={a.row}><div className={a.detail}>
     <small className={a.date} data-late={open && task.dueDate < localDate()}>{task.dueDate.split("-").reverse().join("/")}</small>
-    <a href={inboxHref(task.conversationId)}>{task.title}</a><small>{task.conversationTitle}</small></div>
+    <a href={inboxHref(task.conversationId)}>{task.title}</a><small>{personName(task.conversationTitle)}{task.replyUnavailable === "previous_number" ? " · Número anterior, sem resposta" : task.replyUnavailable === "line_archived" ? " · Linha arquivada, sem resposta" : ""}</small></div>
     <div className={a.actions}>{open && <Button variant="ghost" size="sm" icon={CalendarClock}
       onClick={() => {setDate(task.dueDate);setEdit(true);}}>Reagendar</Button>}
       <Button size="sm" icon={Check} disabled={action.pending} onClick={() => update({status:open ? "completed" : "open"})}>
@@ -103,12 +112,30 @@ function ReturnRow({task,context,refresh}) {
 export function ConnectedReturns({context}) {
   const [view,setView] = useState("open");
   const page = useV2Page("returns?status=" + (view === "done" ? "completed" : "open") + (view === "today" ? "&throughDate=" + localDate() : ""),context);
-  return <DetailPage title="Retornos" icon={CalendarClock} description="Acompanhe a próxima ação combinada em cada conversa.">
+  const openIsEmpty = view === "open" && !page.previous && page.data?.items.length === 0;
+  const completed = useV2Read(openIsEmpty ? "returns?status=completed&limit=1" : null, context);
+  const checking = openIsEmpty && !completed.data;
+  const firstAccess = openIsEmpty && completed.data?.items.length === 0;
+  const browse = useListSurface(page,checking,firstAccess);
+  if (!browse && !firstAccess) return <ReadState read={checking ? completed : page} />;
+  if (firstAccess) return <FirstAccess icon={CalendarDays} preview="returns"
+    title="Agenda livre" description="Agende seu próximo contato em uma conversa. Os retornos combinados com os clientes aparecem aqui."
+    action={<ButtonLink variant="primary" href="#entrada">Abrir conversas</ButtonLink>} />;
+  return <DetailPage title="Retornos" icon={CalendarClock}>
     <div className={a.agenda}><div className={a.toolbar}><Pills label="Agenda de retornos" value={view} onChange={setView}
       items={[{value:"open",label:"Em aberto"},{value:"today",label:"Até hoje"},{value:"done",label:"Concluídos"}]} /></div>
-      <ReadState read={page}>{({items}) => items.length ? <ul className={a.list} aria-label="Retornos agendados">
+      <ReadState retain read={checking ? completed : page}>{({items}) => items.length ? <ul className={a.list} aria-label="Retornos agendados">
         {items.map(task => <ReturnRow key={task.id} task={task} context={context} refresh={page.retry} />)}</ul> :
-        <div className={a.empty}><h2>{view === "done" ? "Nenhum retorno concluído" : "Agenda livre"}</h2><a href="#entrada">Abrir conversas</a></div>}</ReadState>
+        <EmptyState icon={CalendarDays} title={page.previous ? "Esta página está vazia" :
+          view === "done" ? "Nenhum retorno concluído" : view === "today" ? "Tudo em dia por hoje" : "Nenhum retorno em aberto"}
+          description={page.previous ? "Volte para os retornos da página anterior." :
+            view === "done" ? "Os retornos concluídos aparecerão aqui." :
+            view === "today" ? "Não há retornos pendentes até hoje. Confira os próximos da agenda." :
+            "Agende o próximo contato diretamente em uma conversa."}
+          action={page.previous ? <Button variant="secondary" size="sm" onClick={page.previous}>Página anterior</Button> :
+            view === "today" ? <Button variant="secondary" size="sm" onClick={() => setView("open")}>Ver todos em aberto</Button> :
+            <Button variant="secondary" size="sm" onClick={() => setView(view === "done" ? "open" : "done")}>
+              {view === "done" ? "Ver em aberto" : "Ver concluídos"}</Button>} />}</ReadState>
       <CursorNav page={page} label="Páginas de retornos" /></div>
   </DetailPage>;
 }

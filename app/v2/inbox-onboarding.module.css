@@ -1,0 +1,2 @@
+.whatsapp { width: 17px; height: 17px; background: currentColor; mask: url("/assets/whatsapp.svg") center / contain no-repeat; }
+.previous { padding: var(--s-3) var(--s-4); border-top: 1px solid var(--line-soft); }

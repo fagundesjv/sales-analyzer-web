@@ -1,7 +1,8 @@
 "use client";
 
 import { IconAction } from "../icon-action";
-import { Avatar, BrandMark, Menu, type MenuSection } from "@content-ventures/design-system/v3";
+import { Avatar, BrandMark, type MenuSection } from "@content-ventures/design-system/v3";
+import { Menu } from "../menu";
 import { ChevronsUpDown, type LucideIcon, Plus } from "@content-ventures/design-system/v3/icons";
 import type { ReactNode } from "react";
 import styles from "./column.module.css";
@@ -18,6 +19,8 @@ export type AreaItem = {
   waiting?: boolean;
   /** The screen waits for the backend: it is listed, says so, and holds no data. */
   soon?: boolean;
+  /** The screen has no data from the API yet and is listed only to be seen: a quiet dot, and its page explains. */
+  example?: boolean;
 };
 
 /** A group of screens of an area; the ones after the first carry a name. */
@@ -59,14 +62,17 @@ export function AreaMenu({
   title,
   groups,
   active,
+  head,
 }: {
   title: string;
   groups: AreaGroup[];
   active: string | undefined;
+  /** What stands at the top of the column in place of its name: the brand and the place the person is in. */
+  head?: ReactNode;
 }) {
   return (
     <>
-      <ColumnHead title={title} />
+      {head ?? <ColumnHead title={title} />}
       <ColumnScroll>
         <nav className={styles.menu} aria-label={title}>
           {groups.map((group) => (
@@ -85,7 +91,14 @@ export function AreaMenu({
                       >
                         <Icon aria-hidden="true" />
                         <span className={styles.itemLabel}>{item.label}</span>
-                        {item.soon ? (
+                        {item.example ? (
+                          <i
+                            className={styles.example}
+                            role="img"
+                            aria-label="Exemplo da prévia"
+                            title="Exemplo da prévia: a V2 ainda não tem esta tela"
+                          />
+                        ) : item.soon ? (
                           <span className={styles.soon}>em breve</span>
                         ) : item.count ? (
                           <span
@@ -131,15 +144,18 @@ export function FairSwitch({
   name,
   detail,
   sections,
+  side = "top",
 }: {
   name: string;
   detail: string;
   sections: MenuSection[];
+  /** Where the menu opens: above when the switch is at the foot of the column, below when it is at the top. */
+  side?: "top" | "bottom";
 }) {
   return (
     <Menu
       label="Opções da empresa"
-      side="top"
+      side={side}
       width={300}
       sections={sections}
       trigger={(trigger) => (

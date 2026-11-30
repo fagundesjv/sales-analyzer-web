@@ -423,3 +423,9 @@
   .inventoryScroll[data-view="table"] { border: 1px solid var(--line); }
   .inventoryScroll[data-view="table"] > [data-variant] { border: 0; }
 }
+
+.wholePage.wholePage { max-block-size: none; overflow: visible; }
+@container directory (max-width: 335px) {
+  .inventoryScroll table :is(th, td) { padding-inline: 8px; }
+  .inventoryScroll .status { white-space: nowrap; }
+}

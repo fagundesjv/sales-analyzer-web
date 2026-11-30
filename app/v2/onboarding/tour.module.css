@@ -1,0 +1,13 @@
+/* Beside the screen it explains, never over the action it points to. */
+.tour { position: fixed; z-index: 30; right: 24px; bottom: 24px; display: grid; gap: var(--s-4); width: 320px; padding: var(--s-4); box-sizing: border-box;
+  border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--paper); box-shadow: var(--shadow-lg); animation: rise .18s ease-out; }
+.tour h2 { margin: 0; color: var(--ink); font: var(--t-body-strong); }
+.tour p { margin: 2px 0 0; color: var(--muted); font: var(--t-body); }
+.actions { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.actions > :first-child { margin-inline-start: -10px; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+@media (max-width: 700px) {
+  .tour { right: 12px; left: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); width: auto; gap: var(--s-3); }
+  .actions button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .tour { animation: none; } }

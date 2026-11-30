@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
+  Avatar,
   Button,
   DataTable,
   SearchField,
@@ -10,11 +11,9 @@ import { foldText } from "../lib/conversation-queue";
 import { DirectoryPager, Status, useDirectoryPage } from "./directory";
 import s from "./directory.module.css";
 
-function MemberIdentity({member,tint,meta,onEdit}) {
+function MemberIdentity({member,meta,onEdit}) {
   return <div className={s.identity}>
-    <span className={s.initial} aria-hidden="true" data-tint={tint}>
-      {member.name.trim().split(/\s+/).slice(0,2).map(word => word[0]).join("")}
-    </span>
+    <Avatar name={member.name} decorative />
     <span>
       {onEdit ? <button className={s.name} onClick={onEdit}>{member.name}</button> :
         <strong className={s.memberName}>{member.name}</strong>}
@@ -26,12 +25,11 @@ function MemberIdentity({member,tint,meta,onEdit}) {
 
 export function ReadOnlyTeamDirectory({members}) {
   return <section className={s.directory} aria-label="Diretório da equipe">
-    <p className={s.sub}>{members.length} {members.length === 1 ? "pessoa nesta página" : "pessoas nesta página"}</p>
-    <div className={s.directoryScroll} role="region" aria-label="Integrantes da equipe" tabIndex={0}>
-      <DataTable label="Equipe comercial" stack={false} density="compact" rows={members} rowKey={member => member.id}
+    <div className={s.directoryScroll + " " + s.wholePage}>
+      <DataTable label="Equipe comercial" stack={false} rows={members} rowKey={member => member.id}
         columns={[
           {key:"person",header:"Pessoa",pinned:true,render:member => <MemberIdentity member={member}
-            tint={member.name.charCodeAt(0)%4} meta={member.assignedConnectionCount + (member.assignedConnectionCount === 1 ?
+            meta={member.assignedConnectionCount + (member.assignedConnectionCount === 1 ?
               " linha atribuída" : " linhas atribuídas")} />},
           {key:"role",header:"Papel",render:member => member.role === "manager" ? "Gestor" : "Vendedor"},
           {key:"lines",header:"Linhas atribuídas",numeric:true,render:member => member.assignedConnectionCount},
@@ -147,7 +145,7 @@ export function TeamDirectory({ members, lines, onEdit }) {
             pinned: true,
             sortable: true,
             render: ({ member: m, index }) => (
-              <MemberIdentity member={m} tint={index % 4} onEdit={() => onEdit(index)}
+              <MemberIdentity member={m} onEdit={() => onEdit(index)}
                 meta={(m.channel || "Sem canal") + " · " + (owned.get(m.name) || 0) + " linhas"} />
             ),
           },

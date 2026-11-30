@@ -108,9 +108,10 @@ export function LinePhoneField({value, onValueChange, required = true, name}) {
 }
 
 // Keep the caret anchored to the edited character as punctuation is inserted or removed.
-export function MaskedIdentifier({ format, characters, limit, value, onValueChange, ...props }) {
+// Spread the result on any text input, including the design system's.
+export function maskedInput({ format, characters, limit, value, onValueChange }) {
   const displayed = format(value);
-  function change(event) {
+  function onChange(event) {
     const input = event.currentTarget;
     const raw = input.value;
     const offset = input.selectionStart ?? raw.length;
@@ -135,7 +136,11 @@ export function MaskedIdentifier({ format, characters, limit, value, onValueChan
     input.setCustomValidity("");
     onValueChange(formatted);
   }
-  return <input {...props} value={displayed} onChange={change} />;
+  return { value: displayed, onChange };
+}
+
+export function MaskedIdentifier({ format, characters, limit, value, onValueChange, ...props }) {
+  return <input {...props} {...maskedInput({ format, characters, limit, value, onValueChange })} />;
 }
 
 const clockRange = /^([01]\d:[0-5]\d|2[0-3]:[0-5]\d)\s*[–-]\s*([01]\d:[0-5]\d|2[0-3]:[0-5]\d)$/;

@@ -24,7 +24,7 @@ async function scenario(width) {
   const open=line=>page.goto(origin+"/#entrada/todos/"+line.id);
   const panel=page.getByRole("region",{name:"Envio pelo WhatsApp"});
   const editor=panel.getByRole("textbox",{name:"Mensagem de WhatsApp"});
-  const log=page.getByRole("region",{name:"Evidências da conversa"});
+  const log=page.getByRole("region",{name:"Mensagens da conversa"});
   const act=panel.getByRole("button",{name:"Ativar atendimento"});
   async function shot(name) {
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

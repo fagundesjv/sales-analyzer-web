@@ -6,20 +6,21 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--sales-section);
+  gap: var(--s-4);
   min-width: 0;
 }
 
 .head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-3);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-1) var(--s-3);
   min-width: 0;
 }
 
 /* With no views under it, a line closes the head; the views bring their own. */
 .head[data-line] {
-  padding-bottom: var(--sales-section);
+  padding-bottom: var(--s-3);
   border-bottom: 1px solid var(--line);
 }
 
@@ -77,6 +78,7 @@
 }
 
 .description {
+  grid-column: 1;
   max-width: 76ch;
   margin: 0;
   font: 400 14px / 22px var(--font);
@@ -84,6 +86,7 @@
 }
 
 .actions {
+  grid-column: 2; grid-row: 1 / span 2; justify-content: end;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -137,12 +140,12 @@
   border-top: 1px solid var(--line);
 }
 
-/* A notice above the sections keeps its distance and needs no line under it. */
-.main > :not(.section) {
+/* A notice above the sections keeps its distance and needs no line under it. A dialog centers itself. */
+.main > :not(.section, dialog) {
   margin-bottom: var(--s-6);
 }
 
-.main > :not(.section) + .section {
+.main > :not(.section, dialog) + .section {
   padding-top: 0;
 }
 
@@ -255,4 +258,25 @@
   .status {
     flex: 1 0 100%;
   }
+}
+
+@media (max-width: 600px) {
+  .head { grid-template-columns: minmax(0,1fr); }
+  .actions { grid-column: 1; grid-row: auto; justify-content: start; }
+}
+
+/* Ajustes sits beside its own navigation: a compact title, the same header on every section. */
+:global(.sales-page .settings-content) .head h1.title:not([data-long]) { font: 600 24px/32px var(--font); letter-spacing: var(--track-title); }
+:global(.settings-content) .page.page { gap: var(--s-4); }
+:global(.settings-content) .head .actions { grid-row: 1; padding-top: 0; }
+:global(.settings-content) .main { gap: var(--sales-section); }
+:global(.settings-content) .main > :not(.section, dialog) { margin-bottom: 0; }
+:global(.settings-content) .section { padding-block: 0; }
+:global(.settings-content) .section + .section { padding-top: var(--sales-section); }
+@container settings-body (max-width: 560px) {
+  :global(.sales-page .settings-content) .head h1.title:not([data-long]) { font: 600 20px/28px var(--font); }
+  :global(.settings-content) .head { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  :global(.settings-content) .titleRow { flex-wrap: nowrap; align-items: center; min-height: 44px; }
+  :global(.settings-content) .actions { grid-column: 2; grid-row: 1; justify-content: end; }
+  .main { max-width: 100%; }
 }

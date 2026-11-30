@@ -1,0 +1,75 @@
+.notice { margin-bottom: var(--s-4); }
+.quantity { max-width: 260px; }
+/* Reserved places: the values arrive when price and payment are decided. */
+.places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+.place { display: flex; align-items: center; gap: var(--s-3); min-width: 0; padding: var(--s-4); border: 1px dashed var(--line-strong); border-radius: var(--r-xl); color: var(--muted); }
+.place span { display: grid; min-width: 0; }
+.place strong { color: var(--ink); font: var(--t-body-strong); }
+.place small { color: var(--muted); font: var(--t-small); }
+/* Equipe by access */
+.access { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-3) var(--s-6); padding: var(--sales-card-pad); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.access p { margin: var(--s-2) 0 0; color: var(--muted); font: var(--t-small); }
+.access strong { display: block; margin-bottom: var(--s-2); color: var(--ink); font: var(--t-title-3); font-variant-numeric: tabular-nums; }
+.people { min-width: 0; container: people / inline-size; }
+.people td { padding-block: 10px; }
+.person { display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
+.person > span:last-child { display: grid; min-width: 0; }
+.person strong { color: var(--ink); font: var(--t-body-strong); overflow-wrap: anywhere; }
+.person small { color: var(--muted); font: var(--t-caption); overflow-wrap: anywhere; }
+.person .narrow { display: none; }
+.person .narrow > button { margin-top: var(--s-2); }
+.lines { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.dialog { display: grid; gap: var(--s-3); }
+.own { display: grid; gap: var(--s-2); }
+.cancel { flex: none; }
+.dialog p { margin: 0; color: var(--text); font: var(--t-body); }
+.pending { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--r-lg); }
+.pending li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-2) var(--s-3); min-width: 0; }
+.pending li + li { border-top: 1px solid var(--line-soft); }
+.pending span { min-width: 0; overflow-wrap: anywhere; font: var(--t-body); color: var(--ink); }
+@container people (max-width: 620px) {
+  .people :is([data-col="lines"], [data-col="state"]), .person .role { display: none; }
+  .person .narrow { display: block; }
+  .people .wide { display: none; }
+  .people [data-col="open"] { width: 60px; padding-inline: 0 var(--s-2); }
+}
+@media (max-width: 600px) {
+  .places, .access { grid-template-columns: minmax(0, 1fr); }
+  .access > a { justify-self: start; }
+  .person .narrow > button, .cancel > button { min-height: 44px; }
+}
+
+/* Behind a block: the real shell, blurred, with nothing to touch, read or scroll. The veil keeps the page from fighting with the pop-up. */
+.shell { position: fixed; inset: 0; overflow: hidden; pointer-events: none; user-select: none; filter: blur(7px); transform: translateZ(0); }
+:global([data-color-scheme="dark"]) .shell { filter: blur(7px) brightness(1.6); }
+/* The hint of the stepper opens to the right of the pair: above and below it there are the label and the hint of the field. */
+.quantity :global([class*="steps"]) { position: relative; }
+.quantity :global(button:is([aria-label="Aumentar"], [aria-label="Diminuir"])) { position: static; }
+.quantity :global(button:is([aria-label="Aumentar"], [aria-label="Diminuir"]))::after { top: 50%; bottom: auto; right: auto; left: calc(100% + 8px); transform: translateY(-50%); }
+.face { display: block; width: 40px; height: 40px; border-radius: 50%; }
+.drawing { --amber: #f2b94b; --green: #5fbf4a; --red: #e0575f; --gray: #98a0ab; display: grid; gap: 16px; }
+.block { display: inline-block; height: 1em; min-height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--ink, #000) 20%, transparent); vertical-align: middle; }
+.drawing :global([class*="value"]) .block { height: 30px; }
+.funnel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 120px 160px; align-items: center; gap: 20px; min-height: 160px; padding: 20px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--ink, #000) 16%, transparent); border-radius: var(--r-lg, 12px); background: var(--paper); }
+.funnel svg { width: 100%; height: 120px; }
+.waveBack { fill: #cdefae; } .waveFront { fill: #7fcf4f; }
+:global([data-color-scheme="dark"]) .waveBack { fill: #355425; } :global([data-color-scheme="dark"]) .waveFront { fill: #7fcf4f; }
+.ring { width: 112px; height: 112px; border-radius: 50%; background: conic-gradient(var(--green) 0 38%, var(--amber) 0 64%, var(--red) 0 78%, color-mix(in srgb, var(--ink, #000) 14%, transparent) 0);
+  -webkit-mask: radial-gradient(circle 34px at center, transparent 97%, #000 100%); mask: radial-gradient(circle 34px at center, transparent 97%, #000 100%); }
+.legend { display: grid; gap: 10px; }
+.legend i { display: flex; align-items: center; gap: 8px; }
+.legend em { width: 10px; height: 10px; border-radius: 50%; background: var(--gray); }
+.legend [data-tone="green"] em { background: var(--green); } .legend [data-tone="amber"] em { background: var(--amber); } .legend [data-tone="red"] em { background: var(--red); }
+.list { display: grid; border: 1px solid color-mix(in srgb, var(--ink, #000) 16%, transparent); border-radius: var(--r-lg, 12px); background: var(--paper); }
+.list > span { display: grid; grid-template-columns: 40px minmax(0, 1fr) 76px; align-items: center; gap: 14px; padding: 14px 16px; }
+.list > span + span { border-top: 1px solid color-mix(in srgb, var(--ink, #000) 10%, transparent); }
+.list > span > span { display: grid; gap: 8px; }
+.list .block { display: block; height: 12px; }
+.tag { display: grid; place-items: center; height: 26px; border-radius: 999px; background: color-mix(in srgb, var(--gray) 30%, transparent); }
+.tag[data-tone="amber"] { background: color-mix(in srgb, var(--amber) 38%, transparent); } .tag[data-tone="green"] { background: color-mix(in srgb, var(--green) 34%, transparent); } .tag[data-tone="red"] { background: color-mix(in srgb, var(--red) 34%, transparent); }
+.tag .block { display: inline-block; height: 8px; }
+@media (max-width: 700px) {
+  .funnel { grid-template-columns: minmax(0, 1fr) 96px; } .funnel .legend { display: none; }
+  .ring { width: 92px; height: 92px; -webkit-mask: radial-gradient(circle 27px at center, transparent 97%, #000 100%); mask: radial-gradient(circle 27px at center, transparent 97%, #000 100%); }
+  .list > span { grid-template-columns: 32px minmax(0, 1fr) 60px; }
+}

@@ -1,0 +1,24 @@
+/* "Análise da Zoe": the card of the conversation with what the full reading says. Colours are the Design System's, light and dark. */
+.card { display: grid; gap: 10px; margin: 0 0 14px; padding: 12px var(--s-4, 16px) 14px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--paper); }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.head h3 { margin: 0; font: var(--t-body-strong); }
+.tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.stage { color: var(--muted); font: var(--t-caption); }
+.reason { margin: 0; font: var(--t-body); line-height: 1.5; overflow-wrap: anywhere; }
+.muted { margin: 0; color: var(--muted); font: var(--t-caption); line-height: 1.5; }
+.rows { display: grid; gap: 10px; margin: 0; }
+.rows > div { display: grid; grid-template-columns: minmax(96px, 150px) minmax(0, 1fr); gap: 4px 12px; }
+.rows dt { color: var(--muted); font: var(--t-caption); }
+.rows dd { display: grid; gap: 2px; min-width: 0; margin: 0; font: var(--t-body); line-height: 1.45; overflow-wrap: anywhere; }
+.rows dd small { color: var(--muted); font: var(--t-caption); }
+.rows q { quotes: "“" "”"; font-style: italic; }
+.stepLine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.cited { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; }
+.cited a { color: var(--link, inherit); font: var(--t-caption); text-decoration: underline; text-underline-offset: 2px; }
+.reply { display: grid; justify-items: start; gap: 8px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--g-950, currentColor) 4%, transparent); }
+.reply h4 { margin: 0; font: var(--t-caption); color: var(--muted); }
+.reply p { margin: 0; font: var(--t-body); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.reply small { color: var(--muted); font: var(--t-caption); }
+@media (max-width: 560px) {
+  .rows > div { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,19 +1,24 @@
 "use client";
 
 import {useEffect, useRef, useState} from "react";
-import {Button, ButtonLink, Conversation, Menu, SearchField} from "@content-ventures/design-system/v3";
-import {ChartColumn, ChevronDown, MessageCircle, Quote, Radar, Sparkles} from "lucide-react";
+import {Button, ButtonLink, Conversation, SearchField} from "@content-ventures/design-system/v3";
+import {Menu} from "../../src/ui/os/menu";
+import {ChartColumn, ChevronDown, MessageCircle, Quote, Radar, SearchX, Sparkles} from "lucide-react";
 import {ZoeWelcome} from "../zoe-welcome";
 import {ChatThread} from "../../src/ui/os/chat-home";
 import {Composer, StripItem} from "../../src/ui/os/chat/composer";
 import {Answer, AnswerContent, AnswerText, Ask} from "../../src/ui/os/chat/turns";
 import {SessionRows} from "../../src/ui/os/session-rows";
 import {ResponsiveDialog} from "../../src/ui/os/responsive-dialog";
+import {EmptyState} from "../../src/ui/os/empty-state";
 import {useV2Action, useV2Page, useV2Read, v2Request} from "../../lib/v2-client";
+import {contactName,personName} from "../../lib/contact-name.mjs";
 import {inboxHref} from "../../lib/inbox";
+import {fromWhatsApp} from "../../lib/whatsapp-names.mjs";
 import {CursorNav, ReadState} from "./read-state";
 import {exactReais} from "./work-queue";
 import s from "./zoe.module.css";
+import {GroundedZoe} from "./zoe-grounded";
 
 const subjects = {
   summary: {label:"Resumo da operação", question:"Como está a minha operação?", icon:ChartColumn},
@@ -22,12 +27,14 @@ const subjects = {
 };
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const when = new Intl.DateTimeFormat("pt-BR",{dateStyle:"short",timeStyle:"short"});
-const turnTitle = turn => turn.query.question || subjects[turn.query.type].question;
+const turnTitle = turn => turn.query.question || subjects[turn.query.type]?.question || "Consulta à Zoe";
 const turnHref = (turn, cursor) => "#zoe/" + turn.id + (cursor ? "/" + cursor : "");
 
 export function ZoeHistory({history, route}) {
-  return <ReadState read={history}>{({items}) => <>
-    <SessionRows label="Perguntas anteriores" current={route} empty="Suas consultas à Zoe aparecem aqui."
+  return <ReadState retain read={history}>{({items}) => <>
+    <SessionRows label="Perguntas anteriores" current={route}
+      empty={<EmptyState size="compact" icon={Sparkles} preview={history.previous ? undefined : "zoe"} title={history.previous ? "Esta página está vazia" : "Sua história com a Zoe começa aqui"}
+        description={history.previous ? "Volte à página anterior para ver suas consultas." : "Pergunte à Zoe sobre sua operação. As consultas ficam salvas aqui."} />}
       groups={[{id:"personal",label:"Minhas consultas",rows:items.map(turn => ({
         id:turnHref(turn,history.cursor).slice(1),href:turnHref(turn,history.cursor),title:turnTitle(turn),
         meta:new Date(turn.createdAt).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}),
@@ -87,19 +94,25 @@ function ConversationPicker({context, select, close}) {
   const list = useV2Page("conversations?q=" + encodeURIComponent(query),context,0,10);
   return <ResponsiveDialog open title="Escolher conversa" onClose={close}><div className="flow">
     <SearchField label="Buscar conversa para a Zoe" value={text} maxLength={80} onValueChange={setText} placeholder="Buscar contato ou conversa…" />
-    <ReadState read={list}>{({items}) => items.length ? <ul className={s.choices}>
+    <ReadState retain pending={text.trim() !== query} read={list}>{({items}) => items.length ? <ul className={s.choices}>
       {items.map(row => <li key={row.id}><button type="button" onClick={() => select(row)}>
-        <strong>{row.title}</strong><small>{row.summary}</small></button></li>)}
-    </ul> : <p>Nenhuma conversa encontrada.</p>}</ReadState>
-    <CursorNav page={list} label="Páginas de conversas para a Zoe" />
+        <strong>{contactName(row)}</strong><small>{row.summary}</small></button></li>)}
+    </ul> : <EmptyState size="compact" icon={query ? SearchX : MessageCircle} preview={query || list.previous ? undefined : "inbox"}
+      title={list.previous ? "Esta página está vazia" : query ? "Nenhuma conversa encontrada" : "Nenhuma conversa disponível"}
+      description={list.previous ? "Volte para a página anterior de conversas." : query ? "Tente outro contato para perguntar à Zoe." :
+        "As conversas analisadas da sua operação aparecerão aqui."}
+      action={list.previous ? <Button size="sm" onClick={list.previous}>Página anterior</Button> : query ? <Button size="sm" variant="secondary" onClick={() => {setText("");setQuery("");}}>Limpar busca</Button> : <ButtonLink size="sm" href="#entrada" onClick={close}>Abrir conversas</ButtonLink>} />}</ReadState>
+    <CursorNav page={list} pending={text.trim() !== query} label="Páginas de conversas para a Zoe" />
   </div></ResponsiveDialog>;
 }
 
 function Citation({turn, index, context, close}) {
   const read = useV2Read("zoe/turns/" + turn.id + "/citations/" + index,context);
   return <ResponsiveDialog open title="Fonte da resposta" onClose={close}>
-    <ReadState read={read}>{({citation,evidence}) => <div className={s.source}>
-      <h3>{citation.conversationTitle}</h3>
+    <ReadState read={read} notFound={<EmptyState size="compact" icon={Quote} title="Fonte indisponível"
+      description="O trecho citado não está disponível para esta consulta."
+      action={<Button size="sm" onClick={close}>Voltar à resposta</Button>} />}>{({citation,evidence}) => <div className={s.source}>
+      <h3>{personName(citation.conversationTitle)}</h3>
       <small>{evidence.direction === "outbound" ? "Equipe" : "Cliente"} · {when.format(new Date(evidence.occurredAt))}</small>
       <blockquote>{evidence.text}</blockquote>
       <ButtonLink href={inboxHref(citation.conversationId) + "/evidencia/" + encodeURIComponent(citation.evidenceId)}
@@ -118,10 +131,10 @@ function Result({turn}) {
     </dl>;
   }
   if (result.type === "conversation") return <ButtonLink size="sm" variant="secondary"
-    href={inboxHref(result.item.conversationId)} icon={MessageCircle}>Abrir {result.item.title}</ButtonLink>;
+    href={inboxHref(result.item.conversationId)} icon={MessageCircle}>Abrir {personName(result.item.title)}</ButtonLink>;
   if (!result.items.length) return null;
   return <div className={s.links}>{result.items.map(item => <a key={item.conversationId}
-    href={inboxHref(item.conversationId)}>{item.title}</a>)}
+    href={inboxHref(item.conversationId)}>{personName(item.title)}</a>)}
     {result.hasMore && <a href="#radar">Ver fila completa</a>}</div>;
 }
 
@@ -129,7 +142,7 @@ function Chat({settings, turn, origin, source, session, context, onSaved}) {
   const active = useRef(true);
   useEffect(() => {active.current = true; return () => {active.current = false;};},[]);
   const inherited = turn?.query.type === "conversation" ? turn.result.item : null;
-  const [target,setTarget] = useState(source || (inherited ? {id:inherited.conversationId,title:inherited.title} : null));
+  const [target,setTarget] = useState(source || (inherited ? {id:inherited.conversationId,title:personName(inherited.title)} : null));
   const preferred = target ? "conversation" : turn?.query.type || (origin === "radar" ? "radar" : "summary");
   const available = settings.queryTypes.filter(type => Object.hasOwn(subjects,type));
   const [type,setType] = useState(available.includes(preferred) ? preferred : available[0]);
@@ -159,7 +172,7 @@ function Chat({settings, turn, origin, source, session, context, onSaved}) {
       icon={subjects[type].icon} trailingIcon={ChevronDown}>{subjects[type].label}</Button>} />}
     strip={<><StripItem icon={Sparkles}>Consulta local por regras</StripItem>
       {type === "conversation" && target && <button type="button" className={s.target} disabled={action.pending}
-        onClick={() => setPicking(true)} title="Trocar conversa">{target.title}</button>}</>}
+        onClick={() => setPicking(true)} title="Trocar conversa">{contactName(target)}</button>}</>}
     note="Escolha a consulta. Se quiser, dê um título à pergunta para encontrá-la no histórico."
   />;
   return <>
@@ -167,25 +180,25 @@ function Chat({settings, turn, origin, source, session, context, onSaved}) {
       <Ask role="user">{turnTitle(turn)}</Ask>
       <Answer role="assistant" name="Zoe" working={false} meta={[
         "Consulta local",
-        turn.result.type === "summary" && ({synthetic:"Dados de teste",evolution:"WhatsApp",mixed:"WhatsApp e dados de teste"})[turn.result.summary.source],
+        turn.result.type === "summary" && (fromWhatsApp(turn.result.summary.source) ? "WhatsApp" : {synthetic:"Dados de teste",mixed:"WhatsApp e dados de teste"}[turn.result.summary.source]),
         when.format(new Date(turn.createdAt)),
       ].filter(Boolean).join(" · ")}>
         <div className="zoe-byline"><img src="/assets/idle_thumbnail.png" width="28" height="28" alt="" /><strong>Zoe</strong></div>
         <AnswerText>{turn.answer}</AnswerText><Result turn={turn} />
         {turn.citations.length > 0 && <div className="zoe-sources"><small>Fontes da resposta</small>
-          {turn.citations.map(entry => <AnswerContent key={entry.index} title={entry.conversationTitle}
+          {turn.citations.map(entry => <AnswerContent key={entry.index} title={personName(entry.conversationTitle)}
             meta={entry.excerpt} thumb={<Quote size={16} aria-hidden="true" />} onOpen={() => setCitation(entry.index)} />)}
         </div>}
       </Answer>
     </Conversation></ChatThread> : <ZoeWelcome company={session.workspace.name}
-      contactName={type === "conversation" ? target?.title : null}>{box}</ZoeWelcome>}
+      contactName={type === "conversation" && target ? contactName(target) : null}>{box}</ZoeWelcome>}
     {picking && <ConversationPicker context={context} close={() => setPicking(false)}
       select={row => {setTarget(row);setType("conversation");setPicking(false);}} />}
     {citation !== null && <Citation turn={turn} index={citation} context={context} close={() => setCitation(null)} />}
   </>;
 }
 
-export function ConnectedZoe({route,session,context,history}) {
+function LegacyConnectedZoe({route,session,context,history}) {
   const [page,id,extra] = route.split("/");
   const settings = useV2Read("zoe/session",context);
   const saved = useSavedTurn(page === "zoe" ? id : null,extra,context,history);
@@ -195,11 +208,15 @@ export function ConnectedZoe({route,session,context,history}) {
     return <Chat settings={settings.data} turn={turn} origin={id} source={source}
       session={session} context={context} onSaved={result => {history.first();window.location.hash = turnHref(result);}} />;
   }
-  return <ReadState read={settings}>{() => {
-    if (fromConversation) return uuid.test(extra || "") ? <ReadState read={source}>{row => view(null,row)}</ReadState> :
+  return <ReadState full read={settings}>{() => {
+    if (fromConversation) return uuid.test(extra || "") ? <ReadState full read={source} notFound={<EmptyState size="compact" icon={MessageCircle} title="Conversa indisponível"
+      description="Escolha outra conversa ao fazer a pergunta."
+      action={<ButtonLink href="#chat" size="sm">Abrir o chat da Zoe</ButtonLink>} />}>{row => view(null,row)}</ReadState> :
       <p role="alert">Conversa inválida. <a href="#chat">Abrir o chat da Zoe</a></p>;
-    if (page === "zoe" && id) return <ReadState read={saved}>{turn => turn ? view(turn,null) :
-      <p role="status">Consulta indisponível para esta conta. <a href="#chat">Nova pergunta</a></p>}</ReadState>;
+    if (page === "zoe" && id) return <ReadState full read={saved}>{turn => turn ? view(turn,null) :
+      <EmptyState icon={Sparkles} size="compact" title="Consulta indisponível para esta conta"
+        description="Inicie outra pergunta para consultar os dados disponíveis." action={<ButtonLink href="#chat" size="sm">Nova pergunta</ButtonLink>} />}</ReadState>;
     return view(null,null);
   }}</ReadState>;
 }
+export function ConnectedZoe(props){return props.session.capabilities?.zoeChat===true?<GroundedZoe {...props} />:<LegacyConnectedZoe {...props} />;}

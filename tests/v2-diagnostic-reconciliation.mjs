@@ -1,3 +1,4 @@
+// RETIRED (25/11/2026): the choice of the connection and the reconciliation of a diagnostic left the product with the Diagnósticos page (published 3af5a773/57787802). Not in regressao.sh; kept only to read how it was.
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {mkdir} from "node:fs/promises";

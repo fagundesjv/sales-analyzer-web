@@ -1,0 +1,20 @@
+/* The charts of the Users: drawn in pixels at the width of their box, in the tokens of the desk. */
+.chart { width: 100%; min-width: 0; }
+.chart svg { display: block; max-width: 100%; overflow: visible; }
+.grid { stroke: var(--line-soft, var(--line)); stroke-width: 1; stroke-dasharray: 3 4; }
+.base { stroke: var(--line-strong, var(--line)); stroke-width: 1; }
+.tick { fill: var(--muted); font-family: inherit; font-size: 11px; line-height: 1; }
+.line { stroke: var(--desk-green); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.previous { stroke: color-mix(in srgb, var(--muted) 80%, var(--paper)); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.fillTop { stop-color: color-mix(in srgb, var(--desk-green) 28%, transparent); }
+.fillBottom { stop-color: color-mix(in srgb, var(--desk-green) 0%, transparent); }
+.bar { fill: var(--desk-green); }
+.ring { position: relative; flex: none; }
+.ring svg { display: block; }
+.track { stroke: color-mix(in srgb, var(--ink) 8%, transparent); }
+.ringText { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2px; text-align: center; pointer-events: none; }
+.ringText b { font-family: inherit; font-weight: 600; font-size: 34px; line-height: 1; letter-spacing: -.02em; color: var(--ink); }
+.ringText small { max-width: 110px; color: var(--muted); font: var(--t-small); }
+.funnel { display: block; max-width: 100%; height: auto; }
+.funnelText { fill: var(--ink); font-family: inherit; font-weight: 600; font-size: 14px; line-height: 1; }
+.funnelText[data-last] { fill: var(--on-green, #0b1409); }

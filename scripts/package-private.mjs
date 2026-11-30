@@ -10,13 +10,16 @@ const root = fileURLToPath(new URL("../",import.meta.url));
 const accessMode = process.env.NEXT_PUBLIC_SALES_ACCESS_MODE || "private";
 if (!["private","public"].includes(accessMode))
   throw new Error("NEXT_PUBLIC_SALES_ACCESS_MODE deve ser private ou public.");
+const whatsappSelfServe = process.env.NEXT_PUBLIC_SALES_WHATSAPP_SELF_SERVE || "disabled";
+if (!["enabled","disabled"].includes(whatsappSelfServe))
+  throw new Error("NEXT_PUBLIC_SALES_WHATSAPP_SELF_SERVE deve ser enabled ou disabled.");
 const stage = await mkdtemp(join(root,".v2-package-"));
 const dest = join(root,".artifacts");
 await mkdir(dest,{recursive:true});
 const modulesRoot = dirname(await realpath(join(root,"node_modules")));
 const env = {PATH:process.env.PATH, HOME:stage, TMPDIR:tmpdir(), CI:"1", NODE_ENV:"production",
   NEXT_TELEMETRY_DISABLED:"1", SALES_WEB_MODE:"integrated", SALES_PACKAGE_ROOT:modulesRoot,
-  NEXT_PUBLIC_SALES_ACCESS_MODE:accessMode};
+  NEXT_PUBLIC_SALES_ACCESS_MODE:accessMode,NEXT_PUBLIC_SALES_WHATSAPP_SELF_SERVE:whatsappSelfServe};
 
 async function hashSources(hash, directory, prefix) {
   const entries = await readdir(directory,{withFileTypes:true});
@@ -40,22 +43,25 @@ try {
     }});
   await symlink(join(root,"node_modules"),join(stage,"node_modules"),"dir");
   await mkdir(join(stage,"public/assets"),{recursive:true});
-  for (const name of ["sales-mark.svg","idle_thumbnail.png","whatsapp.svg"])
+  for (const name of ["sales-mark.svg","contato.svg","idle_thumbnail.png","whatsapp.svg","nowz.png","datacrazy.png","hubspot.svg","pipedrive.svg","meta.svg"])
     await cp(join(root,"public/assets",name),join(stage,"public/assets",name));
   await mkdir(join(stage,"public/zoe-avatar"));
   for (const entry of await readdir(join(root,"public/zoe-avatar"),{withFileTypes:true})) {
     if (entry.isFile() && (entry.name === "manifest.json" || /^[\w-]+\.png$/.test(entry.name)))
       await cp(join(root,"public/zoe-avatar",entry.name),join(stage,"public/zoe-avatar",entry.name));
   }
+  // The proposal generator of the team: the deck's styles, fonts, backgrounds and brand, all of the site's own.
+  await cp(join(root,"public/propostas"),join(stage,"public/propostas"),{recursive:true});
   const hash = createHash("sha256");
   await hashSources(hash,stage,"");
-  for (const path of ["server/private-web.mjs","server/v2-bff.mjs","scripts/package-private.mjs",
+  for (const path of ["server/private-web.mjs","server/v2-bff.mjs","server/admin-bff.mjs","server/staff-bff.mjs","scripts/package-private.mjs",
     "deploy/private/Dockerfile","deploy/private/.dockerignore","deploy/private/compose.web.yaml",
     "deploy/private/compose.traefik.yaml"]) {
     const bytes = await readFile(join(root,path));
     hash.update(path + "\0" + bytes.length + "\0").update(bytes);
   }
   hash.update("NEXT_PUBLIC_SALES_ACCESS_MODE\0" + accessMode + "\0");
+  hash.update("NEXT_PUBLIC_SALES_WHATSAPP_SELF_SERVE\0" + whatsappSelfServe + "\0");
   const revision = "sha256:" + hash.digest("hex");
   execFileSync(process.execPath,[join(root,"node_modules/next/dist/bin/next"),"build"],{cwd:stage,env,stdio:"inherit"});
   const out = join(stage,"out");
@@ -65,9 +71,9 @@ try {
   await writeFile(join(bundle,"REVISION"),revision + "\n");
   await mkdir(join(bundle,"site/_next"),{recursive:true});
   await mkdir(join(bundle,"server"));
-  for (const path of ["index.html","assets","zoe-avatar","_next/static"])
+  for (const path of ["index.html","assets","zoe-avatar","propostas","_next/static"])
     await cp(join(out,path),join(bundle,"site",path),{recursive:true});
-  for (const path of ["v2-bff.mjs","private-web.mjs"])
+  for (const path of ["v2-bff.mjs","admin-bff.mjs","staff-bff.mjs","private-web.mjs"])
     await cp(join(root,"server",path),join(bundle,"server",path));
   for (const path of [".dockerignore","Dockerfile","compose.web.yaml","compose.traefik.yaml"])
     await cp(join(root,"deploy/private",path),join(bundle,path));
