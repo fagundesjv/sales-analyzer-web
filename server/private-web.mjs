@@ -19,6 +19,7 @@ const site = fileURLToPath(new URL("../site/",import.meta.url));
 const api = createV2Bff({
   network:"private", apiOrigin:process.env.SA_API_URL,
   webOrigin:origin.origin, serviceKey:process.env.SA_SERVICE_KEY,
+  adminKey:process.env.SA_ADMIN_KEY,
 });
 // The team's door exists only with its own key. Without it, /api/admin and /equipe answer as if they were not there.
 const admin = createAdminBff({

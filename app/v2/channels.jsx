@@ -10,6 +10,7 @@ import {canCreateWhatsApp,isWhatsAppLine} from "../../lib/v2-capabilities";
 import {ReadState,CursorNav} from "./read-state";
 import {CreateConnection,isLineReceipt} from "./create-whatsapp";
 import {AdaptiveButton} from "./adaptive-button";
+import {AutomationPolicy} from "./commercial-settings";
 import s from "./channels.module.css";
 import {QrImage} from "./brand-qr-image";
 
@@ -19,7 +20,7 @@ const stateTone = {connected:"green",connecting:"amber",provisioning:"amber",dis
 function isQr(value) {
   return typeof value === "string" && value.length < 500000 && /^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(value);
 }
-function ConnectionDialog({line, manager, canProvision, context, onClose, update}) {
+function ConnectionDialog({line, session, manager, canProvision, context, onClose, update}) {
   const path = "connections/" + line.id;
   const read = useV2Read(path + "/status",context,0,path);
   const action = useV2Action(context);
@@ -87,6 +88,7 @@ function ConnectionDialog({line, manager, canProvision, context, onClose, update
       <Button disabled={busy} variant="ghost" size="sm" onClick={read.retry}>Atualizar estado</Button>
     </div>}
     {action.error && <p role="alert">{action.error}</p>}
+    {session?.capabilities?.commercialEngine === true && !session.support && <AutomationPolicy connectionId={line.id} context={context} />}
   </ResponsiveDialog>;
 }
 
@@ -103,7 +105,7 @@ export function ConnectedChannels({session,context,connections}) {
       onClose={()=>setCreating(false)} refresh={connections.retry} onCreated={created=>{
         setCreating(false);setLine(created);connections.first();
       }} />}
-    {line && <ConnectionDialog key={line.id} line={line} manager={manager} canProvision={canCreate}
+    {line && <ConnectionDialog key={line.id} line={line} session={session} manager={manager} canProvision={canCreate}
       context={context} update={connections.retry} onClose={()=>setLine(null)} />}
   </>;
 }

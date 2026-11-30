@@ -9,6 +9,7 @@ import {isWhatsAppLine} from "../../lib/v2-capabilities";
 import {filterPluginCatalog, pluginCatalog, pluginCategoryLabels} from "../../lib/official/plugin-catalog";
 import {ReadState} from "./read-state";
 import s from "./settings.module.css";
+import {SourceCatalog} from "./source-catalog";
 
 const logos = {"whatsapp-qr":"whatsapp.svg", "helena-nowz":"nowz.png", datacrazy:"datacrazy.png",
   hubspot:"hubspot.svg", pipedrive:"pipedrive.svg", "meta-ads":"meta.svg"};
@@ -71,8 +72,9 @@ function Market({data, manager}) {
   </section>;
 }
 
-export function ConnectedConnectors({connections, manager}) {
+export function ConnectedConnectors({connections, manager, session, context}) {
   return <DetailPage icon={Plug} title="Conectores">
     <ReadState read={connections}>{data => <Market data={data} manager={manager} />}</ReadState>
+    {session?.capabilities?.memory === true && !session.support && <SourceCatalog context={context} session={session} />}
   </DetailPage>;
 }

@@ -47,13 +47,19 @@ import {TeamAccess} from "./onboarding/team-access";
 import {TermsGate} from "./onboarding/terms-gate";
 import {useUsagePulse} from "../../lib/usage-pulse";
 import access from "./onboarding/access.module.css";
+import {CentralAi} from "./central-ai";
+import {CommercialSettings} from "./commercial-settings";
+import {MemoryContext} from "./memory-context";
+import {CommercialInbox} from "./commercial-inbox";
+import {CommercialReport} from "./commercial-report";
+import {CommercialSales} from "./commercial-sales";
 
 // The team's pages are another app: they are only fetched where the team's address is opened.
 const StaffApp = dynamic(() => import("./admin/staff-app").then(m => m.StaffApp), {ssr:false});
 const titles = Object.fromEntries(settingsSections.map(x => [x.id, x.title]));
 Object.assign(titles, {dashboard:"Dashboard", radar:"Radar", oportunidades:"Negociações",
   entrada:"Conversas", conversa:"Conversa", tarefas:"Retornos", chat:"Chat da Zoe", zoe:"Chat da Zoe",
-  resultados:"Ganhos", diagnosticos:"Configuração da Zoe", crm:"Pipeline comercial", alertas:"Alertas"});
+  resultados:"Ganhos", diagnosticos:"Configuração da Zoe", crm:"Pipeline comercial", alertas:"Alertas","raio-x":"Raio-X comercial",tv:"TV da operação"});
 const jump = where => { window.location.hash = where; };
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const sessionEvent = "sa2-session-changed";
@@ -107,6 +113,8 @@ function Company({session, context, onSwitch}) {
       <ButtonLink href="#convite" variant="secondary" size="sm">Aceitar convite de outra empresa</ButtonLink>
     </div></Section>
     {session.workspace.role === "manager" && <SupportHistory context={context} />}
+    {session.capabilities?.commercialEngine === true && !session.support && <CommercialSettings session={session} context={context} />}
+    {session.capabilities?.memory === true && !session.support && <MemoryContext session={session} context={context} />}
   </DetailPage>;
 }
 
@@ -159,13 +167,14 @@ function Workspace(props) {
   return <Pages {...props} context={context} account={account} logout={logout} signOut={signOut} />;
 }
 function Pages({session, onSession, route, dark, changeTheme, context, account, logout, signOut}) {
-  const [page, detail, threadId, section, evidence] = route.split("/");
+  const routePath = route.split("?")[0];
+  const [page, detail, threadId, section, evidence] = routePath.split("/");
   const [revision, setRevision] = useState(0);
   const title = titles[page] || "Área da empresa";
   const isInbox = page === "entrada" || page === "conversa";
   const isRadar = page === "radar" || page === "oportunidades";
   const isChat = page === "chat" || page === "zoe";
-  const chatHistory = useV2Page(isChat ? "zoe/history" : null,context);
+  const chatHistory = useV2Page(isChat ? (session.capabilities?.zoeChat===true?"zoe/chat/history":"zoe/history") : null,context);
   const area = isInbox ? "entrada" : isRadar ? "radar" : page === "zoe" ? "chat" : page;
   const radar = useV2Page(page === "dashboard" ? "radar" : null, context, revision);
   const connections = useV2Page(["diagnosticos","conexao"].includes(page) || (page === "whatsapps" && session.capabilities?.lines !== true) ? "connections" : null, context);
@@ -175,16 +184,19 @@ function Pages({session, onSession, route, dark, changeTheme, context, account, 
   const isManager = session.workspace.role === "manager";
   const refresh = () => setRevision(x => x + 1);
   let content;
-  if (page === "dashboard" || page === "resultados")
+  if (session.capabilities?.commercialViews === true && ["dashboard","resultados","raio-x","tv"].includes(page))
+    content = page === "resultados" ? <CommercialSales route={route} context={context} session={session} /> : <CommercialReport route={route} context={context} session={session} tv={page === "tv"} dashboard={page === "dashboard"} />;
+  else if (page === "dashboard" || page === "resultados")
     content = page === "resultados" ? <ConnectedDashboard radar={radar} context={context} session={session} gains /> :
       <><AccountNotice account={account.data} manager={isManager} /><SetupPending onboarding={onboarding} account={account.data} session={session} lines={mine}><ConnectedDashboard radar={radar} context={context} session={session} gains={false} /></SetupPending></>;
   else if (isRadar) content = <ConnectedRadar key={page} context={context} session={session} title={title} />;
   else if (isChat) content = <ConnectedZoe route={route} session={session} context={context} history={chatHistory} />;
-  else if (isInbox) content = <ConnectedInbox revision={revision} id={detailId}
+  else if (isInbox) {const Inbox=session.capabilities?.commercialViews===true?CommercialInbox:ConnectedInbox;content = <Inbox route={route} revision={revision} id={detailId}
     validId={uuid.test(detailId || "")} context={context} session={session} refresh={refresh}
-    evidence={section === "evidencia" ? evidence : undefined} />;
+    initialOpportunityId={page==="conversa"&&threadId==="pedido"&&uuid.test(section||"")?section:undefined}
+    evidence={section === "evidencia" ? evidence : undefined} />;}
   else if (page === "tarefas") content = <ConnectedReturns context={context} />;
-  else if (page === "conexao") content = <ConnectedConnectors connections={connections} manager={session.workspace.role === "manager"} />;
+  else if (page === "conexao") content = <ConnectedConnectors connections={connections} manager={session.workspace.role === "manager"} session={session} context={context} />;
   else if (page === "whatsapps" && session.capabilities?.lines === true) content = <ConnectedLines key={page} session={session} context={context} />;
   else if (page === "whatsapps") content = <ConnectedChannels key={page}
     session={session} context={context} connections={connections} />;
@@ -199,7 +211,7 @@ function Pages({session, onSession, route, dark, changeTheme, context, account, 
   else if (page === "plano") content = <ConnectedCredits session={session} context={context} />;
   else content = <DetailPage title={title}><DetailText>Esta área ainda não está disponível.</DetailText>
     <a href="#radar">Abrir Radar</a></DetailPage>;
-  return <SalesFrame route={route} area={area} title={title} live={{session, logout:signOut}} threads={{}}
+  return <SalesFrame route={routePath} area={area} title={title} live={{session, logout:signOut}} threads={{}}
     chatHistory={isChat && <ZoeHistory history={chatHistory} route={route} />}
     dark={dark} changeTheme={changeTheme} ask={() => jump("chat")}>
     <title>{title + " · Sales Analyzer"}</title>
@@ -237,7 +249,7 @@ function CustomerSales() {
   }, [initial.data, initial.error, session]);
   return <ThemeV3 className={skin.brand} mode={dark ? "dark" : "light"}>
     <ThemeV3 className={skin.mono + " sales-surface"}>
-      {signingUp && session !== undefined ? <SignUp session={session} onCreated={() => {
+      {route === "central-ia" ? <CentralAi /> : signingUp && session !== undefined ? <SignUp session={session} onCreated={() => {
           announceSessionChange();window.location.replace("/#configurar");
         }} /> : route === "convite" && session !== undefined ? <AcceptInvitation session={session} key={session?.user.id || "guest"}
         onSwitch={value => {announceSessionChange();setSession(value);jump("dashboard");}}
