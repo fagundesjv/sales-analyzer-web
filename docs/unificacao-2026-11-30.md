@@ -18,13 +18,21 @@ Este ramo junta as duas sem perder commits:
 | --- | --- |
 | `server/v2-bff.mjs` | Rotas e parâmetros dos dois lados. A regra de `order` do ar (`result`) vale fora das visões comerciais; a do Codex (`recentes`, `urgencia`…) vale só em `commercial/*`. |
 | `app/v2/integrated-sales.jsx` | Cadastro, conta, suporte, termos e acessos do ar. Do Codex: Central de IA (`#central-ia`), visões comerciais quando `commercialViews`, `CommercialSettings` e `MemoryContext` na página Empresa, títulos de Raio-X e TV, rota sem `?`. |
-| `app/v2/inbox.jsx` | Conversa do ar (mídia, avatar, número anterior, leitura ao lado, sugestão no composer). Do Codex: voltar para a visão comercial, rótulo Nowz, pedidos por compra quando `opportunities`, a sugestão com fontes quando `opportunities` sem `commercialEngine`, filtros comerciais quando `commercialViews`. Sem essas capacidades o comportamento é o do ar. |
+| `app/v2/inbox.jsx` | Conversa do ar (mídia, avatar, número anterior, leitura ao lado, sugestão no composer). Do Codex: voltar para a visão comercial, rótulo Nowz, pedidos por compra quando `opportunities`, filtros comerciais quando `commercialViews`. A sugestão do Codex foi levada para dentro do cartão do ar (veja abaixo). Sem essas capacidades o comportamento é o do ar. |
 | `app/v2/channels.jsx` | Tela de WhatsApps do ar. Do Codex: política de automação por número quando `commercialEngine`. |
 | `app/v2/connectors.jsx` | Página de conectores do ar com o catálogo de fontes de conhecimento do Codex quando `memory`. |
 | `app/v2/reading-settings.jsx` | Os dois lados criaram arquivos com o mesmo nome. O do ar (escolha de histórico e frequência usada na Configuração da Zoe e no onboarding) fica com o nome; o do Codex foi guardado em `reading-settings-panel.jsx`. Ele não é exibido, porque a Configuração da Zoe aprovada já edita o mesmo recurso. |
 | `app/v2/radar-empty.jsx`, `tests/v2-empty-states.mjs` | Versão do ar, que já é a evolução do mesmo trabalho do Codex adaptada à retirada de Diagnósticos. |
 | `app/v2/attendance.jsx`, `lib/v2-client.js` | Os dois lados: sugestão no composer + rótulo do canal; aviso de conta parada + mensagem de erro da Central de IA. |
 | `scripts/package-private.mjs` | O pacote leva as duas portas da equipe: `admin-bff.mjs` (Central ADM em `/api/admin` e `/equipe`) e `staff-bff.mjs` (Central de IA em `/api/v2/staff`). Usam a mesma `SA_ADMIN_KEY`. |
+
+## Ajustes depois do merge (achados pela regressão)
+
+- **Cartão de análise sem risco.** Os dados do motor do Codex podem vir sem o campo `risk`; o cartão do ar quebrava a página inteira. Agora, sem o campo, ele não fala de risco (nunca diz "sem risco").
+- **Uma sugestão só.** O bloco "Mensagem sugerida" do ar ficou com o comportamento da sugestão do Codex: links "Ver fonte", aviso de sugestão desatualizada sem mostrar o texto velho, estados "preparando" e "aguardando limite" e o botão "Atualizar sugestão". Com `opportunities` o título é "Sugestão da conversa"; com `commercialEngine` a sugestão geral some e fica a de cada pedido. `reply-suggestion.jsx` continua no repositório, sem uso, como referência.
+- **Periodicidade de 1 a 90 dias.** O painel do Codex (`reading-settings-panel.jsx`) aparece na página Empresa só quando `commercialEngine` e `readingSettings` estão ligados. Sem o motor novo, a Configuração da Zoe do ar (7, 15, 30, 60 ou 90 dias) é a única tela.
+- **Celular: abrir uma fonte mostra a mensagem.** Tocar em "Ver fonte" na aba "Leitura da Zoe" agora troca para a aba da conversa, onde a mensagem citada está.
+- **Testes.** As suítes do Codex abrem a aba "Leitura da Zoe" no celular, como as do ar. O teste de memória responde à lista de conexões que a página de conectores do ar lê. Duas falhas que já existiam na web do ar foram corrigidas no teste: `leitura-completa` abria a leitura antes de a conversa carregar, e `users` clicava na primeira pessoa da lista, que com o passar dos dias passou a ser alguém sem empresa.
 
 ## Para publicar
 

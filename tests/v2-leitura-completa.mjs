@@ -74,7 +74,7 @@ try {
     const queue = p.getByRole("region", {name:"Fila de recuperação"});assert.ok((await queue.getByText(/^(Quente|Morno|Frio)$/).count()) >= 3, "a fila do Radar leva o selo de temperatura");await c.close();}
 
   // A phone: the card fits.
-  {const c = await customer("leitura-completa", 390), {p} = c;await p.goto(web.origin + "/#entrada");await row(p, "Marina Costa").waitFor();await row(p, "Marina Costa").click();await showReading(p);await card(p).waitFor();
+  {const c = await customer("leitura-completa", 390), {p} = c;await p.goto(web.origin + "/#entrada");await row(p, "Marina Costa").waitFor();await row(p, "Marina Costa").click();await p.getByRole("article", {name:/Atendimento de Marina Costa/}).waitFor();await showReading(p);await card(p).waitFor();
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "o cartão ultrapassa 390");await c.close();}
 
   // Only the conversation answers are held to the contract here (the rest of the fixture is not the subject of this suite).

@@ -61,7 +61,7 @@ async function scenario(width, enabled) {
     return json(res, 404, {});
   });
   const context = await browser.newContext({viewport:{width, height:width < 600 ? 844 : 900}});
-  const page = await context.newPage(); page.setDefaultTimeout(10000);
+  const page = await context.newPage(); page.setDefaultTimeout(10000);await page.addLocatorHandler(page.locator('button[aria-pressed="false"]',{hasText:"Leitura da Zoe"}),async()=>{await page.locator('button[aria-pressed="false"]',{hasText:"Leitura da Zoe"}).click();}); // Narrow screens keep the reading (orders, suggestion) in the "Leitura da Zoe" pane of the unified Web.
   const errors = []; page.on("pageerror", error => errors.push(error.message));
   await context.route(/^https?:/, route => {
     if (new URL(route.request().url()).origin === fixture.origin) return route.continue();

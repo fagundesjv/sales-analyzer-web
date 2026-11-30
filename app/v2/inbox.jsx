@@ -18,7 +18,6 @@ import {outcomes} from "./work-queue";
 import q from "./queue.module.css";
 import {CursorNav, ReadState} from "./read-state";
 import {AttendanceComposer, conversationMessages, receiptLabel} from "./attendance";
-import {ReplySuggestion} from "./reply-suggestion";
 import {ConversationOpportunities} from "./conversation-opportunities";
 import css from "../customer-inbox.module.css";
 import first from "./inbox-onboarding.module.css";
@@ -118,6 +117,8 @@ function Thread({item, context, session, refresh, focus, evidence, initialOpport
   const [suggestion,setSuggestion] = useState(null);
   const canUseReply = !item.previousNumber && !!info && info.available && ["real","simulated"].includes(info.mode) && Boolean(info.contactName && info.lineName && info.destination);
   const [pane,setPane] = useState("chat");
+  // Opening a source shows the cited message: on a narrow screen that is the conversation pane, not the reading.
+  useEffect(() => {if (evidence) setPane("chat");}, [evidence]);
   const outcome = item.outcome;
   const opportunities = session.capabilities?.opportunities === true && !session.support;
   const commercialEngine = opportunities && session.capabilities?.commercialEngine === true;
@@ -163,8 +164,7 @@ function Thread({item, context, session, refresh, focus, evidence, initialOpport
       received={msg => setPosted(previous => [...previous.filter(old => old.id !== msg.id),msg])} suggestion={suggestion} channelLabel={item.source === "nowz" ? "Nowz" : "WhatsApp"} />}
     </div><aside className={view.side} aria-label="Leitura da Zoe">
       <div><PaceSummary cutPoint={item.cutPoint} now={now} /><small>{item.pendingRevision ? "Atualização em andamento · Última leitura publicada" : "Leitura da conversa"}</small><h3>{item.summary}</h3></div>
-      <AnalysisCard item={item} onUseReply={canUseReply ? text => {setSuggestion(previous => ({text,count:(previous?.count ?? 0) + 1}));setPane("chat");} : undefined} />
-      {opportunities && !commercialEngine && <ReplySuggestion item={item} refresh={refresh} context={context} title="Sugestão da conversa" />}
+      <AnalysisCard item={item} hideReply={commercialEngine} refresh={refresh} context={context} replyTitle={opportunities ? "Sugestão da conversa" : undefined} onUseReply={canUseReply ? text => {setSuggestion(previous => ({text,count:(previous?.count ?? 0) + 1}));setPane("chat");} : undefined} />
       {opportunities && <ConversationOpportunities conversationId={item.id} context={context} commercialEngine={commercialEngine} conversation={item} session={session} initialOpportunityId={initialOpportunityId} />}
       {!opportunities && outcome && <section className={css.brief} aria-label="Desfecho registrado"><h3>{outcomes[outcome.status]}</h3>
         {outcome.status === "won" && <p>{money(outcome.amountCents)} · {outcome.confirmedAt ? "Ganho confirmado" : "Aguardando confirmação do gestor"}</p>}

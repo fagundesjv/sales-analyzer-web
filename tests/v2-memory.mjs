@@ -19,6 +19,7 @@ async function scenario(width){
     if(path==="session")return json(res,200,{user,workspace,workspaces:[workspace],capabilities:{memory:true,opportunities:true}});
     assert.equal(req.headers["x-v2-context"],user.id+"/"+workspace.id);
     let body=null;if(req.method!=="GET"){let raw="";for await(const part of req)raw+=part;body=JSON.parse(raw);assert.ok(req.headers["idempotency-key"]);}
+    if(path==="connections")return json(res,200,{items:[],nextCursor:null}); // The unified Conectores page also lists the WhatsApp lines.
     if(path==="memory/search"){
       const params=new URL(req.url,"http://local").searchParams,scope=params.get("scope");
       if(params.has("opportunityId")){assert.equal(params.get("conversationId"),talk.id);assert.equal(params.get("opportunityId"),op.id);}
@@ -54,6 +55,7 @@ async function scenario(width){
   await context.route(/^https?:/,route=>new URL(route.request().url()).origin===fixture.origin?route.continue():route.abort());
   const dialog=()=>page.getByRole("dialog",{name:"Fonte de conhecimento",exact:true});
   const choose=async(label,option)=>{await page.getByRole("combobox",{name:label,exact:true}).click();await page.getByRole("option",{name:option,exact:true}).click();};
+  const reading=async()=>{const b=page.getByRole("button",{name:"Leitura da Zoe",exact:true});await b.or(page.getByRole("complementary",{name:"Leitura da Zoe"})).first().waitFor();if(await b.isVisible())await b.click();}; // Narrow screens keep the reading in the "Leitura da Zoe" pane of the unified Web.
   try {
     await page.goto(fixture.origin+"/#empresa");await page.getByRole("region",{name:"Trecho comercial",exact:true}).getByRole("button",{name:"Abrir fonte completa",exact:true}).click();
     await dialog().getByText("Trecho de um material maior. Edições e remoções são feitas na fonte original.",{exact:true}).waitFor();assert.equal(await dialog().getByRole("button",{name:"Editar fonte completa",exact:true}).count(),0);
@@ -70,13 +72,13 @@ async function scenario(width){
     await dialog().getByRole("button",{name:"Remover fonte",exact:true}).click();await dialog().getByRole("button",{name:"Confirmar remoção da fonte",exact:true}).click();await dialog().waitFor({state:"hidden"});assert.equal(deleted,1);
     await page.getByRole("button",{name:"Sua memória privada",exact:true}).click();await page.getByRole("button",{name:"Adicionar nota privada",exact:true}).click();
     const note=page.getByRole("dialog",{name:"Nova nota privada",exact:true});await note.getByLabel("Título da fonte",{exact:true}).fill("Preferência pessoal");await note.getByLabel("Conteúdo da fonte",{exact:true}).fill("Nota exclusiva desta conta");await note.getByRole("button",{name:"Salvar fonte",exact:true}).click();await dialog().getByText("Nota exclusiva desta conta",{exact:true}).waitFor();assert.equal(sources.at(-1).scope,"private");await page.keyboard.press("Escape");
-    await page.goto(fixture.origin+"/#conversa/"+talk.id);await page.getByRole("region",{name:"Envio pelo Nowz",exact:true}).waitFor();await page.getByRole("button",{name:"Ver Política comercial",exact:true}).click();
+    await page.goto(fixture.origin+"/#conversa/"+talk.id);await page.getByRole("region",{name:"Envio pelo Nowz",exact:true}).waitFor();await reading();await page.getByRole("button",{name:"Ver Política comercial",exact:true}).click();
     await dialog().getByText("Esta fonte foi atualizada desde a sugestão. Atualize a leitura antes de aplicar o texto.",{exact:true}).waitFor();assert.equal(await dialog().getByRole("button",{name:"Editar fonte completa",exact:true}).count(),0);await page.keyboard.press("Escape");assert.equal(await page.getByRole("button",{name:"Ver Fonte inventada",exact:true}).count(),0);
     const memory=page.getByRole("region",{name:"Memória deste relacionamento",exact:true});await memory.getByText("O cliente já comprou uma vez.",{exact:true}).waitFor();
     await memory.getByRole("button",{name:"Negociação",exact:true}).click();await memory.getByText("O cliente aguarda entrega deste novo pedido.",{exact:true}).waitFor();
     source.deleted=true;await page.getByRole("button",{name:"Ver Política comercial",exact:true}).click();await dialog().getByText("Esta fonte foi removida, mudou de acesso ou não está mais disponível.",{exact:true}).waitFor();assert.equal(await dialog().getByText("FIM DO DOCUMENTO",{exact:false}).count(),0);await page.keyboard.press("Escape");
     if(shots)await page.screenshot({path:shots+`/memoria-${width}.png`,fullPage:true});
-    await page.goto(fixture.origin+"/#conexao");await page.getByText("Solicite a conexão da sua conta Nowz.",{exact:true}).waitFor();assert.equal(await page.getByRole("heading",{name:"WhatsApp",exact:true}).count(),1);assert.equal(await page.getByRole("button",{name:"Conectar Nowz",exact:true}).count(),0);
+    await page.goto(fixture.origin+"/#conexao");await page.getByText("Solicite a conexão da sua conta Nowz.",{exact:true}).waitFor();assert.equal(await page.getByRole("heading",{name:/^WhatsApp\b/}).count(),1);assert.equal(await page.getByRole("button",{name:"Conectar Nowz",exact:true}).count(),0);
     nowzReady=true;await page.reload();await page.getByRole("button",{name:"Conectar Nowz",exact:true}).click();const connect=page.getByRole("dialog",{name:"Conectar Nowz",exact:true});
     await connect.getByLabel("Nome da conexão",{exact:true}).fill("Atendimento da empresa");await connect.getByLabel("Código de conexão",{exact:true}).fill("prepared-binding");await connect.getByLabel("Canais da conta Nowz",{exact:true}).fill("channel-synthetic");await connect.getByRole("button",{name:"Conferir e conectar Nowz",exact:true}).click();await connect.waitFor({state:"hidden"});assert.equal(nowz,1);
     assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);

@@ -45,7 +45,7 @@ async function scenario(width){
     if(path==="focus")return json(res,200,{round:null});
     return json(res,404,{error:{code:"not_found",message:"Indisponível"}});
   });
-  const context=await browser.newContext({viewport:{width,height:width<600?844:1000},reducedMotion:"reduce"}),page=await context.newPage();page.setDefaultTimeout(16000);
+  const context=await browser.newContext({viewport:{width,height:width<600?844:1000},reducedMotion:"reduce"}),page=await context.newPage();page.setDefaultTimeout(16000);await page.addLocatorHandler(page.locator('button[aria-pressed="false"]',{hasText:"Leitura da Zoe"}),async()=>{await page.locator('button[aria-pressed="false"]',{hasText:"Leitura da Zoe"}).click();}); // Narrow screens keep the reading (orders, suggestion) in the "Leitura da Zoe" pane of the unified Web.
   const errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("console",m=>{if(m.type()==="error"&&/same key|unique.*key/i.test(m.text()))errors.push("duplicate_row_key");});
   try{
     await page.goto(fixture.origin+"/#entrada");await page.getByRole("combobox",{name:"Recorte das conversas",exact:true}).waitFor();

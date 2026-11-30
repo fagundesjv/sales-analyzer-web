@@ -175,7 +175,7 @@ try {
 
   // Who only sees: everything is readable, and nothing offers to change anything.
   {const t = await page(web), {p} = t;await signIn(t, web, "viewer");await p.goto(web.origin + "/equipe#usuarios");await p.getByRole("region", {name:"Funil de ativação"}).waitFor();assert.equal(await p.getByRole("button", {name:"Criar usuário"}).count(), 0);
-    await p.goto(web.origin + "/equipe#usuarios/lista");const region = p.getByRole("region", {name:"Usuários dos clientes"});await region.getByRole("table").waitFor();await rowsOf(region).first().getByRole("link").first().click();await p.getByRole("tab", {name:"Resumo"}).waitFor();
+    await p.goto(web.origin + "/equipe#usuarios/lista");const region = p.getByRole("region", {name:"Usuários dos clientes"});await region.getByRole("table").waitFor();await rowsOf(region).filter({hasText:"Luísa Lopes Dias"}).first().getByRole("link").first().click();await p.getByRole("tab", {name:"Resumo"}).waitFor();
     assert.equal(await p.getByRole("button", {name:"Editar nome"}).count(), 0);assert.equal(await p.getByRole("button", {name:/^Mais ações/}).count(), 0);await p.getByRole("tab", {name:"Segurança"}).click();await p.getByText("O seu papel só visualiza.").waitFor();
     await p.getByRole("tab", {name:"Empresas e Zoe"}).click();await p.getByRole("list", {name:"Contas da pessoa"}).waitFor();assert.equal(await p.getByRole("button", {name:/^Mais ações/}).count(), 0);await t.close();}
 

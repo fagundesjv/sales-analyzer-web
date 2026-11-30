@@ -40,8 +40,9 @@ try {
       errors.push("Requisição externa");
       return route.abort();
     });
-    const go = () => page.goto(fixture.origin + "/#entrada/todos/" + item.id);
-    const suggestion = page.getByRole("region", {name:"Sugestão da Zoe", exact:true});
+    const reading=async()=>{const b=page.getByRole("button",{name:"Leitura da Zoe",exact:true});await b.or(page.getByRole("complementary",{name:"Leitura da Zoe"})).first().waitFor();if(await b.isVisible())await b.click();}; // Narrow screens keep the reading in the "Leitura da Zoe" pane of the unified Web.
+    const go = async () => {await page.goto(fixture.origin + "/#entrada/todos/" + item.id);await reading();};
+    const suggestion = page.getByRole("region", {name:"Mensagem sugerida", exact:true});
     try {
       await go();
       await suggestion.getByText(item.analysis.reply.text, {exact:true}).waitFor();
@@ -54,14 +55,14 @@ try {
       if (shots) await page.screenshot({path:shots + "/sugestao-pronta-" + width + ".png", animations:"disabled"});
 
       item.analysis.reply = {state:"writing", text:null, evidenceIds:[]};
-      await page.reload();
-      await suggestion.getByText("A Zoe está preparando a sugestão desta leitura.").waitFor();
+      await page.reload();await reading();
+      await suggestion.getByText("Escrevendo…").waitFor(); // live wording of the unified card
       item.analysis.reply = {state:"ready", text:"Pode informar o CEP?", evidenceIds:[sourceId]};
-      await suggestion.getByRole("button", {name:"Atualizar sugestão"}).click();
+      await suggestion.getByRole("button", {name:"Atualizar sugestão"}).click();await reading();
       await suggestion.getByText("Pode informar o CEP?", {exact:true}).waitFor();
 
       item.pendingRevision = true;
-      await page.reload();
+      await page.reload();await reading();
       await suggestion.getByRole("heading", {name:"Sugestão desatualizada"}).waitFor();
       assert.equal(await suggestion.getByText("Pode informar o CEP?", {exact:true}).count(), 0);
       assert.equal(await suggestion.getByRole("link").count(), 0);
@@ -70,8 +71,8 @@ try {
 
       item.pendingRevision = false;
       item.analysis.reply = {state:"no_quota", text:null, evidenceIds:[]};
-      await page.reload();
-      await suggestion.getByText(/liberação do limite de análise/).waitFor();
+      await page.reload();await reading();
+      await suggestion.getByText(/Limite do mês atingido/).waitFor(); // live wording of the unified card
       assert.deepEqual(errors, []);
       assert.ok(upstreamCalls > 0);
       console.log(JSON.stringify({width, ready:true, sourceOpened:true, writingToReady:true, staleBlocked:true, noQuota:true}));
