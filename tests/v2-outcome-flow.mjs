@@ -44,17 +44,18 @@ try {
     const page=await context.newPage(); page.setDefaultTimeout(7000);
     try {
       // The outcome is told in the reading of the Zoe, beside the chat; on a narrow screen it is the other pane.
-      const showReading=async()=>{const pane=page.getByRole("button",{name:"Leitura da Zoe",exact:true});if(await pane.isVisible().catch(()=>false))await pane.click();};
+      const showReading=async()=>{const pane=page.getByRole("button",{name:"O que fazer",exact:true});if(await pane.isVisible().catch(()=>false))await pane.click();};
       async function openFromRadar(web){
-        await page.goto(web.origin+"/#radar");
-        await page.getByRole("region",{name:"Fila de recuperação"}).getByRole("link",{name:/Contato de homologação/}).click();
+        // The Radar became the "Precisam de você" filter of Conversas.
+        await page.goto(web.origin+"/#entrada?filtro=todas");
+        await page.locator('a[href^="#entrada/todos/"]').filter({hasText:/Contato de homologação/}).first().click();
         await page.getByText("Podem enviar o orçamento?",{exact:true}).waitFor();
       }
       await openFromRadar(pair[0]);
-      await page.getByRole("button",{name:"Desfecho",exact:true}).click();
+      await page.getByRole("button",{name:/^(Registrar venda|Alterar registro)$/}).click();
       await page.getByRole("button",{name:"Venda ganha",exact:true}).click();
       await page.getByRole("textbox",{name:"Valor da venda"}).fill("1.247,35");
-      await page.getByRole("button",{name:"Registrar desfecho"}).click();
+      await page.getByRole("button",{name:/^Salvar (venda|perda)$/}).click();
       await showReading();await page.getByText(/Aguardando confirmação do gestor/).waitFor();
       assert.equal(await page.getByRole("button",{name:"Revisar ganho"}).count(),0);
       await openFromRadar(pair[1]);

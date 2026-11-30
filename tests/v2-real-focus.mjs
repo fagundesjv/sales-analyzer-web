@@ -62,13 +62,13 @@ try {
     const now = await focusOf(), gained = (now.summary.focusMs ?? 0) - (baseline.summary.focusMs ?? 0);assert.ok(gained >= 4000 && gained <= 20000, "foco ganho em ms: " + gained);return "foco ganho em 7 s de rodada: " + gained + " ms";
   });
   await step("pausar e retomar pela tela, com a versão da API", async () => {
-    await cp.getByRole("button", {name:"Pausar rodada"}).click();await cp.getByText("Pausado", {exact:true}).waitFor();let r = (await v2("focus")).data.round;assert.equal(r.status, "paused");
+    await cp.getByRole("button", {name:"Pausar rodada"}).click();await cp.getByText("Pausada", {exact:true}).waitFor();let r = (await v2("focus")).data.round;assert.equal(r.status, "paused");
     const paused = await pulse();assert.equal(paused.roundId, round.id, "pausada, ainda está na tela");const before = (await focusOf()).summary.focusMs;await cp.waitForTimeout(4000);await pulse();
     assert.equal((await focusOf()).summary.focusMs, before, "pausada, a API não conta foco");
     await cp.getByRole("button", {name:"Retomar rodada"}).click();await cp.getByText("Em andamento", {exact:true}).waitFor();r = (await v2("focus")).data.round;assert.equal(r.status, "running");assert.ok(r.version > round.version);
   });
   await step("encerrar pela tela: o sinal volta sem rodada", async () => {
-    await cp.getByRole("button", {name:"Encerrar rodada"}).click();await cp.getByRole("button", {name:"Confirmar encerramento"}).click();await cp.getByRole("button", {name:"Iniciar Foco da Zoe"}).waitFor();
+    await cp.getByRole("button", {name:"Encerrar rodada"}).click();await cp.getByRole("button", {name:"Encerrar agora"}).click();await cp.getByRole("button", {name:"Iniciar Foco da Zoe"}).waitFor();
     const r = (await v2("focus")).data.round;assert.equal(r.status, "finished");assert.ok(r.finishedAt);const sent = await pulse();assert.equal(sent.roundId, null);return "tempo ativo da rodada: " + r.activeMs + " ms";
   });
   await step("o painel Uso e foco do gestor da plataforma mostra o foco e a rodada", async () => {

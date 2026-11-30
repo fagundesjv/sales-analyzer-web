@@ -1,24 +1,47 @@
-/* "Análise da Zoe": the card of the conversation with what the full reading says. Colours are the Design System's, light and dark. */
-.card { display: grid; gap: 10px; margin: 0 0 14px; padding: 12px var(--s-4, 16px) 14px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--paper); }
-.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
-.head h3 { margin: 0; font: var(--t-body-strong); }
-.tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
-.stage { color: var(--muted); font: var(--t-caption); }
-.reason { margin: 0; font: var(--t-body); line-height: 1.5; overflow-wrap: anywhere; }
-.muted { margin: 0; color: var(--muted); font: var(--t-caption); line-height: 1.5; }
-.rows { display: grid; gap: 10px; margin: 0; }
-.rows > div { display: grid; grid-template-columns: minmax(96px, 150px) minmax(0, 1fr); gap: 4px 12px; }
-.rows dt { color: var(--muted); font: var(--t-caption); }
-.rows dd { display: grid; gap: 2px; min-width: 0; margin: 0; font: var(--t-body); line-height: 1.45; overflow-wrap: anywhere; }
-.rows dd small { color: var(--muted); font: var(--t-caption); }
-.rows q { quotes: "“" "”"; font-style: italic; }
-.stepLine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
-.cited { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; }
-.cited a { color: var(--link, inherit); font: var(--t-caption); text-decoration: underline; text-underline-offset: 2px; }
-.reply { display: grid; justify-items: start; gap: 8px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--g-950, currentColor) 4%, transparent); }
-.reply h4 { margin: 0; font: var(--t-caption); color: var(--muted); }
-.reply p { margin: 0; font: var(--t-body); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-.reply small { color: var(--muted); font: var(--t-caption); }
-@media (max-width: 560px) {
-  .rows > div { grid-template-columns: minmax(0, 1fr); }
+/* The side of a conversation (what to do now, what the Zoe understood) and the dock of the reply, above the composer. */
+.card { display: grid; gap: 18px; }
+.label { margin: 0; color: var(--muted); font: var(--t-caption); letter-spacing: .01em; }
+.next { display: grid; gap: 8px; padding: 14px 16px; border-radius: 12px; background: var(--paper); box-shadow: 0 0 0 1px var(--line-soft); }
+.step { display: grid; gap: 6px; }
+.stepTitle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.stepTitle strong { font: 600 15px/1.35 var(--font); letter-spacing: -.01em; text-wrap: pretty; }
+.step p { margin: 0; color: var(--ink); font: var(--t-body); line-height: 1.5; overflow-wrap: anywhere; }
+.understood { display: grid; gap: 8px; padding: 0 2px; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.summary { margin: 0; font: var(--t-body); line-height: 1.55; overflow-wrap: anywhere; text-wrap: pretty; }
+.muted { margin: 0; color: var(--muted); font: var(--t-small); line-height: 1.5; }
+.facts { display: grid; gap: 8px; margin: 4px 0 0; padding-top: 10px; border-top: 1px solid var(--line-soft); }
+.facts > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; align-items: baseline; }
+.facts dt { color: var(--muted); font: var(--t-caption); }
+.facts dd { margin: 0; font: var(--t-small); line-height: 1.45; overflow-wrap: anywhere; }
+.facts dd small { color: var(--muted); }
+.facts q { quotes: "“" "”"; }
+.cited { display: inline-flex; gap: 2px; vertical-align: -1px; }
+.cited a { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; color: var(--muted); }
+.cited a:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 7%, transparent); }
+
+/* The dock, as the V1's conversation suggestion: a footer of the thread, the card of the Zoe's words and its actions beside it. */
+.dock { container: reply-dock / inline-size; display: grid; gap: 8px; min-width: 0; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--paper); }
+.dockLayout { display: grid; grid-template-columns: minmax(0, 4fr) minmax(max-content, 1fr); gap: 14px; min-width: 0; }
+.dockCard { min-width: 0; padding: 12px; border: 1px solid color-mix(in srgb, #46a83a 18%, var(--line)); border-radius: 12px; background: color-mix(in srgb, #46a83a 4%, var(--paper)); }
+.dockIdentity { display: flex; align-items: center; gap: 8px; }
+.dockIdentity img { flex: none; }
+.dockLabel { margin: 0; font: 600 13px/1.3 var(--font); }
+.dockCard p { margin: 8px 0 0; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dockCard > small { display: block; margin-top: 6px; }
+.dockActions { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-width: 0; }
+.dockActions > button { width: 100%; min-width: max-content; white-space: nowrap; }
+.dockActions > small { text-align: center; }
+.dockQuick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.quick { display: contents; }
+.quick > span { color: var(--muted); font: var(--t-caption); }
+.quick button { height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font: var(--t-caption); cursor: pointer; }
+.quick button:hover { border-color: var(--ink); }
+@container reply-dock (max-width: 560px) {
+  .dockLayout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .dockActions { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .dockActions > button { flex: 1 0 auto; width: auto; }
 }
+@media (max-width: 900px) { .dock { padding: 10px; } }
+.dockActions[data-alone] { flex-direction: row; justify-content: flex-end; }
+.dockActions[data-alone] > button { width: auto; }

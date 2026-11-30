@@ -1,0 +1,18 @@
+/* Performance: per person, the day's use (grey) beside the day's Focus (green). */
+.legend { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font: var(--t-small); }
+.legend i { width: 10px; height: 10px; margin-left: 8px; border-radius: 3px; }
+.legend i[data-kind="active"], .bar[data-kind="active"] { background: color-mix(in srgb, var(--ink) 22%, transparent); }
+.legend i[data-kind="focus"], .bar[data-kind="focus"] { background: #46a83a; }
+.person { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); align-items: center; gap: 20px; padding: 14px 0; border-top: 1px solid var(--line-soft); }
+.who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.who > span { display: grid; gap: 2px; min-width: 0; }
+.who strong { font: 600 14px/1.3 var(--font); }
+.who small { color: var(--muted); font: var(--t-caption); }
+.chart { display: flex; align-items: flex-end; gap: 4px; height: 110px; }
+.day { display: grid; grid-template-rows: 1fr 16px; flex: 1; min-width: 0; height: 100%; }
+.bars { display: flex; align-items: flex-end; justify-content: center; gap: 2px; min-height: 0; }
+.bar { width: min(12px, 40%); min-height: 2px; border-radius: 3px 3px 1px 1px; }
+.label { color: var(--muted); font: var(--t-caption); text-align: center; white-space: nowrap; }
+@media (max-width: 760px) {
+  .person { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}

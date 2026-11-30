@@ -156,7 +156,7 @@
 }
 .illustrated .description { max-width: 440px; margin: 10px auto 0; line-height: 1.45; text-wrap: pretty; }
 .illustrated .action { margin-top: 20px; }
-.illustrated .action > :is(a,button) { border-radius: 999px; }
+.illustrated .action > :is(a,button) { border-radius: var(--r-md, 8px); }
 .illustrated.page > [data-preview] { width: min(100%, 354px); margin-bottom: 28px; }
 .illustrated.page .title { font-size: clamp(23px, 2.1vw, 27px); }
 .illustrated.page .description { max-width: 465px; margin-top: 12px; font-size: 16px; }
@@ -184,11 +184,11 @@
 .first .action > :is(button, a[href]),
 .illustrated.page .action > :is(button, a[href]) {
   display: inline-flex; align-items: center; justify-content: center;
-  min-height: 40px; padding-inline: 18px; border-radius: 999px; border: 1px solid transparent;
-  font: 600 14px / 1.2 var(--font); background: var(--ink); color: var(--paper);
+  min-height: 40px; padding-inline: 18px; border-radius: var(--r-md, 8px); border: 1px solid transparent;
+  font: 600 14px / 1.2 var(--font); background: var(--cta, var(--ink)); color: var(--cta-ink, var(--paper));
 }
 .first .action > :is(button, a[href]):hover,
-.illustrated.page .action > :is(button, a[href]):hover { background: color-mix(in srgb, var(--ink) 90%, var(--paper)); }
+.illustrated.page .action > :is(button, a[href]):hover { background: var(--cta-hover, color-mix(in srgb, var(--ink) 90%, var(--paper))); }
 /* The second way in keeps the scale of the first and stays quiet. */
 .first .action > :is(button, a[href])[data-variant="secondary"] { border-color: var(--line-strong); background: var(--paper); color: var(--ink); }
 .first .action > :is(button, a[href])[data-variant="secondary"]:hover { background: var(--paper-hover); }

@@ -1,6 +1,7 @@
 "use client";
+import sheet from "./member-sheet.module.css";
 import {useRef, useState} from "react";
-import {Alert, Badge, Button, ButtonLink, DataTable, Field, Select, SwitchRow} from "@content-ventures/design-system/v3";
+import {Alert, Badge, Button, ButtonLink, DataTable, Field, Input, Select, SwitchRow} from "@content-ventures/design-system/v3";
 import {ChevronRight, LogIn, QrCode, Smartphone} from "lucide-react";
 import {DetailPage} from "../../src/ui/os/detail";
 import {FirstAccess} from "../../src/ui/os/empty-state";
@@ -49,6 +50,17 @@ function Confirm({title, text, label, work, name, go, close, danger = true}) {
   </ResponsiveDialog>;
 }
 
+/** The line's name, as the team calls it (owner 30/11: full management of a WhatsApp). */
+function Rename({line, work, path, close}) {
+  const [name,setName] = useState(line.name ?? "");
+  const value = name.trim(), refused = work.error("rename");
+  return <ResponsiveDialog open size="sm" title={"Renomear " + line.name} dismissible={!work.pending} onClose={close}
+    footer={<Button variant="primary" disabled={value.length < 2 || value === line.name} loading={work.pending === "rename"} onClick={() => work.run("rename",path,"PATCH",{name:value},close)}>Salvar nome</Button>}>
+    <div className={l.stack}><Field label="Nome do WhatsApp">{({id,describedBy}) => <Input id={id} aria-label="Nome do WhatsApp" aria-describedby={describedBy} value={name} maxLength={60} placeholder="Ex.: Loja Centro" onChange={e => setName(e.target.value)} />}</Field>
+      {refused && <Alert tone="danger" role="alert" compact>{refused.message}</Alert>}</div>
+  </ResponsiveDialog>;
+}
+
 function Code({line, context, refresh}) {
   const [on,setOn] = useState(false);
   const code = useLineCode({line,context,active:on,onLine:refresh});
@@ -60,11 +72,11 @@ function Code({line, context, refresh}) {
     {code.url && <p className={l.small}>{devicesFull.title} {devicesFull.text}</p>}</>;
 }
 
-function LineDialog({line, session, context, refresh, close}) {
+export function LineDialog({line, session, context, refresh, close}) {
   const manager = session.workspace.role === "manager", me = session.user.id, path = "lines/" + line.connectionId;
   const work = useLineWork(context,refresh);
   const [asking,setAsking] = useState("");
-  const team = useV2Read(manager && shared(line) ? "team?limit=100" : null,context,0,"team");
+  const team = useV2Read(manager ? "team?limit=100" : null,context,0,"team");
   const [tone,label] = lineStates[line.state] || unknown;
   const members = line.members ?? [], mine = members.some(person => person.id === me);
   const access = line.type !== undefined;
@@ -72,6 +84,7 @@ function LineDialog({line, session, context, refresh, close}) {
   const join = (who, name) => work.run(name,path + "/members/" + who,"PUT",{});
   const leave = (who, name, confirm) => work.run(name,path + "/members/" + who + (confirm ? "?confirm=true" : ""),"DELETE",null,() => {setAsking("");if (who === "me" && !manager) close();});
   const said = name => {const error = work.error(name);return error && !asksConfirmation(error) && <Alert tone="danger" role="alert" compact>{error.code === "seat_unavailable" ? "Todos os acessos estão em uso." : error.message}</Alert>;};
+  if (asking === "rename") return <Rename line={line} work={work} path={path} close={() => {work.clear();setAsking("");}} />;
   if (asking === "disconnect") return <Confirm title={"Desconectar " + line.name} text="Este WhatsApp sai do Sales Analyzer. A linha e o histórico ficam." label="Desconectar" work={work} name="disconnect" close={() => {work.clear();setAsking("");}}
     go={confirm => work.run("disconnect",path + "/disconnect","POST",confirm ? {confirm:true} : {},() => setAsking(""))} />;
   if (asking === "archive") return <Confirm title={"Arquivar " + line.name} text={archiveText} label="Arquivar" work={work} name="archive" close={() => {work.clear();setAsking("");}}
@@ -109,7 +122,10 @@ function LineDialog({line, session, context, refresh, close}) {
       {shared(line) && <SwitchRow label="Vendedores podem entrar sozinhos" description="O número aparece para toda a equipe." checked={line.openToJoin === true} disabled={!!work.pending} onCheckedChange={on => work.run("open",path,"PATCH",{openToJoin:on})} />}
       {said("type")}{said("open")}
     </section>}
-    {(canDo(line,"disconnect") || canDo(line,"archive")) && <div className={l.row + " " + l.actions}>
+    {manager && team.data && <section className={l.section}><Field label="Responsável">{({id,describedBy}) => <Select id={id} describedBy={describedBy} value={line.owner?.id ?? ""} disabled={!!work.pending}
+      options={[...(line.owner ? [] : [{value:"",label:"Sem responsável"}]), ...team.data.items.map(person => ({value:person.id,label:person.name}))]} onChange={who => {if (who && who !== line.owner?.id) work.run("owner",path,"PATCH",{ownerId:who});}} />}</Field>{said("owner")}</section>}
+    {(manager || canDo(line,"disconnect") || canDo(line,"archive")) && <div className={l.row + " " + l.actions}>
+      {manager && <Button variant="secondary" disabled={!!work.pending} onClick={() => setAsking("rename")}>Renomear</Button>}
       {canDo(line,"disconnect") && <Button variant="secondary" disabled={!!work.pending} onClick={() => setAsking("disconnect")}>Desconectar</Button>}
       {canDo(line,"archive") && <Button variant="ghost" disabled={!!work.pending} onClick={() => setAsking("archive")}>Arquivar</Button>}</div>}
   </ResponsiveDialog>;
@@ -147,7 +163,7 @@ export function ConnectedLines({session, context}) {
   return <DetailPage title="WhatsApps" icon={Smartphone} actions={actions}>
     <div className={s.lines + " " + l.rows}><DataTable label="Números de WhatsApp" stack={false} rows={read.lines} rowKey={item => item.connectionId} columns={[
       {key:"number",header:"Linha",pinned:true,render:item => <span className={s.line}><span className={s.mark} aria-hidden="true"><img src="/assets/whatsapp.svg" width="20" height="20" alt="" /></span>
-        <span><strong>{item.name}</strong><small>{typeText(item) ?? item.owner?.name}</small></span></span>},
+        <span><a className={sheet.name} href={"#whatsapps/" + item.connectionId}><strong>{item.name}</strong></a><small>{typeText(item) ?? item.owner?.name}</small></span></span>},
       ...(access ? [{key:"owner",header:"Quem atende",render:item => (item.members ?? []).length ? item.members.map(person => person.name.split(" ")[0]).join(", ") : "Ninguém"}] : [{key:"owner",header:"Responsável",render:item => item.owner?.name ?? ""}]),
       {key:"state",header:"Conexão",render:item => {const [tone,label] = lineStates[item.state] || unknown;return <Badge variant="text" tone={item.hold ? "orange" : tone}>{item.hold ? "Leitura em espera" : label}</Badge>;}},
       {key:"open",header:"",name:"Ações",align:"end",render:item => <AdaptiveButton variant="secondary" shortVariant="ghost" size="sm" shortIcon={ChevronRight} text="Abrir" label={"Abrir " + item.name} onClick={() => setId(item.connectionId)} />},

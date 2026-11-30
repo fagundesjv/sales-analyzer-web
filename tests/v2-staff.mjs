@@ -224,7 +224,7 @@ try {
     await asking.getByRole("button", {name:"Liberar"}).click();await td.p.getByRole("dialog").getByLabel("Motivo").first().fill("Pagamento conferido");await td.p.getByRole("dialog").getByRole("button", {name:/^(Renovar|Liberar)$/}).click();await td.p.getByRole("dialog").waitFor({state:"detached"});
     await waiting.getByRole("listitem").filter({hasText:"Brisa Pagamentos"}).getByText(/Pediu liberação/).waitFor({state:"detached"});
     // The screen asks again now and then; here it is made to ask now. The account is no longer blocked and the page is the one it was on.
-    await p.evaluate(() => window.dispatchEvent(new Event("sa2-account-changed")));await p.getByRole("dialog").waitFor({state:"detached"});await p.getByRole("heading", {name:"Panorama comercial"}).waitFor();
+    await p.evaluate(() => window.dispatchEvent(new Event("sa2-account-changed")));await p.getByRole("dialog").waitFor({state:"detached"});await p.getByRole("heading", {name:"Visão geral"}).waitFor();
     await td.close();await t.close();}
 
   // The team: the owner adds a person and sees the code once; nobody changes themself; the audit tells what was done.

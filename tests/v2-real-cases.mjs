@@ -273,7 +273,7 @@ await group("account",async () => {
         if (who === "gestor") assert.equal(a.state,expected);
         assert.equal(a.blocked,["paywall","canceled","suspended"].includes(expected),"blocked");
         if (wantedText) await text(t.page,wantedText).waitFor();
-        else {await text(t.page,/Panorama comercial|Falta conectar o seu WhatsApp|Dashboard/).waitFor();assert.equal(await t.page.getByText(/Teste encerrado|Plano vencido|Continue de onde a Zoe parou|O acesso está pausado|A conta está|Pagamento em atraso/).count(),0);}
+        else {await text(t.page,/Visão geral|Falta conectar o seu WhatsApp|Dashboard/).waitFor();assert.equal(await t.page.getByText(/Teste encerrado|Plano vencido|Continue de onde a Zoe parou|O acesso está pausado|A conta está|Pagamento em atraso/).count(),0);}
         // A notice never takes the place of the work.
         if (!a.blocked) assert.ok(await t.page.getByRole("link",{name:"Radar"}).or(t.page.getByRole("button",{name:"Radar"})).filter({visible:true}).count() > 0 || width < 600,"continua trabalhando");
         await fits(t.page);await shot(t.page,"conta-" + name + "-" + who + "-" + width);

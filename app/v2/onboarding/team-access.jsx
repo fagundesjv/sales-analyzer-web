@@ -1,4 +1,5 @@
 "use client";
+import sheet from "../member-sheet.module.css";
 import {useRef, useState} from "react";
 import {Alert, Avatar, Badge, Button, ButtonLink, Checkbox, DataTable, Meter, SwitchRow} from "@content-ventures/design-system/v3";
 import {ChevronRight, Users} from "lucide-react";
@@ -24,7 +25,7 @@ const first = name => name.split(" ")[0];
 export const seatText = error => "Todos os acessos estão em uso." + (Number.isSafeInteger(error.accessLimit) ? " São " + error.accessLimit + ", com " + error.inUse + " em uso" + (error.reserved > 0 ? " e " + error.reserved + " em convite." : ".") : "");
 
 /** Joining a shared number opens every conversation in it, so the choice says it before saving. */
-function PersonDialog({person, self, lines, context, close, refresh, remove}) {
+export function PersonDialog({person, self, lines, context, close, refresh, remove}) {
   const shared = lines.filter(line => line.type === "shared");
   const had = new Set(shared.filter(line => line.members.some(member => member.id === person.id)).map(line => line.connectionId));
   const [on,setOn] = useState(had);
@@ -68,7 +69,7 @@ function PersonDialog({person, self, lines, context, close, refresh, remove}) {
 
 const outcome = {disconnected:"desconectado",kept:"continua conectado",pending:"o WhatsApp ainda não confirmou a saída. Continuamos tentando"};
 /** The access ends at once. Only their own numbers are a question, and by default they leave with the person. */
-function RemoveDialog({person, lines, context, close, refresh}) {
+export function RemoveDialog({person, lines, context, close, refresh}) {
   const own = lines.filter(line => line.type === "own" && line.members.some(member => member.id === person.id) && ["connected","waiting_scan"].includes(line.state));
   const [keep,setKeep] = useState(new Set());
   const [receipt,setReceipt] = useState(null);
@@ -92,9 +93,12 @@ function RemoveDialog({person, lines, context, close, refresh}) {
 }
 
 function CancelInvitation({item, context, refresh, className}) {
-  const action = useV2Action(context);
-  return <span className={className}><Button size="sm" variant="secondary" loading={action.pending} onClick={() => action.run("team/invitations/" + item.id,"DELETE",undefined,refresh)}>Cancelar convite</Button>
-    {action.error && <small role="alert">{action.error}</small>}</span>;
+  const action = useV2Action(context), resend = useV2Action(context);
+  // "Reenviar convite": a new invitation to the same address, the old one canceled first, so only one link is valid.
+  return <span className={className}><Button size="sm" variant="ghost" loading={resend.pending} disabled={action.pending}
+      onClick={() => resend.run("team/invitations/" + item.id,"DELETE",undefined,() => resend.run("team/invitations","POST",{email:item.email},refresh))}>Reenviar convite</Button>
+    <Button size="sm" variant="secondary" loading={action.pending} disabled={resend.pending} onClick={() => action.run("team/invitations/" + item.id,"DELETE",undefined,refresh)}>Cancelar convite</Button>
+    {(action.error || resend.error) && <small role="alert">{action.error || resend.error}</small>}</span>;
 }
 function NoAccess({data, context, close, refresh}) {
   return <ResponsiveDialog open size="sm" title={data.overLimit ? "A equipe passou do contratado" : "Todos os acessos estão em uso"} onClose={close}
@@ -125,7 +129,7 @@ export function TeamAccess({data, session, context, refresh}) {
       {limited && <ButtonLink variant="secondary" href="#acesso">Contratar mais</ButtonLink>}</section>
     <div className={a.people}><DataTable label="Equipe comercial" stack={false} rows={list.rows} rowKey={item => item.id} columns={[
       {key:"person",header:"Pessoa",pinned:true,render:item => <span className={a.person}><Avatar name={item.name} decorative /><span>
-        <strong>{item.name}</strong><small className={a.role}>{item.role === "manager" ? "Gestor" : item.invitation ? "Vale até " + expires.format(new Date(item.expiresAt)) : "Vendedor"}</small>
+        {item.invitation ? <strong>{item.name}</strong> : <a className={sheet.name} href={"#equipe/" + item.id}><strong>{item.name}</strong></a>}<small className={a.role}>{item.role === "manager" ? "Gestor" : item.invitation ? "Vale até " + expires.format(new Date(item.expiresAt)) : "Vendedor"}</small>
         <small className={a.narrow}>{[item.role === "manager" ? "Gestor" : stateOf(item)[1],brief(item)].filter(Boolean).join(" · ")}</small>
         {item.invitation && <CancelInvitation className={a.narrow} item={item} context={context} refresh={refresh} />}</span></span>},
       {key:"state",header:"Acesso",render:item => <Badge variant="text" tone={stateOf(item)[0]}>{stateOf(item)[1]}</Badge>},

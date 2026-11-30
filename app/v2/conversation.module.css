@@ -16,3 +16,4 @@
   .side { border-left: 0; }
   .body[data-view="chat"] .side, .body[data-view="reading"] .chat { display: none; }
 }
+.day { align-self: center; margin: 10px auto 2px; padding: 3px 10px; border-radius: 999px; background: var(--raised); color: var(--muted); font: var(--t-caption); }

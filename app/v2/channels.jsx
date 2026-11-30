@@ -1,4 +1,5 @@
 "use client";
+import sheet from "./member-sheet.module.css";
 import {useEffect, useRef, useState} from "react";
 import {Badge, Button, DataTable} from "@content-ventures/design-system/v3";
 import {ChevronRight, MessageCircle, QrCode, Smartphone} from "lucide-react";
@@ -115,7 +116,7 @@ function LineTable({label, lines, owners, canCreate, open}) {
     {key:"number",header:"Linha",pinned:true,render:line => <span className={s.line}>
       <span className={s.mark} aria-hidden="true">{isWhatsAppLine(line) ?
         <img src="/assets/whatsapp.svg" width="20" height="20" alt="" /> : <MessageCircle size={18} />}</span>
-      <span><strong>{line.name}</strong>{owners?.has(line.ownerId) && <small>{owners.get(line.ownerId)}</small>}</span></span>},
+      <span><a className={sheet.name} href={"#whatsapps/" + line.id}><strong>{line.name}</strong></a>{owners?.has(line.ownerId) && <small>{owners.get(line.ownerId)}</small>}</span></span>},
     ...(owners ? [{key:"owner",header:"Responsável",render:line => owners.get(line.ownerId) || ""}] : []),
     {key:"state",header:"Conexão",render:line => <Badge variant="text" tone={stateTone[line.status] || "gray"}>
       {stateLabel[line.status] || stateLabel.unknown}</Badge>},

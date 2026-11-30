@@ -22,6 +22,7 @@ import {
   Sparkles,
   Sun,
   Target,
+  Trophy,
   Wallet,
   Users,
 } from "lucide-react";
@@ -49,25 +50,23 @@ import { historyOf, primaryThread, threadsOf, channels, inboxHref } from "../lib
 import { contactsOf, destinations } from "../lib/operation";
 
 const item = (id, label, icon) => ({ id, label, icon, href: "#" + id });
+// Conversas is the product: it comes first and is where the company lands. The rest helps around it.
+// The Radar is now the "Precisam de você" filter of Conversas (owner, 30/11); the Dashboard is Resultados.
 const sections = [
-  item("dashboard", "Dashboard", ChartColumn),
-  item("radar", "Radar", Radar),
   item("entrada", "Conversas", MessageCircle),
   item("tarefas", "Retornos", CalendarCheck),
+  item("dashboard", "Resultados", ChartColumn),
 ];
 const assistant = item("chat", "Chat da Zoe", Sparkles);
 const settings = {...item("conexao", "Ajustes", Settings2), href:"#empresa"};
 const families = {
-  radar: [
-    item("radar", "Prioridades", Radar),
-    item("oportunidades", "Negociações", Layers),
-    item("alertas", "Alertas", Bell),
-  ],
   tarefas: [item("tarefas", "Agenda", CalendarCheck)],
+  // Uso lives in Ajustes › Uso e cobrança: a tab here that leads away from the Dashboard confuses.
   dashboard: [
-    item("dashboard", "Panorama", ChartColumn),
-    item("uso", "Uso", Activity),
-    item("resultados", "Ganhos", ChartColumn),
+    item("dashboard", "Visão geral", ChartColumn),
+    item("resultados", "Ganhos", Trophy),
+    item("oportunidades", "Negociações", Layers),
+    item("performance", "Performance", Activity),
   ],
   conexao: settingsSections,
 };
@@ -185,7 +184,9 @@ export function SalesFrame({
     : path === "entrada" ? threadId : null;
   const zoeHref = originatingThread ? "#chat/origem/" + originatingThread : "#chat/" + path;
   const selected =
-    path === "crm" || path === "conversa"
+    path === "conversa"
+      ? "entrada"
+      : path === "crm"
       ? "oportunidades"
       : path === "operacao"
         ? "radar"
@@ -273,7 +274,7 @@ export function SalesFrame({
             <use href="/assets/sales-mark.svg#mark" />
           </svg>
         }
-        home="#dashboard"
+        home="#entrada"
         areas={sections}
         phoneAreas={(!isChat && path !== "conversa"
           && (path !== "entrada" || (!threadId && contactId !== "rodada"))) ? [...sections, settings] : undefined}

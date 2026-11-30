@@ -26,6 +26,9 @@ export function AttendanceComposer({path, context, info, refreshing, reload, rec
   const [error,setError] = useState("");
   const [ambiguous,setAmbiguous] = useState(null);
   const [lastReceipt,setLastReceipt] = useState(null);
+  // The composer opens straight from the Zoe's suggestion (owner, 30/11); the delivery is confirmed at the first send.
+  const [composing,setComposing] = useState(false);
+  const waiting = useRef(null);
   const busy = useRef(false);
   const intentKey = useRef(null);
   const input = useRef(null);
@@ -41,8 +44,8 @@ export function AttendanceComposer({path, context, info, refreshing, reload, rec
   useEffect(() => {
     if (!suggestion || suggestion.count === counted.current || !canStart) return;
     counted.current = suggestion.count;
-    setDraft(suggestion.text.slice(0,limit));setError("");
-    if (!ticket && !ambiguous) setDialog(true);else input.current?.focus();
+    setDraft(suggestion.text.slice(0,limit));setError("");setComposing(true);
+    setTimeout(() => input.current?.focus(),0);
   }, [suggestion]);
   useEffect(() => {
     if (!ticket) return;
@@ -63,6 +66,9 @@ export function AttendanceComposer({path, context, info, refreshing, reload, rec
       setError("");
       setTicket(value);
       setDialog(false);
+      // The send that asked for the confirmation goes out now, with the words the person had in the box.
+      const text = waiting.current;waiting.current = null;
+      if (text) {if (intentKey.current?.text !== text) intentKey.current = {text,key:crypto.randomUUID()};send({key:intentKey.current.key,body:{ticket:value.ticket,text}});}
     });
   }
   async function send(intent) {
@@ -94,21 +100,20 @@ export function AttendanceComposer({path, context, info, refreshing, reload, rec
     }
   }
   function submit(text) {
-    if (!canStart || !ticket || ambiguous || busy.current || !text.trim() || text.length > limit) return;
+    if (!canStart || ambiguous || busy.current || !text.trim() || text.length > limit) return;
+    if (!ticket || Date.parse(ticket.expiresAt) <= Date.now()) {waiting.current = text;setTicket(null);setError("");setDialog(true);return;}
     if (Date.parse(ticket.expiresAt) <= Date.now()) {setTicket(null);return;}
     if (intentKey.current?.text !== text) intentKey.current = {text,key:crypto.randomUUID()};
     send({key:intentKey.current.key,body:{ticket:ticket.ticket,text}});
   }
 
-  return <section className={s.panel} aria-label={"Envio pelo "+channelLabel}>
-    <div className={s.bar}><div className={s.channel}><MessageCircle size={16} aria-hidden="true" />
-      <strong>{channelLabel}</strong>{info.mode && <Badge>{simulated ? "Simulação" : "Envio real"}</Badge>}
-    </div>
-      {canStart && !ticket && !ambiguous && <Button size="sm" onClick={() => {setDialog(true);setError("");}}>Ativar atendimento</Button>}
-      {(ambiguous || hasPending || ["sending","uncertain"].includes(lastStatus)) && <Button variant="ghost" size="sm" disabled={refreshing} onClick={reload}>Atualizar histórico</Button>}
-    </div>
-    {!canStart && <p>O envio de texto está indisponível nesta conversa.</p>}
-    {ticket && canStart && !ambiguous && <Composer ref={input} value={draft} label="Mensagem de WhatsApp"
+  // No channel bar under the conversation (owner, 30/11): the reply starts from the Zoe's suggestion ("Usar na resposta" or
+  // "Escrever resposta"), which asks to confirm the attendance; only then the composer shows.
+  const open = ticket || composing || ambiguous || hasPending || ["sending","uncertain"].includes(lastStatus) || error;
+  return <section className={open ? s.panel : undefined} aria-label={"Envio pelo "+channelLabel} hidden={!open && !dialog}>
+    {(ambiguous || hasPending || ["sending","uncertain"].includes(lastStatus)) && <div className={s.bar}><span />
+      <Button variant="ghost" size="sm" disabled={refreshing} onClick={reload}>Atualizar histórico</Button></div>}
+    {(ticket || composing) && canStart && !ambiguous && <Composer ref={input} value={draft} label="Mensagem de WhatsApp"
       formLabel="Compor mensagem de WhatsApp" placeholder={"Mensagem para "+info.contactName+"…"} minRows={1} maxRows={3}
       submitLabel={simulated ? "Simular envio" : "Enviar mensagem"} submitText={simulated ? "Simular envio" : "Enviar"}
       status={pending ? "submitting" : "idle"} onSubmit={submit}
@@ -123,13 +128,13 @@ export function AttendanceComposer({path, context, info, refreshing, reload, rec
         setAmbiguous(null);setDraft("");setTicket(null);setError("");
       }}>Fechar tentativa</Button>
     </div>}
-    {dialog && canStart && <ResponsiveDialog open size="sm" title="Confirmar atendimento"
+    {dialog && canStart && <ResponsiveDialog open size="sm" title="Confirmar envio"
       onClose={() => {if (!start.pending) setDialog(false);}} dismissible={!start.pending}>
       <div className="flow"><p>{simulated ? "As mensagens deste atendimento serão simuladas." :
         "As mensagens que você enviar aqui irão para este WhatsApp."}</p>
         <DetailRows items={[{label:"Contato",value:info.contactName},{label:"Destino",value:info.destination},{label:"Linha",value:info.lineName}]} />
         {(start.error || error) && <p role="alert">{start.error || error}</p>}
-        <Button disabled={start.pending} onClick={confirm}>{start.pending ? "Ativando…" : "Confirmar e ativar"}</Button>
+        <Button disabled={start.pending} onClick={confirm}>{start.pending ? "Enviando…" : "Confirmar e enviar"}</Button>
       </div>
     </ResponsiveDialog>}
   </section>;

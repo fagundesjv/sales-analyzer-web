@@ -216,7 +216,7 @@ try {
     let got = -1;for (let i = 0; i < 40 && got !== c.quentes; i++) {got = await rows.count();if (got !== c.quentes) await p.waitForTimeout(150);}assert.equal(got, c.quentes, "as conversas da lista quente: " + got + " de " + c.quentes + " (filtro " + (await notch.innerText()).replace(/\s+/g, " ").slice(0, 160) + ")");
     assert.equal(await list.getByText("Quente", {exact:true}).count(), c.quentes, "cada conversa quente leva o selo");
     assert.deepEqual((await inbox("filter=quentes")).items.map(x => x.temperature), Array(c.quentes).fill("quente"), "o filtro é da API e só traz quentes");
-    await p.getByRole("button", {name:"Leitura da Zoe"}).click();const dialog = p.getByRole("dialog", {name:"Leitura da Zoe"});const said = (await dialog.innerText()).replace(/\s+/g, " ");
+    await p.getByRole("button", {name:"O que fazer"}).click();const dialog = p.getByRole("dialog", {name:"Leitura da Zoe"});const said = (await dialog.innerText()).replace(/\s+/g, " ");
     for (const piece of ["Temperatura: Quente", "Etapa: Compra provável", "O cliente disse:", "Próximo passo:"]) assert.ok(said.includes(piece), piece + " em " + said);await p.keyboard.press("Escape");
     const written = p.getByRole("region", {name:"Mensagem sugerida pela Zoe"});assert.match(await written.innerText(), /Posso te ajudar a fechar hoje/);assert.equal(await written.getByRole("img", {name:"Exemplo da prévia"}).count(), 0, "a mensagem da leitura não é exemplo");
     await t.close();web.adm.control.fullReading = false;}

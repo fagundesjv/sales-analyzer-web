@@ -11,6 +11,614 @@
     }
   ],
   "paths": {
+    "/v1/overview": {
+      "get": {
+        "operationId": "getOverview",
+        "security": [
+          {
+            "ServiceKey": [],
+            "UserSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erro HTTP. Códigos comuns 400, 401, 403, 404, 409, 429.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-V2-Context",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "user.id/workspace.id da sessão exibida. A API compara o valor dentro da transação. Ausência ou divergência retorna 409 stale_context."
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                7,
+                15,
+                30,
+                60,
+                90
+              ]
+            }
+          },
+          {
+            "name": "connectionId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Resultados › Visão geral do período. Ver contracts/client-parity-v2.md."
+      }
+    },
+    "/v1/performance": {
+      "get": {
+        "operationId": "getPerformance",
+        "security": [
+          {
+            "ServiceKey": [],
+            "UserSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erro HTTP. Códigos comuns 400, 401, 403, 404, 409, 429.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-V2-Context",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "user.id/workspace.id da sessão exibida. A API compara o valor dentro da transação. Ausência ou divergência retorna 409 stale_context."
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                7,
+                15,
+                30,
+                60,
+                90
+              ]
+            }
+          }
+        ],
+        "description": "Uso × Foco, atendimentos e ganhos por pessoa e dia. Ver contracts/client-parity-v2.md."
+      }
+    },
+    "/v1/team/{id}": {
+      "get": {
+        "operationId": "getTeamMember",
+        "security": [
+          {
+            "ServiceKey": [],
+            "UserSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erro HTTP. Códigos comuns 400, 401, 403, 404, 409, 429.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-V2-Context",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "user.id/workspace.id da sessão exibida. A API compara o valor dentro da transação. Ausência ou divergência retorna 409 stale_context."
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Ficha de uma pessoa da equipe. Ver contracts/client-parity-v2.md."
+      },
+      "patch": {
+        "operationId": "updateTeamMember",
+        "security": [
+          {
+            "ServiceKey": [],
+            "UserSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erro HTTP. Códigos comuns 400, 401, 403, 404, 409, 429.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-V2-Context",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "user.id/workspace.id da sessão exibida. A API compara o valor dentro da transação. Ausência ou divergência retorna 409 stale_context."
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Nome, telefone e pausa do acesso de uma pessoa. Ver contracts/client-parity-v2.md.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "paused": {
+                    "type": "boolean"
+                  },
+                  "role": {"type": "string", "enum": ["manager", "seller"]}
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/zoe/operation": {
+      "get": {
+        "operationId": "getZoeOperation",
+        "security": [
+          {
+            "ServiceKey": [],
+            "UserSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erro HTTP. Códigos comuns 400, 401, 403, 404, 409, 429.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-V2-Context",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "user.id/workspace.id da sessão exibida. A API compara o valor dentro da transação. Ausência ou divergência retorna 409 stale_context."
+          }
+        ],
+        "description": "Estado da pausa das leituras da Zoe. Ver contracts/client-parity-v2.md."
+      },
+      "put": {
+        "operationId": "setZoeOperation",
+        "security": [
+          {
+            "ServiceKey": [],
+            "UserSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erro HTTP. Códigos comuns 400, 401, 403, 404, 409, 429.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-V2-Context",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "user.id/workspace.id da sessão exibida. A API compara o valor dentro da transação. Ausência ou divergência retorna 409 stale_context."
+          }
+        ],
+        "description": "Pausar ou retomar as leituras da Zoe. Ver contracts/client-parity-v2.md.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "paused": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "paused"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/zoe/vocabulary": {
+      "get": {
+        "operationId": "getZoeVocabulary",
+        "security": [
+          {
+            "ServiceKey": [],
+            "UserSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erro HTTP. Códigos comuns 400, 401, 403, 404, 409, 429.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-V2-Context",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "user.id/workspace.id da sessão exibida. A API compara o valor dentro da transação. Ausência ou divergência retorna 409 stale_context."
+          }
+        ],
+        "description": "Frases de venda e perda e mensagens padrão. Ver contracts/client-parity-v2.md."
+      },
+      "put": {
+        "operationId": "setZoeVocabulary",
+        "security": [
+          {
+            "ServiceKey": [],
+            "UserSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erro HTTP. Códigos comuns 400, 401, 403, 404, 409, 429.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-V2-Context",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "user.id/workspace.id da sessão exibida. A API compara o valor dentro da transação. Ausência ou divergência retorna 409 stale_context."
+          }
+        ],
+        "description": "Salvar frases e mensagens padrão. Ver contracts/client-parity-v2.md.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "salePhrases": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "lossPhrases": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "standardMessages": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "salePhrases",
+                  "lossPhrases",
+                  "standardMessages",
+                  "version"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/focus/routine": {
+      "get": {
+        "operationId": "getFocusRoutine",
+        "security": [
+          {
+            "ServiceKey": [],
+            "UserSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erro HTTP. Códigos comuns 400, 401, 403, 404, 409, 429.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-V2-Context",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "user.id/workspace.id da sessão exibida. A API compara o valor dentro da transação. Ausência ou divergência retorna 409 stale_context."
+          }
+        ],
+        "description": "Lembrete do Foco de hora em hora. Ver contracts/client-parity-v2.md."
+      },
+      "put": {
+        "operationId": "setFocusRoutine",
+        "security": [
+          {
+            "ServiceKey": [],
+            "UserSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erro HTTP. Códigos comuns 400, 401, 403, 404, 409, 429.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-V2-Context",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "user.id/workspace.id da sessão exibida. A API compara o valor dentro da transação. Ausência ou divergência retorna 409 stale_context."
+          }
+        ],
+        "description": "Ligar o lembrete e escolher o minuto. Ver contracts/client-parity-v2.md.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "minute": {
+                    "type": "integer",
+                    "enum": [
+                      0,
+                      10,
+                      20,
+                      30,
+                      40,
+                      50
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/proposal-terms": {
       "get": {
         "operationId": "adminProposalTerms",
@@ -7531,6 +8139,8 @@
           }
         },
         "parameters": [
+          { "name": "filter", "in": "query", "schema": { "type": "string" } },
+          { "name": "period", "in": "query", "schema": { "type": "string", "enum": ["24h", "48h", "7d", "30d"] } },
           {
             "name": "cursor",
             "in": "query",
@@ -21578,9 +22188,24 @@
                 "format": "uuid"
               },
               {
+                "type": "string",
+                "pattern": "^(?:0|[1-9][0-9]{0,3})$"
+              },
+              {
                 "type": "null"
               }
             ]
+          },
+          "counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -24106,6 +24731,44 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 2147483647
+          },
+          "minValueCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "onlyHot": {
+            "type": "boolean"
+          },
+          "noReply": {
+            "type": "boolean"
+          },
+          "noReplyMinutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 1440
+          },
+          "connectionIds": {
+            "anyOf": [
+              {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -24132,6 +24795,44 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 2147483647
+          },
+          "minValueCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "onlyHot": {
+            "type": "boolean"
+          },
+          "noReply": {
+            "type": "boolean"
+          },
+          "noReplyMinutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 1440
+          },
+          "connectionIds": {
+            "anyOf": [
+              {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [

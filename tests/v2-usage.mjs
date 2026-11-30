@@ -94,9 +94,9 @@ try {
     const start = p.getByRole("button", {name:"Iniciar Foco da Zoe"});await start.waitFor();await settle(p, async () => await start.isEnabled());await start.click();await p.getByRole("region", {name:"Rodada de foco"}).waitFor();
     await settle(p, async () => web.control.rounds.length > rounds);const id = web.control.rounds.at(-1).id;assert.match(id, /^[0-9a-f-]{36}$/);
     assert.equal((await tick()).roundId, id, "com a rodada na tela, o sinal leva o id dela");
-    await p.getByRole("button", {name:"Pausar rodada"}).click();await p.getByText("Pausado", {exact:true}).waitFor();assert.equal((await tick()).roundId, id, "pausada, a rodada ainda está na tela");
+    await p.getByRole("button", {name:"Pausar rodada"}).click();await p.getByText("Pausada", {exact:true}).waitFor();assert.equal((await tick()).roundId, id, "pausada, a rodada ainda está na tela");
     await p.getByRole("button", {name:"Retomar rodada"}).click();await p.getByText("Em andamento", {exact:true}).waitFor();assert.equal((await tick()).roundId, id);
-    await p.getByRole("button", {name:"Encerrar rodada"}).click();await p.getByRole("button", {name:"Confirmar encerramento"}).click();await p.getByRole("button", {name:"Iniciar Foco da Zoe"}).waitFor();
+    await p.getByRole("button", {name:"Encerrar rodada"}).click();await p.getByRole("button", {name:"Encerrar agora"}).click();await p.getByRole("button", {name:"Iniciar Foco da Zoe"}).waitFor();
     assert.equal((await tick()).roundId, null, "encerrada, o sinal volta a ir sem rodada");
     assert.deepEqual(web.control.rounds.slice(rounds).map(x => x.event), ["start", "pause", "resume", "finish"], "o que a tela pediu à API, na ordem");
     await settle(p, async () => await p.getByRole("button", {name:"Iniciar Foco da Zoe"}).isEnabled());await p.getByRole("button", {name:"Iniciar Foco da Zoe"}).click();await p.getByRole("region", {name:"Rodada de foco"}).waitFor();const second = web.control.rounds.at(-1).id;assert.equal((await tick()).roundId, second);

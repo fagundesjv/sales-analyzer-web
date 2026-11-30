@@ -130,7 +130,7 @@ try {
       } while (signedIn.status() === 503 && signInAttempts < 3);
       assert.equal(signedIn.status(), 200);
       assert.equal(Object.hasOwn(await signedIn.json(), "token"), false);
-      await page.getByRole("heading", {name:"Panorama comercial", exact:true}).waitFor();
+      await page.getByRole("heading", {name:"Visão geral", exact:true}).waitFor();
       assert.deepEqual(external, []);
       evidence.push({width,mailpit:true,invalidCodeRejected:true,previousSessionRevoked:true,
         otherAccountUnaffected:true,oldPasswordRejected:true,replayRejected:true,newPasswordSignsIn:true,signInAttempts});

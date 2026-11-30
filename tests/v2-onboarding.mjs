@@ -190,7 +190,7 @@ try{
     assert.deepEqual([...new Set(web.events.map(x=>x.device))].sort(),width<=700?["desktop","mobile"]:["desktop"]);
     for(const kind of ["signup_started","step_viewed email","step_error email","step_completed email","step_viewed code","step_error code","resumed code","step_completed code","step_viewed account","step_error account","resumed account","step_completed account",
       "step_viewed company","step_error company","step_completed company","step_viewed hours","step_completed hours","step_viewed whatsapp","left whatsapp"])assert.ok(kinds.has(kind),"Falta o evento "+kind);
-    assert.doesNotMatch(JSON.stringify(web.events.map(({at,...x})=>x)),/ana|prado|example|aurora|123456|demonstracao/i,"Nada da pessoa nos eventos");
+    {const said=JSON.stringify(web.events.map(({at,...x})=>x)), found=said.match(/.{0,40}(?:ana|prado|example|aurora|123456|demonstracao).{0,20}/i)?.[0];assert.equal(found,undefined,"Nada da pessoa nos eventos: "+found);}
     assert.equal(new Set(web.events.map(x=>x.visitor)).size,1);
     await t.close();await web.close();
   }
@@ -363,7 +363,7 @@ try{
       ["res-contagem","Doze vendas ainda estão na mesa.","12",null,"Responder a Marina","vcs parcelam em quantas vezes?"],["res-valor","Doze vendas ainda estão na mesa.",/^R\$\s18\.420$/,part,"Responder a Marina","vcs parcelam em quantas vezes?"],
       ["res-total","Doze vendas ainda estão na mesa.",/^R\$\s18\.420$/,whole,"Responder a Marina","vcs parcelam em quantas vezes?"],["res-sem-valor","Doze vendas ainda estão na mesa.","12",null,"Responder a Marina","vcs parcelam em quantas vezes?"],["res-sem-prova","Doze vendas ainda estão na mesa.","12",null,"Responder a Marina","vcs parcelam em quantas vezes?"],
       ["res-grande","48 vendas ainda estão na mesa.",/^R\$\s1\.842\.000,50$/,whole,"Responder a Marina","vcs parcelam em quantas vezes?"],["res-uma","Uma venda ainda está na mesa.",/^R\$\s3\.890$/,whole,"Responder a Marina","vcs parcelam em quantas vezes?"],
-      ["res-sem-nome","Doze vendas ainda estão na mesa.","12",null,"Abrir a primeira conversa","Contato sem nome"],["res-resposta","Doze vendas ainda estão na mesa.",/^R\$\s18\.420$/,whole,"Responder a Marina","pronta para enviar"]]){
+      ["res-sem-nome","Doze vendas ainda estão na mesa.","12",null,"Abrir a primeira conversa","+55 11 9000-0000"],["res-resposta","Doze vendas ainda estão na mesa.",/^R\$\s18\.420$/,whole,"Responder a Marina","pronta para enviar"]]){
       const t=await open(web,{...as(id),width}),{page}=t;await page.goto(web.origin+"/#configurar/resultado");await page.getByRole("button",{name:action,exact:true}).waitFor();
       await page.waitForFunction(title=>document.querySelector("h1")?.textContent===title,title);
       if(big)await page.getByText(big,{exact:true}).filter({visible:true}).first().waitFor();if(bubble)await page.getByText(bubble).first().waitFor();
@@ -403,7 +403,7 @@ try{
     await t.btn("Responder a Marina").click();await page.getByRole("article",{name:/^Atendimento de /}).waitFor();const tour=page.getByRole("complementary",{name:"Primeiros passos"});
     await tour.getByText("Leia o que travou a venda").waitFor();await t.clean("tour");await tour.getByRole("button",{name:"Próximo"}).click();
     await tour.getByText("Registre o ganho").waitFor();await tour.getByRole("button",{name:"Ver Ganhos"}).click();await t.head("Ganhos").waitFor();assert.equal(await tour.count(),0);
-    await page.goto(web.origin+"/#dashboard");await t.head("Panorama comercial").waitFor();await page.waitForTimeout(400);assert.equal(await page.getByText("A primeira leitura terminou").count(),0,"Só uma vez por pessoa");await t.close();}
+    await page.goto(web.origin+"/#dashboard");await t.head("Visão geral").waitFor();await page.waitForTimeout(400);assert.equal(await page.getByText("A primeira leitura terminou").count(),0,"Só uma vez por pessoa");await t.close();}
   // An invited seller always has the plain look: the own number, or one that was released.
   {const t=await open(web,{as:"ven-escolha",experience:"conversa",width:390}),{page}=t;await page.goto(web.origin+"/#configurar/whatsapp");await page.locator("[data-look=padrao]").waitFor({state:"attached"});await t.head("Como você atende?").waitFor();
     await page.getByRole("radio",{name:/Usar um número da empresa/}).check({force:true});await page.getByText("Você passa a ver todas as conversas do número escolhido.").waitFor();
@@ -416,7 +416,7 @@ try{
   {const t=await open(web,{as:"ven-saiu"}),{page}=t;await page.goto(web.origin+"/#configurar/whatsapp");await t.head("O WhatsApp está desconectado").waitFor();await t.btn("Gerar código").click();await page.getByAltText("QR Code para conectar o WhatsApp").waitFor({timeout:25000});await t.close();}
   {const t=await open(web,{as:"ven-dash",width:390}),{page}=t;await page.goto(web.origin+"/#dashboard");await t.head("Falta conectar o seu WhatsApp").waitFor();await t.clean("vendedor sem número");await page.getByRole("link",{name:"Conectar WhatsApp"}).click();await t.head("Como você atende?").waitFor();await t.close();}
   for(const [id,text,trial] of [["pend-dados","Faltam 3 itens",/^Teste até \d\d\/\d\d$/],["pend-2dias","Faltam 3 itens",/^Teste até \d\d\/\d\d$/],["pend-ultimo",null,"Último dia de teste"],["pend-completo",null,null],["pend-antiga",null,null]]){
-    const t=await open(web,{as:id,width:390});await t.page.goto(web.origin+"/#dashboard");await t.head("Panorama comercial").waitFor();
+    const t=await open(web,{as:id,width:390});await t.page.goto(web.origin+"/#dashboard");await t.head("Visão geral").waitFor();
     assert.equal(await t.page.getByText(/^Faltam? \d/).count(),text?1:0,id);assert.equal(await t.page.getByText(/Teste até|Último dia/).count(),trial?1:0,id);assert.equal(await t.page.getByText(/dias? de teste/).count(),trial==="Último dia de teste"?1:0,"Nada é contado na tela");
     if(trial)await t.page.getByText(trial,{exact:true}).waitFor();await t.clean(id);
     if(text){await t.page.getByRole("button",{name:/Faltam 3 itens/}).click();await t.page.getByText("Deixado para depois").waitFor();await t.clean(id+" aberto");}
@@ -448,7 +448,7 @@ try{
     await page.locator("#email").fill("ana@example.test");await page.locator("#aceite").check({force:true});await page.locator("#email").press("Enter");await codeField(page).waitFor();
     await until(()=>quiet.events.length>=1,"O envio foi tentado");await page.waitForTimeout(3200);if(mode==="limit")assert.equal(quiet.events.length,1,"O limite cala o envio");assert.equal(await page.getByRole("alert").filter({hasText:/\S/}).count(),0);await t.close();await quiet.close();}
   // Account: nothing is said when the API has it off, the manager acts, the seller only waits, and no value appears.
-  {const t=await open(web,{as:"pend-completo"}),{page}=t;await page.goto(web.origin+"/#dashboard");await t.head("Panorama comercial").waitFor();
+  {const t=await open(web,{as:"pend-completo"}),{page}=t;await page.goto(web.origin+"/#dashboard");await t.head("Visão geral").waitFor();
     assert.equal(await page.getByText(/teste|plano|pagamento/i).count(),0);await t.close();}
   // A block is a pop-up in front of the page the person was on, over the real shell with only the drawing of a page. It does not close, and nothing behind it can be reached or read.
   const pop=(page,title)=>page.getByRole("dialog",{name:title});
@@ -486,7 +486,7 @@ try{
       assert.equal(await page.getByText(/R\$|cartão|Pix|boleto|Asaas/i).count(),0);await t.btn("Voltar").click();await pop(page,title).waitFor();}
     // Released or paid somewhere else: the pop-up goes and the person stays where they were, without loading the page again.
     const before={...t.acct.account};await page.evaluate(()=>{window.__fica=1;});t.acct.account={state:"active"};await page.evaluate(()=>window.dispatchEvent(new Event("sa2-account-changed")));await pop(page,title).waitFor({state:"detached"});
-    assert.equal(await page.evaluate(()=>window.__fica),1,id+": sem recarregar");assert.match(page.url(),/#radar$/);await t.clean(id+" liberada");
+    assert.equal(await page.evaluate(()=>window.__fica),1,id+": sem recarregar");assert.match(page.url(),/#entrada/);await t.clean(id+" liberada");
     t.acct.account=before;await page.evaluate(()=>window.dispatchEvent(new Event("sa2-account-changed")));await pop(page,title).waitFor();
     await asLink(page,"Sair").click();await t.head("Entrar no Sales Analyzer").waitFor();await t.close();
   }
@@ -513,11 +513,11 @@ try{
   {const t=await open(web,{as:"conta-pausa",width:390}),{page}=t;await page.goto(web.origin+"/#dashboard");await page.getByText("A leitura está pausada. O teste continua valendo.").waitFor();await t.clean("pausa");assert.equal(await page.getByText(/plano|limite/).count(),0,"Sem culpar a pessoa");await t.close();}
   for(const [id,text,action] of [["conta-limite","O teste chegou ao limite de leitura. O que já foi lido continua disponível.","Continuar com um plano"],["conta-atraso",/^Pagamento em atraso\. Regularize até /,"Regularizar"]]){
     const t=await open(web,{as:id,width:390}),{page}=t;await page.goto(web.origin+"/#dashboard");await page.getByText(text).waitFor();await t.clean(id);
-    await t.btn(action).click();await t.head("Quantos acessos?").waitFor();await t.btn("Voltar").click();await t.head("Panorama comercial").waitFor();await t.close();}
+    await t.btn(action).click();await t.head("Quantos acessos?").waitFor();await t.btn("Voltar").click();await t.head("Visão geral").waitFor();await t.close();}
   {const t=await open(web,{as:"conta-ultimo"}),{page}=t;await page.goto(web.origin+"/#dashboard");await page.getByText("Último dia de teste").waitFor();
     await page.getByRole("link",{name:"Continuar com um plano"}).click();await t.head("Quantos acessos?").waitFor();await t.close();}
   {const t=await open(web,{as:"conta-voltou"}),{page}=t;await page.goto(web.origin+"/#dashboard");await page.getByText("A conta voltou. As leituras continuam de onde pararam.").waitFor();
-    await t.btn("Dispensar aviso").click();await page.getByText("A conta voltou.",{exact:false}).waitFor({state:"detached"});await page.reload();await t.head("Panorama comercial").waitFor();
+    await t.btn("Dispensar aviso").click();await page.getByText("A conta voltou.",{exact:false}).waitFor({state:"detached"});await page.reload();await t.head("Visão geral").waitFor();
     assert.equal(await page.getByText("A conta voltou.",{exact:false}).count(),0);await t.close();}
   // Invitation of a seller: the same rules in the language of the sign-up, and nothing of the plan or the trial.
   for(const [width,dark] of [[1440,false],[390,true],[320,false]]){

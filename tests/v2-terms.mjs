@@ -22,7 +22,7 @@ try {
   // The manager: the terms first, and nothing else of the product while they are pending.
   {const t = await open("termos-gestor"), {p} = t;await p.goto(web.origin + "/#dashboard");await p.getByRole("heading", {name:"Termos de uso"}).waitFor();
     assert.match(await p.locator("main").innerText(), /A Aurora Casa foi aberta pela equipe do Sales Analyzer\. Para entrar, leia e aceite os termos\./);
-    assert.equal(await p.getByRole("heading", {name:"Panorama comercial"}).count(), 0, "antes do painel, os termos");assert.equal(await p.getByRole("navigation", {name:"Áreas"}).count(), 0, "nem o quadro do produto");
+    assert.equal(await p.getByRole("heading", {name:"Visão geral"}).count(), 0, "antes do painel, os termos");assert.equal(await p.getByRole("navigation", {name:"Áreas"}).count(), 0, "nem o quadro do produto");
     const refused = await p.evaluate(async () => {const s = await (await fetch("/api/v2/session")).json();const r = await fetch("/api/v2/summary", {headers:{"X-V2-Context":s.user.id + "/" + s.workspace.id}});return [r.status, (await r.json()).error.code, s.terms];});
     assert.deepEqual(refused, [403, "terms_required", {pending:true, version:web.control.termsVersion, canAccept:true}], "as outras rotas pedem os termos");
     // The text is the API's, with its version, in a box that reads and scrolls.
@@ -30,16 +30,16 @@ try {
     const accept = p.getByRole("button", {name:"Aceitar e entrar"}), box = p.getByRole("checkbox", {name:/Aceito os/});
     assert.equal(await accept.isDisabled(), true, "só aceita quem marca");await p.getByRole("link", {name:"Termos de uso"}).click();await p.getByRole("dialog").waitFor();await p.keyboard.press("Escape");await p.getByRole("dialog").waitFor({state:"detached"});
     await box.check();assert.equal(await accept.isDisabled(), false);await accept.click();
-    await p.getByRole("heading", {name:"Termos de uso"}).waitFor({state:"detached"});await p.getByRole("heading", {name:"Panorama comercial"}).waitFor();
+    await p.getByRole("heading", {name:"Termos de uso"}).waitFor({state:"detached"});await p.getByRole("heading", {name:"Visão geral"}).waitFor();
     assert.deepEqual(t.sent, [{version:web.control.termsVersion}], "o aceite leva a versão que a sessão trouxe");
-    await p.reload();await p.getByRole("heading", {name:"Panorama comercial"}).waitFor();assert.equal(await p.getByRole("heading", {name:"Termos de uso"}).count(), 0, "aceitou uma vez, aceitou");
+    await p.reload();await p.getByRole("heading", {name:"Visão geral"}).waitFor();assert.equal(await p.getByRole("heading", {name:"Termos de uso"}).count(), 0, "aceitou uma vez, aceitou");
     await t.close();}
   // The terms changed while the manager read: the new version is shown and asked again.
   {const t = await open("termos-gestor"), {p} = t;await p.goto(web.origin + "/#dashboard");await p.getByRole("heading", {name:"Termos de uso"}).waitFor();
     const old = web.control.termsVersion;await p.getByRole("checkbox", {name:/Aceito os/}).check();web.control.termsVersion = "2026-12-05";
     await p.getByRole("button", {name:"Aceitar e entrar"}).click();await p.getByText("Os termos mudaram. Leia e aceite de novo para entrar.").waitFor();
     assert.equal(await p.getByRole("checkbox", {name:/Aceito os/}).isChecked(), false, "o aceite antigo não vale para o texto novo");
-    await p.getByRole("checkbox", {name:/Aceito os/}).check();await p.getByRole("button", {name:"Aceitar e entrar"}).click();await p.getByRole("heading", {name:"Panorama comercial"}).waitFor();
+    await p.getByRole("checkbox", {name:/Aceito os/}).check();await p.getByRole("button", {name:"Aceitar e entrar"}).click();await p.getByRole("heading", {name:"Visão geral"}).waitFor();
     assert.deepEqual(t.sent.map(x => x.version), [old, "2026-12-05"], "primeiro a versão velha, depois a nova");web.control.termsVersion = old;await t.close();}
   // The operator has not registered the text yet: the page says so, shows nothing to accept and asks for nothing; the other routes still wait for the terms.
   {const t = await open("termos-gestor"), {p} = t, was = web.control.termsText;web.control.termsText = null;await p.goto(web.origin + "/#dashboard");await p.getByRole("heading", {name:"Termos de uso"}).waitFor();
