@@ -1,0 +1,151 @@
+diff --git a/app/v2/inbox.jsx b/app/v2/inbox.jsx
+index 27adb55..7bfd655 100644
+--- a/app/v2/inbox.jsx
++++ b/app/v2/inbox.jsx
+@@ -1,6 +1,6 @@
+ "use client";
+ import {useEffect, useRef, useState} from "react";
+-import {Button, ButtonLink, SearchField} from "@content-ventures/design-system/v3";
++import {Avatar, Button, ButtonLink, SearchField} from "@content-ventures/design-system/v3";
+ import {ArrowLeft, CalendarClock, CheckCheck, ChevronRight, CircleMinus, MessageCircle, ScanText, SearchX, Star, Trophy} from "lucide-react";
+ import {IconAction} from "../../src/ui/os/icon-action";
+ import {FocusBar, ScheduleReturn} from "./seller-work";
+@@ -13,8 +13,8 @@ import {useV2Action, useV2Page, useV2Read} from "../../lib/v2-client";
+ import {connectionNextStep} from "./connection-next-step";
+ import {ReaisField} from "../operation-fields";
+ import {OutcomeCelebration} from "../outcome-celebration";
+-import {ContactMark} from "../recovery-desk";
+-import {initials, outcomes} from "./work-queue";
++import {outcomes} from "./work-queue";
++import q from "./queue.module.css";
+ import {CursorNav, ReadState} from "./read-state";
+ import {AttendanceComposer, conversationMessages, receiptLabel} from "./attendance";
+ import css from "../customer-inbox.module.css";
+@@ -89,7 +89,7 @@ function Thread({item, context, session, refresh, focus, evidence}) {
+   const confirmable = session.workspace.role === "manager" && outcome?.status === "won" && !outcome.confirmedAt;
+   return <article className={css.thread} aria-label={"Atendimento de " + item.title}>
+     <header className={css.threadHead}><a className={css.back} href="#entrada" aria-label="Voltar à lista de conversas"><ArrowLeft size={19} /></a>
+-      <span className={css.headerMark}><ContactMark s={{tone:"sage",initials:initials(item.title)}} /></span>
++      <span className={css.headerMark}><i className={q.mark}><Avatar name={item.title} size="lg" decorative /></i></span>
+       <div className={css.identity}><div className={css.identityLine}><h2>{item.title}</h2></div><small>{item.source === "synthetic" ? "Conversa de exemplo" : "WhatsApp"}</small></div>
+       <div className={css.threadUtilities}><IconAction className={css.headTool} disabled={favorite.pending}
+         aria-label={item.favorite ? "Remover dos favoritos" : "Favoritar conversa"} aria-pressed={item.favorite}
+@@ -177,7 +177,7 @@ export function ConnectedInbox({revision: listRevision, id, validId, context, se
+             e.preventDefault();
+             focusAction.run("focus/" + round.id,"PATCH",{action:"open",version:round.version,conversationId:item.id},() => {focus.retry();open(item.id);});
+           }}><span className={css.rowMark}>
+-            <ContactMark s={{tone:"sage",initials:initials(item.title)}} /></span><span className={css.rowText}>
++            <i className={q.mark}><Avatar name={item.title} decorative /></i></span><span className={css.rowText}>
+             <span className={css.rowTitle}><strong>{item.title}</strong>{item.favorite && <Star size={11} aria-label="Favorita" fill="currentColor" />}</span><small>{item.summary}</small></span></a>) :
+           <EmptyState size="compact" icon={query || filter !== "all" ? SearchX : MessageCircle}
+             title={query || filter !== "all" ? "Nenhuma conversa encontrada" : inbox.previous ? "Esta página está vazia" :
+diff --git b/app/v2/queue.module.css b/app/v2/queue.module.css
+new file mode 100644
+index 0000000..241528c
+--- /dev/null
++++ b/app/v2/queue.module.css
+@@ -0,0 +1,10 @@
++/* One line per conversation: who, what it is about, where it stands, how much. */
++.row.row { grid-template-columns: 36px minmax(0, 1fr) auto auto 14px; gap: 12px; }
++.state { display: flex; justify-content: flex-end; min-width: 0; }
++.mark { display: grid; font-style: normal; }
++@media (max-width: 700px) {
++  .row.row { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 4px 12px; }
++  .row > .state { grid-column: 2; grid-row: 2; justify-content: flex-start; }
++  .row > :nth-child(4) { grid-column: 3; grid-row: 1; }
++  .row > svg { display: none; }
++}
+diff --git a/app/v2/work-queue.jsx b/app/v2/work-queue.jsx
+index ccc2514..59bb77b 100644
+--- a/app/v2/work-queue.jsx
++++ b/app/v2/work-queue.jsx
+@@ -1,6 +1,6 @@
+ "use client";
+ import {useEffect, useState} from "react";
+-import {Button, ButtonLink, MeterList, SearchField} from "@content-ventures/design-system/v3";
++import {Avatar, Badge, Button, ButtonLink, MeterList, SearchField} from "@content-ventures/design-system/v3";
+ import {ArrowUpRight, ChartColumn, MessageCircle, Radar, ScanText, SearchX, TrendingUp, Trophy} from "lucide-react";
+ import {money} from "../../lib/operation";
+ import {canCreateWhatsApp,isWhatsAppLine} from "../../lib/v2-capabilities";
+@@ -13,27 +13,23 @@ import {Pills} from "../../src/ui/os/pills";
+ import {StatTiles} from "../../src/ui/os/stat-tiles";
+ import {DetailPage, DetailRows, DetailSection, DetailText} from "../../src/ui/os/detail";
+ import {EmptyState, FirstAccess} from "../../src/ui/os/empty-state";
+-import {DashboardVersion} from "../commercial-dashboard";
+ import {RadarEmpty, useRadarEmpty} from "./radar-empty";
+ import {RadarBrief} from "../radar-reading";
+-import {ContactMark} from "../recovery-desk";
+ import {CursorNav, ReadState} from "./read-state";
+ import r from "../radar.module.css";
+ import d from "../commercial-dashboard.module.css";
++import q from "./queue.module.css";
+ 
+ export const outcomes = {won:"Ganha", lost:"Perdida", resolved:"Resolvida"};
+-export function initials(title) {
+-  return title.trim().split(/\s+/).slice(0,2).map(word => word[0]).join("");
+-}
+ function Queue({items, title = "Fila de recuperação", pageCount = false, empty}) {
+   const [limit, setLimit] = useState(10);
+   return <section className={r.queue} aria-label={title}><header className={r.cardHead}><h2>{title}</h2>
+     <small>{items.length} {items.length === 1 ? "conversa" : "conversas"}{pageCount && " nesta página"}</small></header>
+-    {items.slice(0, limit).map(item => <a key={item.id} className={r.queueRow} href={inboxHref(item.id)}>
+-      <span className={r.face}><ContactMark s={{tone:"sage",initials:initials(item.title)}} /></span>
++    {items.slice(0, limit).map(item => <a key={item.id} className={r.queueRow + " " + q.row} href={inboxHref(item.id)}>
++      <span className={r.face}><Avatar name={item.title} decorative /></span>
+       <span className={r.person}><strong>{item.title}</strong><small>{item.summary}{item.pendingRevision && " · Atualização em andamento"}</small></span>
+-      <span className={r.reason} data-urgent={!item.outcome && item.priority === "high"}>
+-        {item.outcome ? outcomes[item.outcome.status] : item.priority === "high" ? "Alta prioridade" : "Em análise"}</span>
++      <span className={q.state}>{item.outcome ? <Badge tone={item.outcome.status === "won" ? "green" : "gray"} dot>{outcomes[item.outcome.status]}</Badge> :
++        <Badge tone={item.priority === "high" ? "amber" : "gray"} dot>{item.priority === "high" ? "Alta prioridade" : "Em análise"}</Badge>}</span>
+       <span className={r.queueValue}>{item.outcome?.amountCents != null && <strong>{money(item.outcome.amountCents)}</strong>}
+         {item.outcome?.status === "won" && <small>{item.outcome.confirmedAt ? "Confirmada" : "A confirmar"}</small>}</span>
+       <ArrowUpRight size={16} aria-hidden="true" /></a>)}
+@@ -61,14 +57,13 @@ export function ConnectedDashboard({radar, context, session, gains}) {
+       title={gains ? "Ganhos aparecerão aqui" : "Sua próxima oportunidade começa com uma análise"}
+       description={gains ? "Registre a venda na conversa. O valor entra nos ganhos confirmados após a revisão do gestor." :
+         manager ? "Confira o WhatsApp da equipe para iniciar a primeira análise." : "Confira a linha atribuída à sua conta para começar."}
+-      tools={<DashboardVersion integrated />} action={<ButtonLink variant="primary" href={gains ? "#radar" : "#whatsapps"}>
++      action={<ButtonLink variant="primary" href={gains ? "#radar" : "#whatsapps"}>
+         {gains ? "Abrir Radar" : "Ver WhatsApps"}</ButtonLink>} />;
+-  return <DetailPage title={gains ? "Ganhos" : "Panorama comercial"} icon={gains ? Trophy : ChartColumn}
+-    actions={<DashboardVersion integrated />}><div className={d.dashboard}>
++  return <DetailPage title={gains ? "Ganhos" : "Panorama comercial"} icon={gains ? Trophy : ChartColumn}><div className={d.dashboard}>
+     <ReadState read={summary}>{data => <StatTiles label="Operação comercial" columns={4} items={[
+         {id:"all",label:"Conversas",value:data.conversations,href:"#entrada"},
+         {id:"radar", label:"Oportunidades", value:data.opportunities, href:"#radar"},
+-        {id:"pending", label:"Ganhos a confirmar", value:exactReais(data.pendingWins.amountCents), caption:data.pendingWins.count + " a confirmar",href:"#resultados"},
++        {id:"pending", label:"A confirmar", value:exactReais(data.pendingWins.amountCents), caption:data.pendingWins.count + (data.pendingWins.count === 1 ? " venda" : " vendas"),href:"#resultados"},
+         {id:"amount", label:"Valor confirmado", value:exactReais(data.confirmedWins.amountCents), caption:data.confirmedWins.count + (data.confirmedWins.count === 1 ? " venda" : " vendas")},
+     ]} />}</ReadState>
+     <ReadState retain read={list}>{({items}) => <Queue items={items}
+diff --git a/app/workspace.css b/app/workspace.css
+index 12feb95..8f09f2f 100644
+--- a/app/workspace.css
++++ b/app/workspace.css
+@@ -424,8 +424,11 @@ dialog :where(form, fieldset, label, p) { min-width: 0; overflow-wrap: anywhere;
+ .sales-page [data-part="page-header"] { margin-block-end: 0; }
+ .sales-page :is(header, [data-part="page-header"]) h1:not([data-long]) {
+   margin-block: 0;
+-  font: 600 clamp(26px, 2.4vw, 34px)/1.15 var(--font);
+-  letter-spacing: -.045em;
++  font: 600 24px/32px var(--font);
++  letter-spacing: var(--track-title);
++}
++@media (max-width: 700px) {
++  .sales-page :is(header, [data-part="page-header"]) h1:not([data-long]) { font: 600 20px/28px var(--font); }
+ }
+ dialog:has(.sales-dialog-title) :is(header:has(.sales-dialog-title), header + div:has(> [data-measure]), footer[data-measure]),
+ dialog[data-snap]:has(.sales-dialog-title) :is(div:has(> h2 > .sales-dialog-title), div:has(> .sales-sheet-content)),
+diff --git a/tests/v2-page-headers.mjs b/tests/v2-page-headers.mjs
+index 1265d0d..c84645f 100644
+--- a/tests/v2-page-headers.mjs
++++ b/tests/v2-page-headers.mjs
+@@ -48,7 +48,7 @@ try {
+         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+           title + " não deve gerar rolagem horizontal");
+         if (["dashboard","resultados"].includes(hash)) {
+-          await page.getByText("Versão do painel",{exact:true}).waitFor();
++          assert.equal(await page.getByText("Versão do painel",{exact:true}).count(),0,title + " não oferece outra versão");
+           const stats = page.getByRole("list",{name:"Operação comercial"});
+           await stats.waitFor();
+           const head = heading.locator("xpath=ancestor::header[1]");

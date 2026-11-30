@@ -94,7 +94,7 @@ export function CreateConnection({session,context,allowed,onClose,onCreated,refr
       {team.next && <Button type="button" variant="ghost" size="sm" disabled={locked} onClick={team.next}>Carregar mais pessoas</Button>}
       {uncertain && <p role="status">A criação ainda precisa de confirmação. Retome a mesma solicitação para conferir a linha.</p>}
       {action.error && <p role="alert">{action.error}</p>}
-      {conflict && <p>Confira o estado da linha na lista de WhatsApps e peça ajuda à implantação.</p>}
+      {conflict && <p>Volte às linhas para conferir esta conexão ou crie outra com um nome diferente.</p>}
     </form>
   </ResponsiveDialog>;
 }

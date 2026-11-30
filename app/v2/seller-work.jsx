@@ -8,6 +8,8 @@ import {DetailPage} from "../../src/ui/os/detail";
 import {Pills} from "../../src/ui/os/pills";
 import {EmptyState, FirstAccess} from "../../src/ui/os/empty-state";
 import {inboxHref,localDate} from "../../lib/inbox";
+import {showRound} from "../../lib/usage-pulse";
+import {contactName,personName} from "../../lib/contact-name.mjs";
 import {useV2Action,useV2Page,useV2Read} from "../../lib/v2-client";
 import {CursorNav,ReadState,useListSurface} from "./read-state";
 import css from "../customer-inbox.module.css";
@@ -29,6 +31,12 @@ function TimeActive({round}) {
   </b>;
 }
 
+/** Says to the signal of use which round is on this screen while the bar is: it leaves with the bar, and the signal goes back to carrying none. */
+function ShowsRound({id}) {
+  useEffect(() => {showRound(id);return () => showRound(null);}, [id]);
+  return null;
+}
+
 export function FocusBar({read, action, candidate, currentId, onOpen}) {
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [receipt, setReceipt] = useState(null);
@@ -40,7 +48,7 @@ export function FocusBar({read, action, candidate, currentId, onOpen}) {
       if (command === "finish") {setConfirmEnd(false);setReceipt(result);}
       read.retry();
     });
-    return <>{active ? <section className={f.inlineBar} aria-label="Rodada de foco">
+    return <><ShowsRound id={active ? round.id : null} />{active ? <section className={f.inlineBar} aria-label="Rodada de foco">
       <div className={f.roundTitle}><span className={f.roundDial}><img src="/assets/idle_thumbnail.png" width="22" height="22" alt="" /></span>
         <span><strong>Foco da Zoe</strong><small>{round.status === "paused" ? "Pausado" : "Em andamento"}</small></span>
       </div><TimeActive round={round} /><div className={f.roundTools}>
@@ -70,7 +78,7 @@ export function ScheduleReturn({item,context,close}) {
   const [title,setTitle] = useState("");
   const [dueDate,setDate] = useState(localDate());
   const action = useV2Action(context);
-  return <ResponsiveDialog open title="Agendar retorno" description={item.title} size="sm" onClose={() => {if (!action.pending) close();}}>
+  return <ResponsiveDialog open title="Agendar retorno" description={contactName(item)} size="sm" onClose={() => {if (!action.pending) close();}}>
     <form className="op-form" onSubmit={e => {e.preventDefault();if (title.trim() && dueDate)
       action.run("returns","POST",{title:title.trim(),dueDate,conversationId:item.id},() => close(true));}}>
       <label className="op-field">Próxima ação<input maxLength={240} required value={title} onChange={e => setTitle(e.target.value)} /></label>
@@ -88,7 +96,7 @@ function ReturnRow({task,context,refresh}) {
   const update = delta => action.run("returns/" + task.id,"PATCH",{version:task.version,...delta},() => {setEdit(false);refresh();});
   return <li className={a.row}><div className={a.detail}>
     <small className={a.date} data-late={open && task.dueDate < localDate()}>{task.dueDate.split("-").reverse().join("/")}</small>
-    <a href={inboxHref(task.conversationId)}>{task.title}</a><small>{task.conversationTitle}</small></div>
+    <a href={inboxHref(task.conversationId)}>{task.title}</a><small>{personName(task.conversationTitle)}{task.replyUnavailable === "previous_number" ? " · Número anterior, sem resposta" : task.replyUnavailable === "line_archived" ? " · Linha arquivada, sem resposta" : ""}</small></div>
     <div className={a.actions}>{open && <Button variant="ghost" size="sm" icon={CalendarClock}
       onClick={() => {setDate(task.dueDate);setEdit(true);}}>Reagendar</Button>}
       <Button size="sm" icon={Check} disabled={action.pending} onClick={() => update({status:open ? "completed" : "open"})}>

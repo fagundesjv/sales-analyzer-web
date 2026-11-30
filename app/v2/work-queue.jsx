@@ -1,11 +1,13 @@
 "use client";
 import {useEffect, useState} from "react";
-import {Button, ButtonLink, MeterList, SearchField} from "@content-ventures/design-system/v3";
+import {Avatar, Badge, Button, ButtonLink, MeterList, SearchField} from "@content-ventures/design-system/v3";
 import {ArrowUpRight, ChartColumn, MessageCircle, Radar, ScanText, SearchX, TrendingUp, Trophy} from "lucide-react";
 import {money} from "../../lib/operation";
 import {canCreateWhatsApp,isWhatsAppLine} from "../../lib/v2-capabilities";
 import {inboxHref} from "../../lib/inbox";
+import {contactName} from "../../lib/contact-name.mjs";
 import {useV2Action, useV2Page, useV2Read} from "../../lib/v2-client";
+import {fromWhatsApp,whatsappError} from "../../lib/whatsapp-names.mjs";
 import diagnosticStyles from "./diagnostic-actions.module.css";
 import {ReconciliationDialog} from "./reconciliation-dialog";
 import {useDiagnosticRun} from "./use-diagnostic-run";
@@ -13,27 +15,25 @@ import {Pills} from "../../src/ui/os/pills";
 import {StatTiles} from "../../src/ui/os/stat-tiles";
 import {DetailPage, DetailRows, DetailSection, DetailText} from "../../src/ui/os/detail";
 import {EmptyState, FirstAccess} from "../../src/ui/os/empty-state";
-import {DashboardVersion} from "../commercial-dashboard";
 import {RadarEmpty, useRadarEmpty} from "./radar-empty";
 import {RadarBrief} from "../radar-reading";
-import {ContactMark} from "../recovery-desk";
 import {CursorNav, ReadState} from "./read-state";
+import {CutPointCard, PaceMark, hasCutPoint, passedInUrl, rememberPassed} from "./cut-point";
+import {TemperaturePill} from "./analysis-card";
 import r from "../radar.module.css";
 import d from "../commercial-dashboard.module.css";
+import q from "./queue.module.css";
 
 export const outcomes = {won:"Ganha", lost:"Perdida", resolved:"Resolvida"};
-export function initials(title) {
-  return title.trim().split(/\s+/).slice(0,2).map(word => word[0]).join("");
-}
 function Queue({items, title = "Fila de recuperação", pageCount = false, empty}) {
   const [limit, setLimit] = useState(10);
   return <section className={r.queue} aria-label={title}><header className={r.cardHead}><h2>{title}</h2>
     <small>{items.length} {items.length === 1 ? "conversa" : "conversas"}{pageCount && " nesta página"}</small></header>
-    {items.slice(0, limit).map(item => <a key={item.id} className={r.queueRow} href={inboxHref(item.id)}>
-      <span className={r.face}><ContactMark s={{tone:"sage",initials:initials(item.title)}} /></span>
-      <span className={r.person}><strong>{item.title}</strong><small>{item.summary}{item.pendingRevision && " · Atualização em andamento"}</small></span>
-      <span className={r.reason} data-urgent={!item.outcome && item.priority === "high"}>
-        {item.outcome ? outcomes[item.outcome.status] : item.priority === "high" ? "Alta prioridade" : "Em análise"}</span>
+    {items.slice(0, limit).map(item => <a key={item.id} className={r.queueRow + " " + q.row} href={inboxHref(item.id)}>
+      <span className={r.face}><Avatar name={contactName(item)} decorative /></span>
+      <span className={r.person}><strong>{contactName(item)}</strong><small>{item.summary}{item.pendingRevision && " · Atualização em andamento"}</small><PaceMark cutoff={item.paceCutoff} /></span>
+      <span className={q.state}>{item.outcome ? <Badge tone={item.outcome.status === "won" ? "green" : "gray"} dot>{outcomes[item.outcome.status]}</Badge> :
+        <Badge tone={item.priority === "high" ? "amber" : "gray"} dot>{item.priority === "high" ? "Alta prioridade" : "Em análise"}</Badge>}<TemperaturePill item={item} /></span>
       <span className={r.queueValue}>{item.outcome?.amountCents != null && <strong>{money(item.outcome.amountCents)}</strong>}
         {item.outcome?.status === "won" && <small>{item.outcome.confirmedAt ? "Confirmada" : "A confirmar"}</small>}</span>
       <ArrowUpRight size={16} aria-hidden="true" /></a>)}
@@ -61,16 +61,16 @@ export function ConnectedDashboard({radar, context, session, gains}) {
       title={gains ? "Ganhos aparecerão aqui" : "Sua próxima oportunidade começa com uma análise"}
       description={gains ? "Registre a venda na conversa. O valor entra nos ganhos confirmados após a revisão do gestor." :
         manager ? "Confira o WhatsApp da equipe para iniciar a primeira análise." : "Confira a linha atribuída à sua conta para começar."}
-      tools={<DashboardVersion integrated />} action={<ButtonLink variant="primary" href={gains ? "#radar" : "#whatsapps"}>
+      action={<ButtonLink variant="primary" href={gains ? "#radar" : "#whatsapps"}>
         {gains ? "Abrir Radar" : "Ver WhatsApps"}</ButtonLink>} />;
-  return <DetailPage title={gains ? "Ganhos" : "Panorama comercial"} icon={gains ? Trophy : ChartColumn}
-    actions={<DashboardVersion integrated />}><div className={d.dashboard}>
+  return <DetailPage title={gains ? "Ganhos" : "Panorama comercial"} icon={gains ? Trophy : ChartColumn}><div className={d.dashboard}>
     <ReadState read={summary}>{data => <StatTiles label="Operação comercial" columns={4} items={[
         {id:"all",label:"Conversas",value:data.conversations,href:"#entrada"},
         {id:"radar", label:"Oportunidades", value:data.opportunities, href:"#radar"},
-        {id:"pending", label:"Ganhos a confirmar", value:exactReais(data.pendingWins.amountCents), caption:data.pendingWins.count + " a confirmar",href:"#resultados"},
+        {id:"pending", label:"A confirmar", value:exactReais(data.pendingWins.amountCents), caption:data.pendingWins.count + (data.pendingWins.count === 1 ? " venda" : " vendas"),href:"#resultados"},
         {id:"amount", label:"Valor confirmado", value:exactReais(data.confirmedWins.amountCents), caption:data.confirmedWins.count + (data.confirmedWins.count === 1 ? " venda" : " vendas")},
     ]} />}</ReadState>
+    {!gains && hasCutPoint(session) && <CutPointCard context={context} />}
     <ReadState retain read={list}>{({items}) => <Queue items={items}
       title={gains ? "Vendas ganhas" : "Oportunidades no Radar"}
       empty={!gains && !list.previous && !summary.data ? null : <EmptyState icon={gains ? Trophy : Radar} preview={list.previous ? undefined : gains ? "gains" : "dashboard"}
@@ -108,8 +108,8 @@ function RadarResults({radar, priorities, clearFilters, pending}) {
         <section className={r.exposure}><header className={r.cardHead}><h2>Situação das negociações</h2>
           <small>{items.length} nesta página</small></header><MeterList label="Conversas por situação nesta página"
             items={counts} format={String} shares={false} /></section>
-        <RadarBrief sourceLabel="Sinal do diagnóstico nesta página" queue={open.map(x => ({
-          thread:{id:x.id},contact:{name:x.title},headline:x.title,quote:x.summary,reason:"Alta prioridade",
+        <RadarBrief sourceLabel="Sinal da leitura nesta página" queue={open.map(x => ({
+          thread:{id:x.id},contact:{name:contactName(x)},headline:contactName(x),quote:x.summary,reason:"Alta prioridade",
         }))} />
       </div>}<Queue key={radar.number} items={items} pageCount /><CursorNav page={radar} label="Páginas do Radar" /></div>;
   }}</ReadState>;
@@ -118,7 +118,10 @@ function RadarResults({radar, priorities, clearFilters, pending}) {
 export function ConnectedRadar({context,session,title}) {
   const [text,setText] = useState("");
   const [q,setQ] = useState("");
-  const [filter,setFilter] = useState("all");
+  // "Passou do tempo" is one more choice of the row, with the same address as in Conversas.
+  const cutOn = hasCutPoint(session);
+  const [filter,setFilterNow] = useState(() => cutOn && passedInUrl() ? "passed" : "all");
+  const setFilter = value => {setFilterNow(value);if (cutOn) rememberPassed(value === "passed");};
   const term = text.trim();
   const pending = term !== q;
   useEffect(() => {
@@ -128,7 +131,8 @@ export function ConnectedRadar({context,session,title}) {
   },[term,pending]);
   const params = new URLSearchParams();
   if (q) params.set("q",q);
-  if (filter !== "all") params.set("outcome",filter);
+  if (filter === "passed") params.set("passedStorePace","true");
+  else if (filter !== "all") params.set("outcome",filter);
   const path = params.size ? "radar?" + params.toString() : "radar";
   const radar = useV2Page(path,context);
   function clearFilters() {
@@ -136,17 +140,17 @@ export function ConnectedRadar({context,session,title}) {
   }
   const priorities = title === "Radar";
   const baselineEmpty = !pending && !params.size && !radar.previous && radar.data?.items.length === 0;
-  const empty = useRadarEmpty(baselineEmpty,session,context);
+  const empty = useRadarEmpty(baselineEmpty,session,context,priorities ? "radar" : "deals");
   if (!radar.confirmed) return <ReadState read={radar} />;
   if (baselineEmpty && !empty.data) return <ReadState read={empty} />;
   if (baselineEmpty) return <RadarEmpty kind={priorities ? "radar" : "deals"} step={empty.data.step} />;
   return <div className={r.radar} data-stable-phone-tabs><DetailPage
     title={priorities ? "Radar de recuperação" : title} icon={priorities ? Radar : TrendingUp}
-    actions={<ButtonLink variant="secondary" href="#diagnosticos">Abrir diagnósticos</ButtonLink>}>
+    actions={<ButtonLink variant="secondary" href="#entrada">Abrir conversas</ButtonLink>}>
     <div className="flow">
       <SearchField label="Buscar oportunidade" placeholder="Buscar contato ou sinal…" value={text} onValueChange={setText}
         maxLength={80} enterKeyHint="search" />
-      <Pills label="Situação da negociação" items={radarChoices} value={filter} onChange={setFilter} />
+      <Pills label="Situação da negociação" items={cutOn ? [...radarChoices,{value:"passed",label:"Passou do tempo"}] : radarChoices} value={filter} onChange={setFilter} />
       <RadarResults radar={radar} priorities={priorities} pending={pending} clearFilters={clearFilters} />
     </div></DetailPage></div>;
 }
@@ -156,14 +160,16 @@ const startErrors = {
   diagnostic_already_active:"Já existe outro diagnóstico em andamento nesta linha. Acompanhe a execução no histórico e tente novamente quando ela terminar.",
   reconciliation_requires_import:"Conclua a primeira importação com o diagnóstico padrão desta linha antes de conciliar o histórico.",
 };
+const whatsappErrors = {
+  reconciliation_limit:"A conciliação atingiu o limite de 40 páginas para esta execução.",
+  invalid_response:"O WhatsApp retornou dados que a importação não conseguiu ler. Tente importar a linha novamente.",
+  inconsistent_page:"As páginas do histórico do WhatsApp não conferem entre si. Tente novamente para conferir as mensagens desta linha.",
+  window_limit:"Há mensagens demais no menor intervalo que a integração consegue ler. Peça ao responsável pela integração que revise esta linha.",
+  unavailable:"Não foi possível consultar o WhatsApp. Tente novamente quando a conexão estiver disponível.",
+  instance_mismatch:"A linha recebida difere da conexão selecionada. Confira o vínculo em WhatsApps antes de tentar novamente.",
+  unconfigured:"Confira o vínculo da linha em WhatsApps antes de iniciar outra importação.",
+};
 const diagnosticErrors = {
-  evolution_reconciliation_limit:"A conciliação atingiu o limite de 40 páginas para esta execução.",
-  evolution_invalid_response:"O WhatsApp retornou dados que a importação não conseguiu ler. Tente importar a linha novamente.",
-  evolution_inconsistent_page:"As páginas do histórico do WhatsApp não conferem entre si. Tente novamente para conferir as mensagens desta linha.",
-  evolution_window_limit:"Há mensagens demais no menor intervalo que a integração consegue ler. Peça ao responsável pela integração que revise esta linha.",
-  evolution_unavailable:"Não foi possível consultar o WhatsApp. Tente novamente quando a conexão estiver disponível.",
-  evolution_instance_mismatch:"A linha recebida difere da conexão selecionada. Confira o vínculo em WhatsApps antes de tentar novamente.",
-  evolution_unconfigured:"Confira o vínculo da linha em WhatsApps antes de iniciar outra importação.",
   retry_limit:"O diagnóstico esgotou as tentativas automáticas. Você pode iniciar uma nova leitura desta conexão.",
   monthly_call_limit:"O limite de análise do mês foi atingido. Uma nova leitura depende de disponibilidade.",
   ai_cost_limit:"O orçamento de execução disponível neste mês não cobre esta análise. O gestor pode conferir o saldo e as reservas em Uso.",
@@ -176,12 +182,13 @@ const diagnosticErrors = {
 };
 function DiagnosticResult({job, tracking = false}) {
   if (job.status === "failed") {
-    const message = Object.hasOwn(diagnosticErrors,job.error) ? diagnosticErrors[job.error] :
+    const ending = whatsappError(job.error);
+    const message = ending && Object.hasOwn(whatsappErrors,ending) ? whatsappErrors[ending] : Object.hasOwn(diagnosticErrors,job.error) ? diagnosticErrors[job.error] :
       "Não foi possível concluir esta leitura. Você pode tentar novamente.";
     return <div role={tracking ? "alert" : undefined}><DetailText>{message}</DetailText>
-      {job.error === "evolution_reconciliation_limit" && job.reconcileHours > 1 &&
+      {ending === "reconciliation_limit" && job.reconcileHours > 1 &&
         <DetailText>Escolha um período menor para a próxima conciliação.</DetailText>}
-      {["evolution_instance_mismatch","evolution_unconfigured"].includes(job.error) &&
+      {["instance_mismatch","unconfigured"].includes(ending) &&
         <a href="#whatsapps">Conferir conexão</a>}</div>;
   }
   if (job.status !== "completed") return tracking ?
@@ -198,8 +205,8 @@ function DiagnosticResult({job, tracking = false}) {
       <>Histórico verificado até <time dateTime={report.coveredThrough}>{through.toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}</time>. </>}
       Ainda há um período para analisar nesta linha.</DetailText></div>;
   if (report.conversations === 0 && !discarded.length) return <div>{coverage}
-    <strong>{report.source === "evolution" ? "Nenhuma conversa com texto nesta leitura do WhatsApp." : "Nenhuma conversa nesta leitura."}</strong>
-    {!partial && <DetailText>{report.source === "evolution" ? "Inicie outro diagnóstico quando houver mensagens de texto na linha." :
+    <strong>{fromWhatsApp(report.source) ? "Nenhuma conversa com texto nesta leitura do WhatsApp." : "Nenhuma conversa nesta leitura."}</strong>
+    {!partial && <DetailText>{fromWhatsApp(report.source) ? "Inicie outro diagnóstico quando houver mensagens de texto na linha." :
       "Inicie outro diagnóstico quando houver conversas na conexão."}</DetailText>}
     {inconclusive.length > 0 && <DetailRows items={inconclusive} />}
   </div>;
@@ -289,7 +296,7 @@ export function Diagnostics({connections, context, initialId, manager}) {
   if (!id && !connections.previous && connections.data?.items.length === 0)
     return <FirstAccess icon={ScanText} preview="diagnostics" title="Nenhuma conexão disponível"
       description={manager ? selfServeWhatsApp ? "Conecte um WhatsApp para analisar as conversas da operação." :
-        "Solicite a conexão do WhatsApp da equipe à implantação para iniciar o diagnóstico." :
+        "A conexão do WhatsApp ainda não está disponível para a sua empresa. Quando estiver, o diagnóstico começa por aqui." :
         "Peça ao gestor para atribuir uma linha à sua conta antes de iniciar uma análise."}
       action={<ButtonLink variant="primary" href="#whatsapps">Ver WhatsApps</ButtonLink>} />;
   return <DetailPage title="Diagnósticos" icon={ScanText} >
@@ -308,7 +315,7 @@ export function Diagnostics({connections, context, initialId, manager}) {
         {verifyCost && run.data?.error !== "ai_cost_indeterminate" && <DetailText>{diagnosticErrors.ai_cost_indeterminate}</DetailText>}
       </form> : <EmptyState icon={ScanText} preview={connections.previous ? undefined : "diagnostics"} title={connections.previous ? "Nenhuma conexão nesta página" : "Nenhuma conexão disponível"}
         description={connections.previous ? "Volte para as conexões da página anterior." : manager ? selfServeWhatsApp ? "Conecte um WhatsApp para analisar as conversas da operação." :
-          "Solicite a conexão do WhatsApp da equipe à implantação para iniciar o diagnóstico." :
+          "A conexão do WhatsApp ainda não está disponível para a sua empresa. Quando estiver, o diagnóstico começa por aqui." :
           "Peça ao gestor para atribuir uma linha à sua conta antes de iniciar uma análise."}
         action={connections.previous ? <Button size="sm" onClick={connections.previous}>Página anterior</Button> :
           <ButtonLink href="#whatsapps" size="sm" variant="secondary">Ver WhatsApps</ButtonLink>} />}</ReadState></DetailSection>

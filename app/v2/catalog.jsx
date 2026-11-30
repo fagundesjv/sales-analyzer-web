@@ -1,10 +1,12 @@
 "use client";
 import {useEffect, useState} from "react";
-import {Button, Input, SearchField} from "@content-ventures/design-system/v3";
-import {ChevronLeft, Package, Plus, SearchX, SlidersHorizontal} from "lucide-react";
+import {Button, Input, SearchField, Select} from "@content-ventures/design-system/v3";
+import {ChevronLeft, Package, Plus, SearchX, SlidersHorizontal, Upload} from "lucide-react";
 import {CatalogItems, CatalogViewSwitch} from "../catalog-browser";
+import {AdaptiveButton} from "./adaptive-button";
 import {reaisFromCents, ReaisField} from "../operation-fields";
 import {DetailPage, DetailRows} from "../../src/ui/os/detail";
+import {catalogFormats,ImportDialog} from "./import-items";
 import {Pills} from "../../src/ui/os/pills";
 import {ResponsiveDialog} from "../../src/ui/os/responsive-dialog";
 import {EmptyState, FirstAccess} from "../../src/ui/os/empty-state";
@@ -19,6 +21,8 @@ const kinds = [{value:"product", label:"Produtos"}, {value:"service", label:"Ser
 const availability = {
   available:"Disponível", on_request:"Sob consulta", unavailable:"Indisponível", archived:"Arquivado",
 };
+const options = entries => entries.map(([value,label]) => ({value,label}));
+const statusOptions = options([["","Todos os ativos"],...Object.entries({...availability,archived:"Arquivados"})]);
 const priceOptions = {allowZero:true, maxCents:Number.MAX_SAFE_INTEGER};
 const noun = kind => kind === "service" ? "serviço" : "produto";
 const price = item => item.priceCents === null ? "Preço a definir" :
@@ -65,11 +69,11 @@ function CatalogEditor({item, kind, manager, context, close, saved, reload}) {
       {action.pending ? "Salvando…" : submitLabel}</Button>}>
     <form className={css.fields} id="v2-catalog-item" onSubmit={submit}>
       <label className={css.full}>Nome<Input required maxLength={160} value={form.name} onChange={e => change("name",e.target.value)} /></label>
-      <label>Tipo<select aria-label="Tipo" value={form.kind} onChange={e => change("kind",e.target.value)}>
-        <option value="product">Produto</option><option value="service">Serviço</option></select></label>
-      <label>Disponibilidade<select aria-label="Disponibilidade" value={form.availability} onChange={e => change("availability",e.target.value)}>
-        {Object.entries(availability).filter(([value]) => item || value !== "archived").map(([value,label]) =>
-          <option key={value} value={value}>{label}</option>)}</select></label>
+      <label>Tipo<Select label="Tipo" value={form.kind} options={options([["product","Produto"],["service","Serviço"]])}
+        onChange={value => change("kind",value)} /></label>
+      <label>Disponibilidade<Select label="Disponibilidade" value={form.availability}
+        options={options(Object.entries(availability).filter(([value]) => item || value !== "archived"))}
+        onChange={value => change("availability",value)} /></label>
       <label>Código (SKU)<Input maxLength={64} value={form.sku} onChange={e => change("sku",e.target.value)} /></label>
       <label>Categoria<Input maxLength={80} value={form.category} onChange={e => change("category",e.target.value)} /></label>
       <label>Preço<ReaisField aria-label="Preço" {...priceOptions} value={form.amount} onValueChange={v => change("amount",v)} /></label>
@@ -88,9 +92,9 @@ function CatalogEditor({item, kind, manager, context, close, saved, reload}) {
 
 function CatalogPage({page, kind, manager, view, open, filtered, clear, pending}) {
   return <>
-    <ReadState retain pending={pending} read={page}>{({items}) => <div className={s.inventoryScroll} data-view={view}
+    <ReadState retain pending={pending} read={page}>{({items}) => <div className={s.inventoryScroll + " " + s.wholePage} data-view={view}
       aria-label="Resultados do catálogo" role="region" tabIndex={0}>
-      {items.length ? <CatalogItems service={kind === "service"} view={view} price={price}
+      {items.length ? <CatalogItems service={kind === "service"} view={view} price={price} density="comfortable"
         rows={items.map((item,index) => ({item:{...item,stock:availability[item.availability]},index}))}
         onOpen={index => open(items[index])} actionLabel={manager ? "Editar" : "Ver"} /> :
         <EmptyState size="section" icon={filtered ? SearchX : Package} preview={filtered || page.previous ? undefined : kind === "service" ? "services" : "catalog"}
@@ -105,12 +109,14 @@ function CatalogPage({page, kind, manager, view, open, filtered, clear, pending}
             manager ? <Button size="sm" variant="primary" icon={Plus} onClick={() => open(null)}>
               Adicionar {noun(kind)}</Button> : null} />}
     </div>}</ReadState>
-    <CursorNav label="Páginas do catálogo" page={page} pending={pending} className={s.pager} />
+    <CursorNav label="Páginas do catálogo" page={page} pending={pending} />
   </>;
 }
 
 export function ConnectedCatalog({context,session}) {
   const manager = session.workspace.role === "manager";
+  const formats=catalogFormats(session.capabilities?.settings);
+  const canImport=manager && formats.length>0;
   const [kind,setKind] = useState("product");
   const [status,setStatus] = useState("");
   const [text,setText] = useState("");
@@ -118,6 +124,7 @@ export function ConnectedCatalog({context,session}) {
   const [view,setView] = useState("table");
   const [filtersOpen,setFiltersOpen] = useState(false);
   const [editor,setEditor] = useState(null);
+  const [importing,setImporting] = useState(false);
   const [revision,setRevision] = useState(0);
   const [notice,setNotice] = useState("");
   const term = text.trim();
@@ -147,37 +154,42 @@ export function ConnectedCatalog({context,session}) {
   const check = emptyKind && (probes.find(read => read.error) || probes.find(read => !read.data));
   const firstAccess = emptyKind && !check && !other.data.items.length && !archived.data.items.length;
   const browse = useListSurface(page,!!check,firstAccess);
+  const importer = importing && <ImportDialog formats={formats} context={context} workspaceId={session.workspace.id} kind={kind}
+    chooseKind={firstAccess} close={() => setImporting(false)} finish={imported => {setImporting(false);setKind(imported);reload();}} />;
   if (firstAccess) return <>
     <FirstAccess icon={Package} preview="catalog" title="Seu catálogo começa aqui" notice={notice}
       description={manager ? "Cadastre um produto ou serviço para sua equipe consultar durante as conversas." :
         "Os produtos e serviços aparecerão aqui quando o gestor cadastrar o primeiro item."}
-      action={manager && <Button variant="primary" icon={Plus} onClick={() => setEditor({item:null})}>Adicionar primeiro item</Button>} />
-    {dialog}</>;
+      action={manager && <>
+        <Button variant="primary" icon={Plus} onClick={() => setEditor({item:null})}>Adicionar primeiro item</Button>
+        {canImport && <Button variant="secondary" icon={Upload} onClick={() => setImporting(true)}>Importar itens</Button>}
+      </>} />
+    {importer}{dialog}</>;
   if (!browse) return <ReadState read={check || page} />;
-  return <div data-stable-phone-tabs><DetailPage title="Produtos e serviços" icon={Package}>
-    <section className={s.directory} aria-label="Catálogo"><div className={s.head}>
+  return <div data-stable-phone-tabs><DetailPage title="Produtos e serviços" icon={Package} actions={manager && <>
+    {canImport && <AdaptiveButton icon={Upload} variant="secondary" label="Importar itens" onClick={() => setImporting(true)} />}
+    {(!emptyKind || check) && <AdaptiveButton icon={Plus} variant="primary" label={"Adicionar " + noun(kind)}
+      onClick={() => {setEditor({item:null});setNotice("");}} />}
+  </>}>
+    <section className={s.directory} aria-label="Catálogo"><div className={css.bar}>
       <Pills label="Tipo de item" items={kinds} value={kind} onChange={value => {setKind(value);clear();}} />
-      {manager && (!emptyKind || check) && <Button icon={Plus} variant="primary" aria-label={"Adicionar " + noun(kind)}
-        onClick={() => {setEditor({item:null});setNotice("");}}>Adicionar<span className={s.addNoun}>{" " + noun(kind)}</span></Button>}
-    </div>
     {(!emptyKind || check || archived.data?.items.length > 0) && <div className={s.catalogTools} data-open={filtersOpen}>
       <SearchField label="Buscar no catálogo" placeholder="Buscar item…" value={text} maxLength={80} enterKeyHint="search"
         onValueChange={value => {setText(value);setNotice("");}} />
       <button type="button" className={s.filterToggle} aria-expanded={filtersOpen} aria-controls="v2-catalog-filter"
         onClick={() => setFiltersOpen(old => !old)}><SlidersHorizontal size={15} />Filtros{status && " · 1"}</button>
       <div className={s.filterFields} id="v2-catalog-filter">
-        <select aria-label="Filtrar disponibilidade" value={status} onChange={e => {setStatus(e.target.value);setNotice("");}}>
-          <option value="">Todos os ativos</option>
-          {Object.entries(availability).map(([value,label]) => <option value={value} key={value}>{value === "archived" ? "Arquivados" : label}</option>)}
-        </select>
+        <div className={css.status}><Select label="Filtrar disponibilidade" value={status} options={statusOptions}
+          onChange={value => {setStatus(value);setNotice("");}} /></div>
       </div>
       <CatalogViewSwitch view={view} onChange={setView} />
     </div>}
+    </div>
     {notice && <p role="status" className={css.notice}>{notice}</p>}
     {check ? <ReadState read={check} full={false} /> : <CatalogPage page={page} pending={term !== q}
       kind={kind} manager={manager} view={view} open={item => {setEditor({item});setNotice("");}}
       filtered={!!(q || status)} clear={clear} />}
     </section>
-    {dialog}
+    {importer}{dialog}
   </DetailPage></div>;
 }

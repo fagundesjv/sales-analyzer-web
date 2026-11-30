@@ -6,6 +6,7 @@ import {pipeline} from "node:stream/promises";
 import {extname, join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {createV2Bff} from "./v2-bff.mjs";
+import {createAdminBff, staffPage} from "./admin-bff.mjs";
 
 const publicPort = Number(process.env.SALES_WEB_PUBLIC_PORT || 4319);
 if (!Number.isInteger(publicPort) || publicPort < 1 || publicPort > 65535)
@@ -18,6 +19,11 @@ const site = fileURLToPath(new URL("../site/",import.meta.url));
 const api = createV2Bff({
   network:"private", apiOrigin:process.env.SA_API_URL,
   webOrigin:origin.origin, serviceKey:process.env.SA_SERVICE_KEY,
+});
+// The team's door exists only with its own key. Without it, /api/admin and /equipe answer as if they were not there.
+const admin = createAdminBff({
+  network:"private", apiOrigin:process.env.SA_API_URL,
+  webOrigin:origin.origin, serviceKey:process.env.SA_SERVICE_KEY, adminKey:process.env.SA_ADMIN_KEY || undefined,
 });
 const revision = (await readFile(new URL("../REVISION",import.meta.url),"utf8")).trim();
 if (!/^sha256:[0-9a-f]{64}$/.test(revision)) throw new Error("Revisão do pacote inválida.");
@@ -47,10 +53,12 @@ const server = http.createServer({requestTimeout:20000,headersTimeout:12000}, as
   res.setHeader("X-Frame-Options","DENY");
   if (req.headers.host !== origin.host) return res.writeHead(403).end();
   if (req.url.startsWith("/api/v2/")) return api(req,res);
+  if (req.url.startsWith("/api/admin/")) return admin ? admin(req,res) : res.writeHead(404).end();
   if (!["GET","HEAD"].includes(req.method)) return res.writeHead(405,{Allow:"GET, HEAD"}).end();
   const path = req.url.split("?")[0];
   if (path === "/healthz") return res.writeHead(200,{"Content-Type":"application/json"}).end(health);
-  if (path === "/" || path === "/portal/") {
+  if (path === "/" || path === "/portal/" || /^\/criar-conta(?:\/[^/]{0,40})?\/?$/.test(path) || (admin && staffPage.test(path))) {
+    if (path.startsWith("/criar-conta") || path.startsWith("/equipe")) res.setHeader("X-Robots-Tag","noindex");
     res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Content-Length":html.length});
     return res.end(req.method === "HEAD" ? undefined : html);
   }

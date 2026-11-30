@@ -1,6 +1,7 @@
 "use client";
 import {useEffect, useState} from "react";
-import {Button, ButtonLink, Input, ThemeV3} from "@content-ventures/design-system/v3";
+import dynamic from "next/dynamic";
+import {Alert, Button, ButtonLink, Field, Input, PasswordField, Section, Select, ThemeV3} from "@content-ventures/design-system/v3";
 import {Building2, Users} from "lucide-react";
 import {SalesFrame} from "../sales-frame";
 import {settingsSections} from "../settings-home";
@@ -9,25 +10,50 @@ import {EmptyState, FirstAccess} from "../../src/ui/os/empty-state";
 import {useV2Action, useV2Page, useV2Read} from "../../lib/v2-client";
 import skin from "../../src/ui/os/os-theme.module.css";
 import gate from "../portal.module.css";
+import forms from "./settings-forms.module.css";
 import {CursorNav, LoadingSurface, ReadState} from "./read-state";
 import {ReadOnlyTeamDirectory} from "../team-directory";
-import {ConnectedDashboard, ConnectedRadar, Diagnostics} from "./work-queue";
+import {ConnectedDashboard, ConnectedRadar} from "./work-queue";
+import {ConnectedConnectors} from "./connectors";
 import {ConnectedChannels} from "./channels";
 import {ConnectedReturns} from "./seller-work";
 import {ConnectedInbox} from "./inbox";
 import {ConnectedZoe, ZoeHistory} from "./zoe";
 import {BudgetUsage} from "./budget-usage";
 import {AcceptInvitation, InviteSeller} from "./invitations";
+import {CompanyProfile} from "./company-profile";
+import {ZoeConfig} from "./zoe-config";
 import {ConnectedCatalog} from "./catalog";
 import {ConnectedPipeline} from "./pipeline";
 import {ConnectedAlerts} from "./alerts";
 import {ConnectedCredits} from "./credits";
 import {PasswordRecovery} from "./password-recovery";
+import {isSignupPath} from "../../lib/onboarding-experience";
+import {isStaffPath, supportTab} from "../../lib/support-mode";
+import {SupportBar, SupportEnded, leaveSupport} from "./support-bar";
+import {SupportHistory} from "./support-history";
+import {AccessPage} from "./onboarding/access-page";
+import {ConnectedLines} from "./lines";
+import {takeEntry} from "../../lib/onboarding";
+import {askSignupStatus} from "../../lib/onboarding-signup";
+import {sellerConnects} from "../../lib/onboarding-whatsapp";
+import {useLines} from "../../lib/v2-lines";
+import {SignUp} from "./onboarding/sign-up";
+import {Setup} from "./onboarding/setup";
+import {SetupPending, useOnboarding} from "./onboarding/pending";
+import {ResultTour} from "./onboarding/tour";
+import {AccountNotice, AccountStop, BlockedPage, BlockedShell, ContractAccess, accountStops, useAccount} from "./onboarding/account";
+import {TeamAccess} from "./onboarding/team-access";
+import {TermsGate} from "./onboarding/terms-gate";
+import {useUsagePulse} from "../../lib/usage-pulse";
+import access from "./onboarding/access.module.css";
 
+// The team's pages are another app: they are only fetched where the team's address is opened.
+const StaffApp = dynamic(() => import("./admin/staff-app").then(m => m.StaffApp), {ssr:false});
 const titles = Object.fromEntries(settingsSections.map(x => [x.id, x.title]));
 Object.assign(titles, {dashboard:"Dashboard", radar:"Radar", oportunidades:"Negociações",
   entrada:"Conversas", conversa:"Conversa", tarefas:"Retornos", chat:"Chat da Zoe", zoe:"Chat da Zoe",
-  resultados:"Ganhos", diagnosticos:"Diagnósticos", crm:"Pipeline comercial", alertas:"Alertas"});
+  resultados:"Ganhos", diagnosticos:"Configuração da Zoe", crm:"Pipeline comercial", alertas:"Alertas"});
 const jump = where => { window.location.hash = where; };
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const sessionEvent = "sa2-session-changed";
@@ -42,62 +68,97 @@ function announceSessionChange() {
 }
 function Login({onLogin}) {
   const action = useV2Action();
-  const publicAccess = process.env.NEXT_PUBLIC_SALES_ACCESS_MODE === "public";
-  return <div className={gate.gate}><form className={gate.login} onSubmit={e => {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    action.run("auth/session", "POST", {email:form.get("email").trim(), password:form.get("password")}, onLogin);
-  }}>
-    <img width="36" height="36" alt="" src="/assets/sales-mark.svg" />
-    <h1>{publicAccess ? "Entrar no Sales Analyzer" : "Entrar na V2"}</h1>
-    <p>{publicAccess ? "Acesse sua empresa com seu e-mail e senha." : "Use sua conta de homologação."}</p>
-    <label>E-mail<Input name="email" type="email" required maxLength={254} autoComplete="username" /></label>
-    <label>Senha<Input name="password" type="password" required maxLength={256} autoComplete="current-password" /></label>
-    {action.error && <p role="alert">{action.error}</p>}
-    <Button type="submit" disabled={action.pending}>{action.pending ? "Entrando…" : "Entrar"}</Button>
-    <ButtonLink href="#recuperar" variant="ghost">Esqueci minha senha</ButtonLink>
-    <ButtonLink href="#convite" variant="ghost">Tenho um convite</ButtonLink>
-  </form></div>;
+  const [password,setPassword] = useState("");
+  // Who was sent here by the sign-up does not type the same e-mail again.
+  const [known] = useState(takeEntry);
+  return <AccessPage corner={<a href="/criar-conta">Criar conta</a>} footer={<span>Ainda não tem conta? <a href="/criar-conta">Criar conta</a></span>}>
+    <form className={access.form} onSubmit={e => {
+      e.preventDefault();
+      action.run("auth/session", "POST", {email:new FormData(e.currentTarget).get("email").trim(), password}, onLogin);
+    }}>
+      <div className={access.head}><h1>Entrar no Sales Analyzer</h1></div>
+      <div className={access.fields}>
+        <Field id="login-email" label="E-mail">{() => <Input id="login-email" name="email" type="email" inputMode="email" required
+          maxLength={254} autoComplete="username" autoCapitalize="none" spellCheck={false} defaultValue={known} />}</Field>
+        <Field id="login-senha" label="Senha" meta={<a href="#recuperar">Esqueci minha senha</a>}>{() => <PasswordField id="login-senha"
+          name="password" required maxLength={256} value={password} onValueChange={setPassword} />}</Field>
+      </div>
+      {action.error && <Alert tone="danger" role="alert" compact>{action.error}</Alert>}
+      <Button type="submit" variant="primary" size="lg" className={access.submit} loading={action.pending}>Entrar</Button>
+      <div className={access.links}><a href="#convite">Tenho um convite</a></div>
+    </form>
+  </AccessPage>;
 }
 
 function Company({session, context, onSwitch}) {
   const action = useV2Action(context);
-  return <DetailPage title="Empresa" icon={Building2} >
-    <DetailRows items={[{label:"Empresa", value:session.workspace.name},
-      {label:"Conta", value:session.user.email},
-      {label:"Acesso", value:session.workspace.role === "manager" ? "Gestor" : "Vendedor"}]} />
-    {session.workspaces.length > 1 && <label>Alternar empresa <select aria-label="Alternar empresa"
-      value={session.workspace.id} disabled={action.pending} onChange={e => {
-        action.run("session/workspace", "PUT", {workspaceId:e.target.value}, onSwitch);
-      }}>{session.workspaces.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>}
-    {action.error && <p role="alert">{action.error}</p>}
-    <ButtonLink href="#convite" variant="secondary">Aceitar convite de outra empresa</ButtonLink>
+  return <DetailPage title="Empresa" icon={Building2}>
+    {session.capabilities?.settings?.companyProfileRead===true && <CompanyProfile session={session} context={context}/>}
+    <Section variant="panel" title="Conta e acesso"><div className={forms.account}>
+      <DetailRows items={[{label:"Empresa", value:session.workspace.name},
+        {label:"Conta", value:session.user.email},
+        {label:"Acesso", value:session.workspace.role === "manager" ? "Gestor" : "Vendedor"}]} />
+      {session.workspaces.length > 1 && <label>Alternar empresa<Select label="Alternar empresa"
+        value={session.workspace.id} disabled={action.pending} searchable={session.workspaces.length > 8}
+        options={session.workspaces.map(w => ({value:w.id,label:w.name}))} onChange={workspaceId => {
+          if (workspaceId !== session.workspace.id) action.run("session/workspace", "PUT", {workspaceId}, onSwitch);
+        }} /></label>}
+      {action.error && <p role="alert">{action.error}</p>}
+      <ButtonLink href="#convite" variant="secondary" size="sm">Aceitar convite de outra empresa</ButtonLink>
+    </div></Section>
+    {session.workspace.role === "manager" && <SupportHistory context={context} />}
   </DetailPage>;
 }
 
 function ConnectedTeam({session,context}) {
   const manager = session.workspace.role === "manager";
+  const access = useV2Read(manager && session.capabilities?.teamAccess === true ? "access" : null,context,0,"access");
   const page = useV2Page(manager ? "team" : null,context);
+  const seats = access.data || access.previousData;
+  if (manager && session.capabilities?.teamAccess === true && access.loading && !seats) return <ReadState read={access} />;
+  // An API without accesses keeps the directory as it was.
+  if (manager && Array.isArray(seats?.people)) return <TeamAccess data={seats} session={session} context={context} refresh={access.retry} />;
   if (manager && !page.confirmed) return <ReadState read={page} />;
   if (manager && !page.previous && page.data?.items.length === 0)
     return <FirstAccess icon={Users} preview="team" title="Sua equipe começa aqui"
       description="Convide o primeiro vendedor para acompanhar as conversas da empresa."
       action={<InviteSeller workspace={session.workspace} context={context} />} />;
   return <DetailPage title="Equipe" icon={Users}
-    actions={manager && page.data?.items.length > 0 && <InviteSeller workspace={session.workspace} context={context} />}>
+    actions={manager && page.data?.items.length > 0 && <InviteSeller compact workspace={session.workspace} context={context} />}>
     {manager ? <>
       <ReadState retain read={page}>{({items}) => items.length ? <ReadOnlyTeamDirectory members={items} /> :
         <EmptyState icon={Users} title="Esta página está vazia" description="Volte para conferir os integrantes anteriores."
           action={<Button size="sm" variant="secondary" onClick={page.previous}>Página anterior</Button>} />}</ReadState>
       <CursorNav page={page} label="Páginas da equipe" />
-    </> : <EmptyState icon={Users} size="section" title="Equipe disponível para gestores"
+    </> : <EmptyState icon={Users} size="page" preview="team" title="Equipe disponível para gestores"
       description="O gestor da empresa administra convites e integrantes. Você pode consultar seus dados na página Empresa."
-      action={<ButtonLink href="#empresa" variant="secondary" size="sm">Abrir empresa</ButtonLink>} />}
+      action={<ButtonLink href="#empresa" variant="primary">Abrir empresa</ButtonLink>} />}
   </DetailPage>;
 }
-function Workspace({session, onSession, route, dark, changeTheme}) {
-  const context = session.user.id + "/" + session.workspace.id;
+/** Where the account has a state, it answers before any page asks for something it would be refused. */
+function Workspace(props) {
+  const {session, onSession, route} = props;
+  const context = session.user.id + "/" + session.workspace.id, page = route.split("/")[0];
   const logout = useV2Action(context);
+  const account = useAccount(session.capabilities?.account === true,context);
+  // The signal of use, only where the session turns it on (never in a support session): the server counts the time. Not while the terms wait, nor where the account is stopped: those screens ask for nothing but the account.
+  useUsagePulse(session.capabilities?.usage === true && !session.support && !session.terms?.pending && !account.loading && !accountStops(account.data,page),context);
+  // In a support session "Sair" is "Sair do suporte": it never ends anyone's login.
+  const signOut = session.support ? leaveSupport : () => logout.run("auth/session", "DELETE", undefined, () => {announceSessionChange(); onSession(null);});
+  // A company opened by the team: before the panel, the terms. Nothing else is asked of the API meanwhile.
+  if (session.terms?.pending) return <><title>Termos · Sales Analyzer</title><TermsGate session={session} context={context} onSession={onSession} signOut={signOut} leaving={logout.pending} /></>;
+  if (account.loading) return <div className={gate.gate} data-sales-mode="integrated"><LoadingSurface full /></div>;
+  // The block is a pop-up in front of the page the person was on. Behind it, the real shell and only the drawing of a page.
+  if (accountStops(account.data,page)) return <><title>Sales Analyzer</title>
+    <BlockedShell><SalesFrame route={route} area={page === "conversa" ? "entrada" : page === "oportunidades" ? "radar" : page === "zoe" ? "chat" : page} title={titles[page] || "Área da empresa"}
+      live={{session, logout:signOut}} threads={{}} dark={props.dark} changeTheme={props.changeTheme} ask={() => {}}><BlockedPage /></SalesFrame></BlockedShell>
+    <AccountStop account={account.data} session={session} context={context} signOut={signOut} leaving={logout.pending} retry={account.retry} /></>;
+  if (page === "acesso" && session.workspace.role === "manager") return <><title>Acessos · Sales Analyzer</title><ContractAccess session={session} context={context} account={account.data} signOut={signOut} initial={Number.parseInt(route.split("/")[1],10) || null}
+    leaving={logout.pending} back={() => window.history.length > 1 ? window.history.back() : jump("dashboard")} /></>;
+  if (page === "configurar" && (session.capabilities?.onboarding === true || sellerConnects(session))) return <Setup session={session} route={route} />;
+  return <Pages {...props} context={context} account={account} logout={logout} signOut={signOut} />;
+}
+function Pages({session, onSession, route, dark, changeTheme, context, account, logout, signOut}) {
   const [page, detail, threadId, section, evidence] = route.split("/");
   const [revision, setRevision] = useState(0);
   const title = titles[page] || "Área da empresa";
@@ -107,24 +168,29 @@ function Workspace({session, onSession, route, dark, changeTheme}) {
   const chatHistory = useV2Page(isChat ? "zoe/history" : null,context);
   const area = isInbox ? "entrada" : isRadar ? "radar" : page === "zoe" ? "chat" : page;
   const radar = useV2Page(page === "dashboard" ? "radar" : null, context, revision);
-  const connections = useV2Page(["whatsapps","diagnosticos"].includes(page) ? "connections" : null, context);
+  const connections = useV2Page(["diagnosticos","conexao"].includes(page) || (page === "whatsapps" && session.capabilities?.lines !== true) ? "connections" : null, context);
   const detailId = isInbox ? (page === "conversa" ? route.split("/")[1] : threadId) : undefined;
+  const own = useLines(context,page === "dashboard" && sellerConnects(session)), mine = sellerConnects(session) ? own : null;
+  const onboarding = useOnboarding(page === "dashboard" && session.capabilities?.onboarding === true,context);
+  const isManager = session.workspace.role === "manager";
   const refresh = () => setRevision(x => x + 1);
-  const signOut = () => logout.run("auth/session", "DELETE", undefined, () => {announceSessionChange(); onSession(null);});
   let content;
   if (page === "dashboard" || page === "resultados")
-    content = <ConnectedDashboard radar={radar} context={context} session={session} gains={page === "resultados"} />;
+    content = page === "resultados" ? <ConnectedDashboard radar={radar} context={context} session={session} gains /> :
+      <><AccountNotice account={account.data} manager={isManager} /><SetupPending onboarding={onboarding} account={account.data} session={session} lines={mine}><ConnectedDashboard radar={radar} context={context} session={session} gains={false} /></SetupPending></>;
   else if (isRadar) content = <ConnectedRadar key={page} context={context} session={session} title={title} />;
   else if (isChat) content = <ConnectedZoe route={route} session={session} context={context} history={chatHistory} />;
   else if (isInbox) content = <ConnectedInbox revision={revision} id={detailId}
     validId={uuid.test(detailId || "")} context={context} session={session} refresh={refresh}
     evidence={section === "evidencia" ? evidence : undefined} />;
   else if (page === "tarefas") content = <ConnectedReturns context={context} />;
-  else if (page === "diagnosticos") content = <Diagnostics manager={session.workspace.role === "manager"} key={detail || page} initialId={uuid.test(detail || "") ? detail : null} context={context} connections={connections} />;
-  else if (page === "conexao" || page === "whatsapps") content = <ConnectedChannels key={page} catalog={page === "conexao"}
+  else if (page === "conexao") content = <ConnectedConnectors connections={connections} manager={session.workspace.role === "manager"} />;
+  else if (page === "whatsapps" && session.capabilities?.lines === true) content = <ConnectedLines key={page} session={session} context={context} />;
+  else if (page === "whatsapps") content = <ConnectedChannels key={page}
     session={session} context={context} connections={connections} />;
   else if (page === "empresa" || page === "ajustes") content = <Company session={session} context={context}
     onSwitch={value => {announceSessionChange(); jump("empresa"); onSession(value);}} />;
+  else if ((page === "config-zoe" || page === "diagnosticos") && session.capabilities?.readingSettings === true) content = <ZoeConfig session={session} context={context} />;
   else if (page === "uso") content = <BudgetUsage session={session} context={context} />;
   else if (page === "equipe") content = <ConnectedTeam session={session} context={context} />;
   else if (page === "crm") content = <ConnectedPipeline session={session} context={context} />;
@@ -138,19 +204,24 @@ function Workspace({session, onSession, route, dark, changeTheme}) {
     dark={dark} changeTheme={changeTheme} ask={() => jump("chat")}>
     <title>{title + " · Sales Analyzer"}</title>
     {logout.error && <p role="alert">{logout.error}</p>}{content}
+    <ResultTour page={page} context={context} />
   </SalesFrame>;
 }
 
-export function IntegratedSales() {
+function CustomerSales() {
   const [epoch, setEpoch] = useState(0);
   const [session, setSession] = useState(undefined);
   const [route, setRoute] = useState("dashboard");
   const [dark, setDark] = useState(false);
+  const [signingUp, setSigningUp] = useState(false);
   const initial = useV2Read(session === undefined ? "session" : null, undefined, epoch);
   useEffect(() => {
     function changeRoute() {setRoute(window.location.hash.slice(1) || "dashboard");}
     function resync() {setSession(undefined); setEpoch(v => v + 1);}
     changeRoute();
+    const signing = isSignupPath(window.location.pathname);
+    setSigningUp(signing);
+    if (signing) askSignupStatus();
     setDark(localStorage.getItem("sales-v2-integrated-theme") === "dark");
     window.addEventListener("hashchange", changeRoute);
     window.addEventListener(sessionEvent, resync);
@@ -166,14 +237,27 @@ export function IntegratedSales() {
   }, [initial.data, initial.error, session]);
   return <ThemeV3 className={skin.brand} mode={dark ? "dark" : "light"}>
     <ThemeV3 className={skin.mono + " sales-surface"}>
-      {route === "convite" && session !== undefined ? <AcceptInvitation session={session} key={session?.user.id || "guest"}
+      {signingUp && session !== undefined ? <SignUp session={session} onCreated={() => {
+          announceSessionChange();window.location.replace("/#configurar");
+        }} /> : route === "convite" && session !== undefined ? <AcceptInvitation session={session} key={session?.user.id || "guest"}
         onSwitch={value => {announceSessionChange();setSession(value);jump("dashboard");}}
         showCompanies={() => {setSession(undefined);setEpoch(v => v + 1);jump("empresa");}} /> :
-        session ? <Workspace key={[session.user.id,session.workspace.id,session.workspace.role].join("/")} session={session} onSession={setSession}
-        route={route} dark={dark} changeTheme={() => {localStorage.setItem("sales-v2-integrated-theme", dark ? "light" : "dark"); setDark(!dark);}} /> :
-        session === null ? route === "recuperar" ? <PasswordRecovery /> :
+        session ? (() => {
+          const workspace = <Workspace key={[session.user.id,session.workspace.id,session.workspace.role].join("/")} session={session} onSession={setSession}
+            route={route} dark={dark} changeTheme={() => {localStorage.setItem("sales-v2-integrated-theme", dark ? "light" : "dark"); setDark(!dark);}} />;
+          return session.support ? <div style={{"--sales-support-bar":"36px"}}><SupportBar session={session} />{workspace}</div> : workspace;
+        })() :
+        session === null ? supportTab() ? <SupportEnded /> : route === "recuperar" ? <PasswordRecovery /> :
           <Login onLogin={value => {announceSessionChange(); setSession(value);}} /> :
         <div className={gate.gate} data-sales-mode="integrated">{initial.error && initial.error.status !== 401 ? <ReadState read={initial} /> : <LoadingSurface full />}</div>}
     </ThemeV3>
   </ThemeV3>;
+}
+
+export function IntegratedSales() {
+  // Which app opens is decided by the address, once, in the browser.
+  const [staff, setStaff] = useState(null);
+  useEffect(() => setStaff(isStaffPath(window.location.pathname)), []);
+  if (staff === null) return <div className={gate.gate} data-sales-mode="integrated"><LoadingSurface full /></div>;
+  return staff ? <StaffApp /> : <CustomerSales />;
 }

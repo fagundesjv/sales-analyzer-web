@@ -34,7 +34,7 @@ try {
     await context.route(/\/api\/v2\/alerts(?:\?.*)?$/,route => route.fulfill({json:{items:[{id:"alerta-1",title:"Venda em risco",kind:"risk",fromHistory:true}],nextCursor:null}}));
     try {
       for (const [hash,title] of [["dashboard","Panorama comercial"],["resultados","Ganhos"],
-        ["uso","Uso da empresa"],["diagnosticos","Diagnósticos"],
+        ["uso","Uso"],["diagnosticos","Diagnósticos"],
         ["radar","Radar de recuperação"],["oportunidades","Negociações"],["alertas","Alertas"]]) {
         await page.goto(origin + "/#" + hash);
         const heading = page.getByRole("heading",{name:title,exact:true});
@@ -48,7 +48,7 @@ try {
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
           title + " não deve gerar rolagem horizontal");
         if (["dashboard","resultados"].includes(hash)) {
-          await page.getByText("Versão do painel",{exact:true}).waitFor();
+          assert.equal(await page.getByText("Versão do painel",{exact:true}).count(),0,title + " não oferece outra versão");
           const stats = page.getByRole("list",{name:"Operação comercial"});
           await stats.waitFor();
           const head = heading.locator("xpath=ancestor::header[1]");

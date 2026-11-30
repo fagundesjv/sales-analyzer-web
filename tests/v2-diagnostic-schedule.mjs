@@ -26,7 +26,8 @@ async function verify(width,role) {
   const text=value=>panel.getByText(value,{exact:true});
   const btn=name=>panel.getByRole("button",{name,exact:true});
   const toggle=panel.getByRole("switch",{name:"Agendar diagnóstico"});
-  const time=panel.getByLabel("Horário local"), zone=panel.getByLabel("Fuso horário");
+  const time=panel.getByLabel("Horário local"), zone=panel.getByRole("combobox",{name:"Fuso horário"});
+  const pickZone=async name=>{await zone.click();await page.getByRole("option",{name,exact:true}).click();};
   async function reopen() {
     await page.reload();
     await open.click();
@@ -61,16 +62,16 @@ async function verify(width,role) {
     assert.equal(state.writes.length,0);
     if(role==="manager") {
       assert.equal(await toggle.getAttribute("aria-checked"),"false");
-      assert.equal(await time.inputValue(),"06:00");assert.equal(await zone.inputValue(),"America/Sao_Paulo");
+      assert.equal(await time.inputValue(),"06:00");assert.equal(await zone.innerText(),"Brasília");
       assert.equal(await request("PUT",line.id,null),400);assert.equal(state.writes.length,0);
-      await toggle.click();await time.fill("08:20");await zone.selectOption("America/Manaus");
+      await toggle.click();await time.fill("08:20");await pickZone("Manaus");
       assert.equal(state.writes.length,0);
       await save("Ativar agenda");await text("Ativo").waitFor();
       assert.deepEqual(state.writes[0].body,{enabled:true,localTime:"08:20",timeZone:"America/Manaus",version:0});
       assert.match(state.writes[0].key,/^[0-9a-f-]{36}$/);
       await panel.getByText(/06\/01\/2026.*08:20/).waitFor();await shot("gestor-ativa");
       await reopen();await text("Ativo").waitFor();
-      await time.fill("10:45");await zone.selectOption("America/Sao_Paulo");await save("Salvar alterações");
+      await time.fill("10:45");await pickZone("Brasília");await save("Salvar alterações");
       await panel.getByText(/06\/01\/2026.*10:45/).waitFor();
       assert.deepEqual(state.writes[1].body,{enabled:true,localTime:"10:45",timeZone:"America/Sao_Paulo",version:1});
       state.schedule={...state.schedule,localTime:"07:10",version:3};
@@ -95,7 +96,7 @@ async function verify(width,role) {
       await page.getByRole("button",{name:"Atualizar estado"}).click();
       await text("Pausado").waitFor();
     } else {
-      await text("06:00 · America/Sao_Paulo").waitFor();
+      await text("06:00 · Brasília").waitFor();
       assert.equal(await toggle.count(),0);assert.equal(await time.count(),0);assert.equal(await zone.count(),0);
       assert.equal(await request("PUT",line.id,randomUUID()),403);
       assert.equal(await request("GET",randomUUID()),404);

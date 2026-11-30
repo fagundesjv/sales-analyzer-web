@@ -59,21 +59,21 @@ try {
       if(capped)await visible(page.getByText("Saldo esgotado",{exact:true}));
       else assert.equal(await page.getByText("Saldo esgotado",{exact:true}).count(),0);
       assert.equal(data.availableCalls===0,capped);
-      for (const [label,field] of [["Limite do mês","limitCalls"],["Consumidos","consumedCalls"],["Reservados","reservedCalls"],["Disponíveis","availableCalls"]]) {
+      for (const [label,field] of [["Limite do mês","limitCalls"],["Usadas","consumedCalls"],["Em análise","reservedCalls"],["Disponíveis","availableCalls"]]) {
         const tile=list.getByRole("listitem").filter({hasText:label});
         await visible(tile.getByText(data[field].toLocaleString("pt-BR"),{exact:true}));
       }
       await checkEstimate(page,width,list);
       await shot(page,"creditos-"+(capped?"sem-saldo":"com-saldo")+"-"+width);
       await page.getByRole("link",{name:"Ver uso da empresa",exact:true}).click();
-      await visible(page.getByRole("heading",{name:"Uso da empresa",exact:true}));
+      await visible(page.getByRole("heading",{name:"Uso",exact:true}));
     } finally {await ctx.close();}
     console.log(JSON.stringify({width,capped,renderedFromLedger:true,usageLinkWorks:true}));
   }
   {
     const seller=await signIn("seller",390);
     try {
-      await visible(seller.page.getByText("Somente gestores podem consultar a franquia da empresa.",{exact:true}));
+      await visible(seller.page.getByText("Plano disponível para gestores",{exact:true}));
       await visible(seller.page.getByRole("region",{name:"Simular contratação"}));
       assert.equal(await seller.page.getByRole("list",{name:"Créditos do ciclo mensal"}).count(),0);
     } finally {await seller.ctx.close();}

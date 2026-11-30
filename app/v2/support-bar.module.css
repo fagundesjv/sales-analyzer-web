@@ -1,0 +1,16 @@
+/* The bar of the support session. It takes its own height out of the shell (--sales-support-bar), so nothing of the page sits under it. */
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s-4); box-sizing: border-box; min-height: var(--sales-support-bar, 36px); padding: 4px clamp(12px, 2vw, 20px); background: var(--orange-bg); color: var(--orange-ink); border-bottom: 1px solid var(--line-soft); font: var(--t-caption); }
+.text { font-weight: 600; }
+.time { color: inherit; opacity: .85; }
+.warn { font-weight: 600; }
+.warn:empty { display: none; }
+.bar[data-soon] .time { display: none; }
+.leave { margin-inline-start: auto; min-height: 24px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.leave:disabled { opacity: .6; cursor: default; }
+.ended { display: grid; place-content: center; gap: var(--s-3); min-height: 100dvh; padding: var(--s-6); text-align: center; color: var(--ink); background: var(--paper); }
+.ended h1 { margin: 0; font: 600 22px/28px var(--font); }
+.ended p { margin: 0; }
+@media (max-width: 600px) {
+  .bar { gap: 0 var(--s-3); }
+  .leave { margin-inline-start: 0; }
+}

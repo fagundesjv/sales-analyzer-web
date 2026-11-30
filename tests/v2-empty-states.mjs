@@ -50,7 +50,7 @@ async function scenario(role,width) {
     if (path==="budget/usage") {
       const period=new URL(req.url,"http://localhost").searchParams.get("period");
       return json(res,200,{workspaceId:workspace.id,period,mode:"local_simulated",scope:"diagnostic_analysis",
-        commercial:{limitCalls:null,reservedCalls:0,consumedCalls:0},cost:{limitMicros:null,availableMicros:null,
+        commercial:{limitCalls:null,reservedCalls:0,consumedCalls:0},cost:{currency:"USD",limitMicros:null,availableMicros:null,
           settledMicros:"0",reservedMicros:"0",indeterminateMicros:"0",authorizedCount:0,indeterminateCount:0,settledCount:0}});
     }
     if(path==="alerts/settings") return json(res,role==="manager" ? 200 : 403,
@@ -64,6 +64,7 @@ async function scenario(role,width) {
       return json(res,200,{items:[{id:wonId,title:"Alerta existente",kind:"risk",raisedAt:"2026-11-20T12:00:00Z"}],nextCursor:null});
     if (path==="catalog/items" && state.catalog && query.get("kind")==="product" && !query.has("q") && !query.has("status"))
       return json(res,200,{items:[{id:wonId,name:"Produto existente",kind:"product",availability:"available",priceCents:null,aliases:[]}],nextCursor:null});
+    if(path==="diagnostics" && state.job) return json(res,200,{items:[state.job],nextCursor:null});
     if(["radar","returns","catalog/items","alerts","team","diagnostics","zoe/history"].includes(path))
       return json(res,200,empty);
     if(path==="pipelines") return json(res,200,{...empty,defaultPipelineId:null});
@@ -124,7 +125,7 @@ async function scenario(role,width) {
       assert.equal(await page.getByRole("button",{name:"Conectar WhatsApp"}).count(),0);
     await open("radar","Veja quais conversas retomar primeiro");
     assert.equal(await page.getByRole("searchbox",{name:"Buscar oportunidade"}).count(),0);
-    const channelAction = role==="manager" ? selfServe ? "Conectar WhatsApp" : "Ver orientações de conexão" : "Ver meus WhatsApps";
+    const channelAction = role==="manager" ? selfServe ? "Conectar WhatsApp" : "Ver WhatsApps" : "Ver meus WhatsApps";
     assert.equal(await page.getByRole("link",{name:channelAction}).getAttribute("href"),"#whatsapps");
     if(role==="manager" && selfServe) {
       const descriptions=[
@@ -171,7 +172,7 @@ async function scenario(role,width) {
     assert.equal(await page.getByText("Foco da Zoe",{exact:true}).count(),0);
     assert.equal(await page.getByRole("region",{name:"Lista de atendimentos"}).count(),0);
     await page.getByRole("link",{name:role==="manager" ? selfServe ? "Conectar WhatsApp" :
-      "Ver orientações de conexão" : "Ver meus WhatsApps"}).waitFor();
+      "Ver WhatsApps" : "Ver meus WhatsApps"}).waitFor();
     for (const code of [403,503]) {
       state.connectionError=code;
       await page.reload();
@@ -205,6 +206,25 @@ async function scenario(role,width) {
     await page.goto(web.origin+"/#entrada");
     await page.getByText("Sua linha está pronta para a primeira análise",{exact:true}).waitFor();
     await page.getByRole("link",{name:"Iniciar diagnóstico"}).waitFor();
+    for (const [hash,title] of [["radar","Veja quais conversas retomar primeiro"],["oportunidades","Acompanhe suas primeiras negociações"]]) {
+      await open(hash,title,false);
+      await page.getByRole("link",{name:"Iniciar diagnóstico"}).waitFor();
+      for (const [status,heading,action] of [["queued","Leitura na fila","Acompanhar leitura"],
+        ["running","A Zoe está analisando as conversas","Acompanhar leitura"],
+        ["failed","A última leitura foi interrompida","Ver diagnóstico"],
+        ["completed",hash==="radar"?"Nenhuma conversa para priorizar":"Nenhuma negociação identificada","Ver última leitura"]]) {
+        state.job={id:wonId,connectionId:state.line.id,status};
+        await page.reload();
+        await page.getByRole("heading",{name:heading,exact:true}).waitFor();
+        assert.equal(await page.getByRole("link",{name:action,exact:true}).getAttribute("href"),"#diagnosticos/"+wonId);
+        assert.equal(await page.getByRole("link",{name:"Iniciar diagnóstico",exact:true}).count(),0);
+      }
+      state.job=null;
+    }
+    await open("alertas","Nenhum alerta por enquanto",false);
+    assert.equal(await page.getByRole("link",{name:"Iniciar diagnóstico",exact:true}).count(),0);
+    if(role==="manager")await page.getByRole("button",{name:"Regras de alerta",exact:true}).waitFor();
+    await page.goto(web.origin+"/#entrada");
     state.conversations=[{id:randomUUID(),title:"Marina Costa",summary:"Pedido de orçamento",priority:"high"}];
     await page.reload();
     await page.getByPlaceholder("Buscar conversas…").waitFor();
@@ -230,7 +250,8 @@ async function scenario(role,width) {
     assert.equal(await page.getByPlaceholder("Buscar item…").count(),0);
     if(role==="manager") {
       await page.getByRole("button",{name:"Adicionar primeiro item"}).click();
-      await page.getByRole("dialog").getByLabel("Tipo",{exact:true}).selectOption("service");
+      await page.getByRole("dialog").getByRole("combobox",{name:"Tipo",exact:true}).click();
+      await page.getByRole("option",{name:"Serviço",exact:true}).click();
       await page.getByRole("dialog",{name:"Adicionar serviço"}).waitFor();
       await page.keyboard.press("Escape");
     }
@@ -357,16 +378,17 @@ async function scenario(role,width) {
     await visible("Toda conversa começa com uma conexão");
 
     if(role==="manager") {
-      await open("uso","Nenhuma execução neste ciclo");
-      await page.getByLabel("Mês de referência (UTC)").fill("2020-05");
+      await open("uso","Nenhuma análise neste mês");
+      assert.doesNotMatch(await page.locator("body").innerText(),/US\$|\bUTC\b|provedor/);
+      await button("Mês anterior").click();
       await visible("Sem uso registrado neste mês");
       await button("Ver mês atual").click();
-      await visible("Nenhuma execução neste ciclo");
+      await visible("Nenhuma análise neste mês");
       await clickLink("Ver diagnósticos");
       await visible("Nenhuma conexão disponível");
       await open("plano","Saldo esgotado");
       await clickLink("Ver uso da empresa");
-      await visible("Nenhuma execução neste ciclo");
+      await visible("Nenhuma análise neste mês");
       state.pipeline=true;
       await page.goto(web.origin+"/#crm");
       await page.getByRole("link",{name:"Negociação de teste"}).waitFor();

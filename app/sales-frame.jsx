@@ -68,7 +68,6 @@ const families = {
     item("dashboard", "Panorama", ChartColumn),
     item("uso", "Uso", Activity),
     item("resultados", "Ganhos", ChartColumn),
-    item("diagnosticos", "Diagnósticos", FileText),
   ],
   conexao: settingsSections,
 };
@@ -191,7 +190,7 @@ export function SalesFrame({
       : path === "operacao"
         ? "radar"
         : path;
-  const settingsUsage = path === "uso" && contactId === "ajustes";
+  const settingsUsage = path === "uso" && (live || contactId === "ajustes");
   const family = path === "ajustes" || settingsUsage ? "conexao" : isChat
     ? "chat"
     : Object.keys(families).find((key) =>
@@ -382,7 +381,7 @@ export function SalesFrame({
             </nav>
           )}
           {family === "conexao" && path !== "conversa" ? (
-            <SettingsWorkspace onReset={onReset} current={path}>{children}</SettingsWorkspace>
+            <SettingsWorkspace onReset={onReset} current={path === "ajustes" ? "empresa" : path}>{children}</SettingsWorkspace>
           ) : children}
         </SheetPage>
       </OsShell>

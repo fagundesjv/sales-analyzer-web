@@ -7,6 +7,7 @@ import {Pills} from "../../src/ui/os/pills";
 import {ResponsiveDialog} from "../../src/ui/os/responsive-dialog";
 import {EmptyState} from "../../src/ui/os/empty-state";
 import {useV2Action, useV2Page, useV2Read} from "../../lib/v2-client";
+import {personName} from "../../lib/contact-name.mjs";
 import {RadarEmpty, useRadarEmpty} from "./radar-empty";
 import {CursorNav, ReadState} from "./read-state";
 import s from "./alerts.module.css";
@@ -69,9 +70,9 @@ function AlertItem({alert,context,changed}) {
   const stamp=alert.fromHistory ? "Sinal do histórico" : showDate.format(new Date(alert.raisedAt));
   const href=alert.conversationId ? "#entrada/todos/"+alert.conversationId : "#whatsapps";
   const description=[signalLabels[alert.kind],alert.detail,stamp].filter(Boolean).join(" · ");
-  return <ListItem title={alert.title} description={description} href={href} actions={<div className={s.action}>
+  return <ListItem title={alert.conversationId ? personName(alert.title) : alert.title} description={description} href={href} actions={<div className={s.action}>
     <Button variant="ghost" size="sm" disabled={action.pending}
-      aria-label={label+" — "+alert.title}
+      aria-label={label+" — "+(alert.conversationId ? personName(alert.title) : alert.title)}
       onClick={()=>action.run("alerts/"+alert.id+"/read","PUT",{read:!readAt},receipt=>{
         setUpdated(receipt.readAt);
         changed();
@@ -90,7 +91,7 @@ export function ConnectedAlerts({session,context}) {
   if (kind) params.set("kind",kind);
   const page=useV2Page(params.size ? "alerts?"+params : "alerts",context);
   const baselineEmpty = !params.size && !page.previous && page.data?.items.length === 0;
-  const empty = useRadarEmpty(baselineEmpty,session,context);
+  const empty = useRadarEmpty(baselineEmpty,session,context,"alerts");
   function saved() {
     setRules(false);
     setNotice("Regras salvas.");

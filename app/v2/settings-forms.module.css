@@ -1,0 +1,72 @@
+/* Forms of Ajustes. The fields, switches and bars come from the Design System; this only places them. */
+.company { display: grid; gap: var(--sales-section); min-width: 0; container: company / inline-size; }
+.fields { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s-4); min-width: 0; }
+.fields > * { grid-column: span 3; min-width: 0; }
+.fields > :is(.cep, .number, .extra, .district, .uf) { grid-column: span 2; }
+.fields > :is(.street, .city) { grid-column: span 4; }
+.fields > .about { grid-column: 1 / -1; }
+.hours { display: grid; gap: var(--s-4); }
+.week { display: grid; }
+.day {
+  display: grid; grid-template-columns: 132px auto minmax(0, 1fr); align-items: center; gap: var(--s-2) var(--s-5);
+  min-height: 52px; padding: var(--s-2) 0;
+}
+.day + .day { border-top: 1px solid var(--line-soft); }
+.times { display: flex; align-items: center; gap: var(--s-2); color: var(--muted); font: var(--t-small); }
+.times > :not(span) { flex: 0 1 104px; min-width: 84px; }
+.pause { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-4); min-width: 0; }
+.closed { margin: 0; color: var(--muted); font: var(--t-body); }
+.zone { max-width: 260px; }
+.unset { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-3); }
+.unset p, .sectionError { margin: 0; color: var(--muted); font: var(--t-body); }
+.sectionError { margin-top: var(--s-3); color: var(--red-ink); }
+.dock { position: sticky; z-index: 5; bottom: var(--s-3); display: grid; gap: var(--s-2); min-width: 0; }
+.dock > * { border-radius: var(--r-lg); background: var(--paper); box-shadow: var(--shadow-lg); }
+.dock [data-position] { min-height: 56px; padding: 10px var(--s-4); border: 1px solid var(--line); }
+/* Narrow: the day and its break share a line, the hours come under each. */
+@container company (max-width: 760px) {
+  .day { grid-template-columns: minmax(0, 1fr) auto; padding: var(--s-3) 0; }
+  .day > .times, .pause > .times { grid-column: 1 / -1; }
+  .pause { display: contents; }
+  .day > .times { order: 2; }
+  .pause > .times { order: 3; }
+}
+@container company (max-width: 560px) {
+  .fields { gap: var(--s-4) var(--s-3); }
+  .fields > *, .fields > :is(.cep, .street, .district) { grid-column: 1 / -1; }
+  .fields > :is(.number, .uf) { grid-column: span 2; }
+  .fields > :is(.extra, .city) { grid-column: span 4; }
+  .zone { max-width: none; }
+  .times > :not(span) { flex: 1 1 0; }
+  .times { width: 100%; }
+  .fields :is(input, textarea) { font-size: 16px; }
+  .fields :is([data-size], button), .zone button, .times :is([data-size], input) { min-height: 44px; }
+  .times input { font-size: 16px; }
+}
+
+.account { display: grid; gap: var(--s-3); justify-items: start; }
+.account > dl { width: 100%; }
+.account label { display: grid; gap: var(--s-2); font: var(--t-small-strong); color: var(--text); width: min(100%, 320px); }
+
+/* Import dialog */
+.stack, .form label, .file, .paste { display: grid; gap: var(--s-3); min-width: 0; }
+.stack p, .stack ol { margin: 0; }
+.mappingSummary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-2); }
+.mappingSummary small { overflow-wrap: anywhere; }
+.stack small { color: var(--muted); font: var(--t-small); }
+.form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: var(--s-4); }
+.form label, .paste { font: var(--t-small-strong); gap: var(--s-2); }
+.paste textarea { background: var(--paper); color: var(--ink); padding: 10px; border: 1px solid var(--line); border-radius: var(--r-md); width: 100%; min-width: 0; font: var(--t-body); }
+.check, .pager, .counts { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.counts span { padding: 4px 8px; background: var(--paper-hover); border-radius: var(--r-md); font: var(--t-small); }
+.rows { padding: 0; list-style: none; }
+.rows li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); border-bottom: 1px solid var(--line-soft); padding: var(--s-2) 0; }
+.rows li div { display: grid; overflow-wrap: anywhere; min-width: 0; }
+.rows li span { flex: none; }
+.pager { justify-content: space-between; }
+.stack label.check { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--s-2); min-height: 44px; cursor: pointer; }
+.stack label.check input[type=checkbox] { width: 18px; height: 18px; min-height: 18px; flex: 0 0 18px; margin: 0; accent-color: var(--ink); }
+@media (max-width: 600px) {
+  .paste textarea { font-size: 16px; }
+  .form [data-size], .account label [data-size] { min-height: 44px; }
+}

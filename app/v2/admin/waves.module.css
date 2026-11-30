@@ -1,0 +1,78 @@
+/* The wave panels and the ring of the desk: the V1's, in the V2's colours. Sizes and colours are tokens a composition may set on an ancestor. */
+.panels {
+  --wave-from: color-mix(in srgb, var(--desk-danger) 82%, var(--paper));
+  --wave-mid: color-mix(in srgb, color-mix(in srgb, var(--desk-danger) 55%, var(--desk-warning)) 82%, var(--paper));
+  --wave-to: color-mix(in srgb, var(--desk-warning) 82%, var(--paper));
+  --wave-end: color-mix(in srgb, color-mix(in srgb, var(--desk-warning) 55%, var(--desk-danger)) 82%, var(--paper));
+  --wave-line: color-mix(in srgb, var(--paper) 38%, transparent);
+  display: grid;
+  grid-template-columns: repeat(var(--wave-count), minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--wave-gap, 10px);
+  min-width: 0;
+}
+/* Each column: the figure, one line of its own controls at a fixed height, then the panel down to the row's bottom. The action lies over the whole column; the line of controls sits above it. */
+.column { position: relative; display: grid; grid-template-rows: auto var(--wave-note, 26px) minmax(0, 1fr); gap: var(--wave-row-gap, 8px); min-width: 0; }
+.header { min-width: 0; }
+.note { position: relative; z-index: 2; display: flex; min-width: 0; pointer-events: none; }
+.note > * { pointer-events: auto; }
+.panel {
+  position: relative;
+  display: block;
+  height: 100%;
+  min-height: var(--wave-min-height, 120px);
+  overflow: hidden;
+  border-radius: var(--wave-radius, 16px);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  transition: filter .15s, box-shadow .15s;
+}
+.slice { position: absolute; inset: 0; width: 100%; height: 100%; animation: rise .9s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes rise { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+.pill {
+  position: absolute;
+  bottom: var(--wave-inset, 10px);
+  left: var(--wave-inset, 10px);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 2 * var(--wave-inset, 10px));
+  overflow: hidden;
+  padding: 3px 10px 3px 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 82%, transparent);
+  backdrop-filter: blur(10px);
+  color: var(--ink);
+  font-size: var(--wave-pill-font, 12px);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.pill[data-icon="false"] { padding-left: 10px; }
+.pill > span { overflow: hidden; text-overflow: ellipsis; }
+.pill i { display: grid; flex: 0 0 auto; width: var(--wave-icon, 26px); height: var(--wave-icon, 26px); place-items: center; border-radius: 50%; background: var(--paper-sunken); color: var(--desk-warning); font-style: normal; }
+.column[data-tone="danger"] .pill i { color: var(--desk-danger); }
+.hit { position: absolute; inset: 0; margin: 0; padding: 0; border: 0; border-radius: var(--wave-radius, 16px); background: transparent; cursor: pointer; }
+.hit:disabled { cursor: default; }
+.hit:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.column:hover .panel { filter: brightness(1.06); }
+.column[data-active="true"] .pill { background: var(--paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent); }
+.column[data-active="true"] .panel { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ink) 55%, transparent); }
+.panel[data-pulse="true"] { animation: pulse 2.4s ease-in-out infinite; }
+.column[data-active="true"] .panel[data-pulse="true"] { animation: none; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 2px var(--desk-danger), 0 0 28px color-mix(in srgb, var(--desk-danger) 35%, transparent); } }
+
+.ring { position: relative; display: grid; flex: 0 0 auto; place-items: center; }
+.ring > svg { position: absolute; inset: 0; }
+.ringDone { stroke: var(--desk-green); }
+.ringLeft { stroke: color-mix(in srgb, var(--ink) 10%, transparent); }
+.ringCenter { position: relative; display: grid; justify-items: center; }
+
+@media (max-width: 760px) {
+  .panels { grid-template-columns: 1fr 1fr; }
+  .pill { padding: 4px 10px 4px 4px; font-size: 11px; }
+  .pill > span { white-space: normal; line-height: 1.15; }
+  .pill i { width: 22px; height: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slice, .panel[data-pulse="true"] { animation: none; }
+  .panel { transition: none; }
+}

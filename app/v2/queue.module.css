@@ -1,0 +1,10 @@
+/* One line per conversation: who, what it is about, where it stands, how much. */
+.row.row { grid-template-columns: 36px minmax(0, 1fr) auto auto 14px; gap: 12px; }
+.state { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+.mark { display: grid; font-style: normal; }
+@media (max-width: 700px) {
+  .row.row { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 4px 12px; }
+  .row > .state { grid-column: 2; grid-row: 2; justify-content: flex-start; }
+  .row > :nth-child(4) { grid-column: 3; grid-row: 1; }
+  .row > svg { display: none; }
+}

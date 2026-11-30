@@ -1,24 +1,30 @@
 "use client";
 import {useEffect, useRef, useState} from "react";
-import {Button, ButtonLink, SearchField} from "@content-ventures/design-system/v3";
-import {ArrowLeft, CalendarClock, CheckCheck, ChevronRight, CircleMinus, MessageCircle, ScanText, SearchX, Star, Trophy} from "lucide-react";
+import {Alert, Avatar, Button, ButtonLink, SearchField} from "@content-ventures/design-system/v3";
+import {ArrowLeft, AudioLines, CalendarClock, CheckCheck, ChevronRight, CircleMinus, FileText, Image as ImageIcon, MessageCircle, ScanText, SearchX, Star, Trophy, Video} from "lucide-react";
 import {IconAction} from "../../src/ui/os/icon-action";
 import {FocusBar, ScheduleReturn} from "./seller-work";
 import {Pills} from "../../src/ui/os/pills";
 import {ResponsiveDialog} from "../../src/ui/os/responsive-dialog";
 import {EmptyState, FirstAccess} from "../../src/ui/os/empty-state";
 import {inboxHref} from "../../lib/inbox";
+import {contactName} from "../../lib/contact-name.mjs";
 import {money, parseMoney} from "../../lib/operation";
 import {useV2Action, useV2Page, useV2Read} from "../../lib/v2-client";
 import {connectionNextStep} from "./connection-next-step";
 import {ReaisField} from "../operation-fields";
 import {OutcomeCelebration} from "../outcome-celebration";
-import {ContactMark} from "../recovery-desk";
-import {initials, outcomes} from "./work-queue";
+import {outcomes} from "./work-queue";
+import q from "./queue.module.css";
 import {CursorNav, ReadState} from "./read-state";
 import {AttendanceComposer, conversationMessages, receiptLabel} from "./attendance";
 import css from "../customer-inbox.module.css";
 import first from "./inbox-onboarding.module.css";
+import {CutRule, PaceLine, PaceMark, PaceSummary, hasCutPoint, passedInUrl, rememberPassed} from "./cut-point";
+import {paceMarks, spansDays, threadRows} from "../../lib/cut-point.mjs";
+import cut from "./cut-point.module.css";
+import view from "./conversation.module.css";
+import {AnalysisCard, TemperaturePill} from "./analysis-card";
 
 const choices = [
   {status:"won",label:"Venda ganha",icon:Trophy},
@@ -44,7 +50,7 @@ function OutcomeDialog({item, context, confirming, close, saved, reload}) {
   const choice = choices.find(x => x.status === status);
   const title = confirming ? "Confirmar ganho" : choice?.label || "Desfecho da conversa";
   return <ResponsiveDialog open onClose={() => {if (!action.pending) close();}} dismissible={!action.pending}
-    size="sm" title={title} description={item.title}>
+    size="sm" title={title} description={contactName(item)}>
     {!choice && !confirming ? <div className={css.outcomeChoices}>{choices.map(({status,label,icon:Icon}) =>
       <button key={status} onClick={() => setStatus(status)} data-tone={status}><Icon aria-hidden="true" />
         <strong>{label}</strong><ChevronRight aria-hidden="true" /></button>)}</div> :
@@ -64,6 +70,18 @@ function OutcomeDialog({item, context, confirming, close, saved, reload}) {
       </form>}
   </ResponsiveDialog>;
 }
+// What is not text is named for what it is. The words under an audio or a picture are what was heard or seen, and say so.
+const mediaKinds = {audio:["Áudio",AudioLines],image:["Imagem",ImageIcon],video:["Vídeo",Video],document:["Documento",FileText]};
+const placeholders = {"[Áudio]":"audio","[Imagem]":"image","[Vídeo]":"video","[Documento]":"document","[Ligação]":"call"};
+function MessageBody({msg}) {
+  const kind = msg.media?.kind ?? placeholders[msg.text?.trim()];
+  if (!kind) return <p>{msg.text}</p>;
+  const [label,Icon] = mediaKinds[kind] ?? ["Mídia",FileText];
+  const state = msg.media?.state, duration = Number.isFinite(msg.media?.seconds) ? " · " + Math.floor(msg.media.seconds / 60) + ":" + String(Math.round(msg.media.seconds) % 60).padStart(2,"0") : "";
+  const heard = state === "completed" && msg.text && !placeholders[msg.text.trim()];
+  return <><div className={view.media}><Icon size={18} aria-hidden="true" /><span><strong>{label}{duration}</strong>{!heard && <> · {state === "pending" ? "a Zoe ainda está ouvindo" : "ainda não dá para abrir aqui"}</>}</span></div>
+    {heard && <p>{kind === "audio" ? "Transcrição: " : "O que a Zoe leu: "}{msg.text}</p>}</>;
+}
 function Thread({item, context, session, refresh, focus, evidence}) {
   const cited = useRef(null);
   const log = useRef(null);
@@ -72,6 +90,15 @@ function Thread({item, context, session, refresh, focus, evidence}) {
   const [posted,setPosted] = useState([]);
   const info = attendance.data;
   const messages = conversationMessages(item.evidence,info?.messages ?? [],posted);
+  // The lines of the cut point come with the API. Without them the thread is only its messages.
+  const [now,setNow] = useState(() => new Date().toISOString());
+  useEffect(() => {const timer = setInterval(() => setNow(new Date().toISOString()),60000);return () => clearInterval(timer);},[]);
+  const pace = paceMarks({cutPoint:item.cutPoint,messages,now});
+  const rows = threadRows(messages,{marks:pace.marks,cutoff:item.paceCutoff ?? null});
+  // A conversation that goes from one day to the next also says the day of the cut.
+  const manyDays = spansDays(messages);
+  // A conversation opens at its end, as any chat does.
+  useEffect(() => {if (!evidence && log.current) log.current.scrollTop = log.current.scrollHeight;}, [item.id]);
   useEffect(() => {
     if (posted.length && log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [posted]);
@@ -85,12 +112,16 @@ function Thread({item, context, session, refresh, focus, evidence}) {
   const [schedule,setSchedule] = useState(false);
   const [scheduled,setScheduled] = useState(false);
   const [modal, setModal] = useState(null);
+  // The suggested message of the analysis goes to the composer as a draft; the counter makes the same text count again when it is asked twice.
+  const [suggestion,setSuggestion] = useState(null);
+  const canUseReply = !item.previousNumber && !!info && info.available && ["real","simulated"].includes(info.mode) && Boolean(info.contactName && info.lineName && info.destination);
+  const [pane,setPane] = useState("chat");
   const outcome = item.outcome;
   const confirmable = session.workspace.role === "manager" && outcome?.status === "won" && !outcome.confirmedAt;
-  return <article className={css.thread} aria-label={"Atendimento de " + item.title}>
+  return <article className={css.thread + " " + view.frame} aria-label={"Atendimento de " + contactName(item)}>
     <header className={css.threadHead}><a className={css.back} href="#entrada" aria-label="Voltar à lista de conversas"><ArrowLeft size={19} /></a>
-      <span className={css.headerMark}><ContactMark s={{tone:"sage",initials:initials(item.title)}} /></span>
-      <div className={css.identity}><div className={css.identityLine}><h2>{item.title}</h2></div><small>{item.source === "synthetic" ? "Conversa de exemplo" : "WhatsApp"}</small></div>
+      <span className={css.headerMark}><i className={q.mark}><Avatar name={contactName(item)} size="lg" decorative /></i></span>
+      <div className={css.identity}><div className={css.identityLine}><h2>{contactName(item)}</h2></div><small>{item.source === "synthetic" ? "Conversa de exemplo" : item.previousNumber ? "Número anterior" : "WhatsApp"}</small></div>
       <div className={css.threadUtilities}><IconAction className={css.headTool} disabled={favorite.pending}
         aria-label={item.favorite ? "Remover dos favoritos" : "Favoritar conversa"} aria-pressed={item.favorite}
         onClick={() => favorite.run("conversations/" + item.id + "/favorite","PUT",{favorite:!item.favorite},() => refresh())}>
@@ -102,32 +133,39 @@ function Thread({item, context, session, refresh, focus, evidence}) {
     {favorite.error && <p role="alert">{favorite.error}</p>}
     {scheduled && <p role="status">Retorno agendado. <a href="#tarefas">Ver agenda</a></p>}
     {schedule && <ScheduleReturn item={item} context={context} close={ok => {setSchedule(false);if (ok) setScheduled(true);}} />}
-    <div className={css.dialogue}><div ref={log} className={css.log} role="region" aria-label="Evidências da conversa">
-      <div className={css.subject}><small>{item.pendingRevision ? "Atualização em andamento · Última leitura publicada" : "Leitura da conversa"}</small><h3>{item.summary}</h3></div>
+    <div className={view.switch}><button type="button" aria-pressed={pane === "chat"} onClick={() => setPane("chat")}>Conversa</button><button type="button" aria-pressed={pane === "reading"} onClick={() => setPane("reading")}>Leitura da Zoe</button></div>
+    <div className={view.body} data-view={pane}><div className={view.chat}>
+    <div className={css.dialogue}><div ref={log} className={css.log} role="region" aria-label="Mensagens da conversa">
       {evidence && !item.evidence.some(msg => encodeURIComponent(msg.externalId) === evidence) &&
         <p role="status">O trecho citado já não aparece na leitura atual.</p>}
-      {messages.length ? messages.map(entry => {
-        const msg = entry.evidence || entry.receipt;
+      {rows.length ? rows.map(row => {
+        if (row.kind === "corte") return <PaceLine key={row.key} cycle={row.cycle} minutes={pace.minutes} withDate={manyDays} />;
+        if (row.kind === "linha") return <CutRule key={row.key} cutoff={row.cutoff} now={now} empty={row.empty} />;
+        const entry = row.entry, msg = entry.evidence || entry.receipt;
         const outbound = Boolean(entry.receipt) || msg.direction === "outbound";
         const highlighted = entry.evidence && encodeURIComponent(msg.externalId) === evidence;
-        return <div className={css.message} data-out={outbound} key={entry.key}
+        return <div className={css.message + (row.impact ? " " + cut.impact : "")} data-out={outbound} key={entry.key}
           {...(highlighted ? {ref:cited,tabIndex:-1,"data-highlight":true,"aria-label":"Trecho citado pela Zoe",role:"group"} : {})}>
           <small>{outbound ? "Equipe" : "Cliente"} · {new Date(entry.at).toLocaleString("pt-BR")}
-            {entry.receipt && " · "+receiptLabel(entry.receipt.status,info?.mode)}</small><p>{msg.text}</p>
+            {entry.receipt && " · "+receiptLabel(entry.receipt.status,info?.mode)}</small><MessageBody msg={msg} />
         </div>;
       }) : <EmptyState size="compact" icon={MessageCircle} preview="inbox" title="Sem mensagens nesta leitura"
         description="Os trechos de conversa disponíveis aparecerão aqui após a análise." />}
+    </div></div>
+    {item.previousNumber ? <div className={first.previous}><Alert tone="info" role="status" compact>Esta conversa é do número anterior e não aceita resposta.</Alert></div> : attendance.error ? <div role="status">Atendimento de texto indisponível. <Button variant="ghost" size="sm"
+      onClick={attendance.retry}>Atualizar atendimento</Button></div> : info && <AttendanceComposer
+      key={JSON.stringify([info.available,info.mode,info.contactName,info.lineName,info.destination])}
+      path={path} context={context} info={info} refreshing={attendance.refreshing} reload={attendance.retry}
+      received={msg => setPosted(previous => [...previous.filter(old => old.id !== msg.id),msg])} suggestion={suggestion} />}
+    </div><aside className={view.side} aria-label="Leitura da Zoe">
+      <div><PaceSummary cutPoint={item.cutPoint} now={now} /><small>{item.pendingRevision ? "Atualização em andamento · Última leitura publicada" : "Leitura da conversa"}</small><h3>{item.summary}</h3></div>
+      <AnalysisCard item={item} onUseReply={canUseReply ? text => {setSuggestion(previous => ({text,count:(previous?.count ?? 0) + 1}));setPane("chat");} : undefined} />
       {outcome && <section className={css.brief} aria-label="Desfecho registrado"><h3>{outcomes[outcome.status]}</h3>
         {outcome.status === "won" && <p>{money(outcome.amountCents)} · {outcome.confirmedAt ? "Ganho confirmado" : "Aguardando confirmação do gestor"}</p>}
         {outcome.status === "lost" && <p>{outcome.lossReason}</p>}
         {confirmable && <Button size="sm" onClick={() => setModal({item,confirming:true})}>Revisar ganho</Button>}
       </section>}
-    </div></div>
-    {attendance.error ? <div role="status">Atendimento de texto indisponível. <Button variant="ghost" size="sm"
-      onClick={attendance.retry}>Atualizar atendimento</Button></div> : info && <AttendanceComposer
-      key={JSON.stringify([info.available,info.mode,info.contactName,info.lineName,info.destination])}
-      path={path} context={context} info={info} refreshing={attendance.refreshing} reload={attendance.retry}
-      received={msg => setPosted(previous => [...previous.filter(old => old.id !== msg.id),msg])} />}
+    </aside></div>
     {modal && <OutcomeDialog item={modal.item} confirming={modal.confirming} context={context}
       close={() => setModal(null)} reload={() => {setModal(null);refresh();}}
       saved={value => {setModal(null);refresh(value);}} />}
@@ -136,7 +174,11 @@ function Thread({item, context, session, refresh, focus, evidence}) {
 export function ConnectedInbox({revision: listRevision, id, validId, context, session, refresh, evidence}) {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
-  const [filter,setFilter] = useState("all");
+  // "Passou do tempo" is the third option of the row; it stays in the address and comes back when the page is read again.
+  const cutOn = hasCutPoint(session);
+  const [filter,setFilterNow] = useState(() => cutOn && passedInUrl() ? "passed" : "all");
+  const setFilter = value => {setFilterNow(value);if (cutOn) rememberPassed(value === "passed");};
+  const onlyPassed = cutOn && filter === "passed";
   const [mobile,setMobile] = useState(false);
   useEffect(() => {
     const media = window.matchMedia("(max-width:700px), (max-width:860px) and (max-height:500px)");
@@ -148,7 +190,7 @@ export function ConnectedInbox({revision: listRevision, id, validId, context, se
     const timer = setTimeout(() => setQuery(search.trim()), 230);
     return () => clearTimeout(timer);
   }, [search]);
-  const inbox = useV2Page("conversations?q=" + encodeURIComponent(query) + (filter === "fav" ? "&favorite=true" : ""), context, listRevision);
+  const inbox = useV2Page("conversations?q=" + encodeURIComponent(query) + (filter === "fav" ? "&favorite=true" : "") + (onlyPassed ? "&passedStorePace=true" : ""), context, listRevision);
   const [revision, setRevision] = useState(0);
   const [celebrate, setCelebrate] = useState(null);
   const detail = useV2Read(validId ? "conversations/" + id : null, context, revision);
@@ -168,7 +210,7 @@ export function ConnectedInbox({revision: listRevision, id, validId, context, se
   return <div className={css.inbox} data-thread={!!id}>
     <section className={css.list} aria-label="Lista de atendimentos"><div className={css.listHead}>{!mobileThread && bar}
       <SearchField label="Buscar conversas" value={search} maxLength={80} onValueChange={setSearch} placeholder="Buscar conversas…" /><Pills size="sm" label="Filtro da caixa" value={filter} onChange={setFilter}
-        items={[{value:"all",label:"Todas"},{value:"fav",label:"Favoritas"}]} /></div>
+        items={[{value:"all",label:"Todas"},{value:"fav",label:"Favoritas"},...(cutOn ? [{value:"passed",label:"Passou do tempo"}] : [])]} /></div>
       <div className={css.rows}><ReadState retain pending={pendingSearch} read={inbox}>{({items:matches}) => {
         return matches.length ? matches.map(item => <a className={css.row} href={inboxHref(item.id)}
           key={item.id} aria-current={id === item.id || undefined} onClick={e => {
@@ -177,8 +219,8 @@ export function ConnectedInbox({revision: listRevision, id, validId, context, se
             e.preventDefault();
             focusAction.run("focus/" + round.id,"PATCH",{action:"open",version:round.version,conversationId:item.id},() => {focus.retry();open(item.id);});
           }}><span className={css.rowMark}>
-            <ContactMark s={{tone:"sage",initials:initials(item.title)}} /></span><span className={css.rowText}>
-            <span className={css.rowTitle}><strong>{item.title}</strong>{item.favorite && <Star size={11} aria-label="Favorita" fill="currentColor" />}</span><small>{item.summary}</small></span></a>) :
+            <i className={q.mark}><Avatar name={contactName(item)} decorative /></i></span><span className={css.rowText}>
+            <span className={css.rowTitle}><strong>{contactName(item)}</strong>{item.favorite && <Star size={11} aria-label="Favorita" fill="currentColor" />}<TemperaturePill item={item} /></span><small>{item.previousNumber ? "Número anterior · " : ""}{item.summary}</small><PaceMark cutoff={item.paceCutoff} /></span></a>) :
           <EmptyState size="compact" icon={query || filter !== "all" ? SearchX : MessageCircle}
             title={query || filter !== "all" ? "Nenhuma conversa encontrada" : inbox.previous ? "Esta página está vazia" :
               "As conversas aparecerão aqui"}

@@ -27,6 +27,21 @@
   --os-column: var(--os-column-open);
 }
 
+/* One menu: the rail steps aside while the column is open, and the sheet takes its place at the edge of the window. */
+@media (min-width: 861px) {
+  .shell[data-fold][data-column="open"] {
+    --os-rail: 0px;
+  }
+
+  .shell[data-fold][data-column="open"] .rail {
+    display: none;
+  }
+
+  .shell[data-fold][data-column="open"] .sheet {
+    margin-left: var(--s-2);
+  }
+}
+
 /* The way past the rail and the column, for who moves by keyboard: in sight only with the focus. */
 .skip {
   position: absolute;
@@ -224,9 +239,12 @@
   flex-direction: column;
   align-items: center;
   gap: 7px;
+  min-height: 0;
   margin: 0;
   padding: 0;
+  overflow-y: auto;
   list-style: none;
+  scrollbar-width: none;
 }
 
 .railEnd {
@@ -597,7 +615,7 @@
   .area[aria-current]::before{left:-9px}
 }
 
-.shell { height: calc(100dvh - var(--sales-keyboard, 0px)); }
+.shell { height: calc(100dvh - var(--sales-keyboard, 0px) - var(--sales-support-bar, 0px)); }
 @media (max-height: 600px) {
   .rail { overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; }
   .rail > * { flex-shrink: 0; }

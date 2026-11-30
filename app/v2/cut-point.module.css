@@ -1,0 +1,42 @@
+/* The cut point: the line of the store's pace (solid, green), the cut inside the thread (dashed, small) and the card of the Dashboard. Colours are those of the Design System, light and dark. */
+.rule { display: grid; align-self: stretch; gap: 4px; margin: 10px 0 6px; padding: 4px 0; color: var(--green-ink); }
+.ruleHead { display: flex; align-items: center; gap: 8px; margin: 0; font: var(--t-caption); }
+.ruleHead::before, .ruleHead::after { content: ""; flex: 1 1 12px; min-width: 12px; height: 2px; border-radius: 2px; background: var(--green-dot); }
+.ruleHead::before { flex: 0 0 12px; }
+.ruleHead strong { font-weight: 700; }
+.ruleHead time { color: var(--green-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ruleText, .ruleEmpty { margin: 0; color: var(--muted); font: var(--t-caption); line-height: 1.5; }
+.impact { padding-left: 8px; border-left: 2px solid color-mix(in srgb, var(--green-dot) 55%, transparent); }
+
+.line { position: relative; display: flex; align-self: stretch; justify-content: center; margin: 6px 0 2px; }
+.line::before { content: ""; position: absolute; inset: 50% 0 auto; border-top: 1px dashed color-mix(in srgb, var(--green-dot) 45%, transparent); }
+.pill { position: relative; padding: 2px 10px; border-radius: 999px; background: var(--paper); color: var(--green-ink); font-size: 11px; line-height: 16px; }
+.pill time { font-variant-numeric: tabular-nums; }
+
+.summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; margin-bottom: 6px; }
+.summary h4 { min-width: 0; margin: 0; font: 500 12px/18px var(--font); }
+.status { display: inline-flex; align-items: center; gap: 8px; border-radius: 4px; cursor: help; }
+.status small { color: var(--muted); font: 400 12px/18px var(--font); font-variant-numeric: tabular-nums; }
+.mark { display: inline-flex; align-items: center; gap: 6px; min-width: 0; margin-top: 2px; color: var(--green-ink); font: 400 12px/16px var(--font); }
+.markDot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--green-dot); }
+.mark[data-pace-mark="answered"] { color: var(--muted); }
+.mark[data-pace-mark="answered"] .markDot { box-sizing: border-box; background: transparent; border: 1.5px solid var(--muted); }
+
+.card { grid-column: 1 / -1; min-width: 0; padding: 14px var(--s-4, 16px) 16px; }
+.cardHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 12px; }
+.cardHead h2 { margin: 0; font: var(--t-body-strong); }
+.tag { color: var(--muted); font: var(--t-caption); text-decoration: underline dotted color-mix(in srgb, var(--muted) 60%, transparent); text-underline-offset: 3px; cursor: help; border-radius: 4px; }
+.periods { margin-left: auto; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.period { flex: 1 0 100%; color: var(--muted); font: var(--t-caption); font-variant-numeric: tabular-nums; }
+.failed { margin: 0 0 10px; color: var(--red-ink); font: var(--t-caption); }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 20px; margin: 0; }
+.stats > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stats dt { color: var(--muted); font: var(--t-caption); }
+.stats dd { margin: 0; }
+.value { order: -1; font: 600 20px/26px var(--font); letter-spacing: -.3px; font-variant-numeric: tabular-nums; }
+.stats > div[data-by="zoe"] .value { color: var(--green-ink); }
+.split { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line-soft); color: var(--muted); font: var(--t-caption); }
+@media (max-width: 760px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
+  .periods { margin-left: 0; width: 100%; }
+}

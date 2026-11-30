@@ -91,6 +91,8 @@ type Props = {
   columnFoot?: ReactNode;
   /** A wider column, for a list of things with a name. */
   wide?: boolean;
+  /** One menu, not two: while the column is open the rail steps aside (the column carries the brand and the person), and it comes back, with the same areas as icons, when the column is put away. */
+  foldRail?: boolean;
   /** The way up from a screen that lives inside another: "← Pautas". */
   back?: { label: string; href: string; mobileOnly?: boolean; onClick?: React.MouseEventHandler<HTMLAnchorElement> };
   /** Starts a new conversation from the bar, where the column does not offer it. */
@@ -219,6 +221,7 @@ export function OsShell(props: Props) {
         className={styles.shell}
         data-column={state}
         data-wide={props.wide ? "" : undefined}
+        data-fold={props.foldRail ? "" : undefined}
         data-nav-open={navOpen ? "" : undefined}
         data-phone-tabs={props.phoneAreas ? "" : undefined}
       >

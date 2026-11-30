@@ -18,6 +18,7 @@ import {
   Table2,
   TableProperties,
 } from "lucide-react";
+import { IconAction } from "../src/ui/os/icon-action";
 import { Pills } from "../src/ui/os/pills";
 import { billingUnit, catalogKind, matchesCatalogSearch } from "../lib/catalog";
 import { foldText } from "../lib/conversation-queue";
@@ -59,21 +60,21 @@ export function CatalogViewSwitch({view, onChange}) {
         [LayoutGrid, "grid", "Grade"],
         [TableProperties, "table", "Tabela"],
       ].map(([Icon, key, label]) => (
-        <button
+        <IconAction
           key={key}
+          type="button"
           aria-label={label}
-          title={label}
           aria-pressed={view === key}
           onClick={() => onChange(key)}
         >
-          <Icon size={16} />
-        </button>
+          <Icon size={16} aria-hidden="true" />
+        </IconAction>
       ))}
     </div>
   );
 }
 
-export function CatalogItems({rows, service, view, onOpen, price, mentions, demand, showDemand = false, actionLabel = "Editar"}) {
+export function CatalogItems({rows, service, view, onOpen, price, mentions, demand, showDemand = false, actionLabel = "Editar", density = "compact"}) {
   return view === "grid" ? (
     <div className={s.grid}>
       {rows.map(({ item, index }) => {
@@ -135,7 +136,7 @@ export function CatalogItems({rows, service, view, onOpen, price, mentions, dema
       label="Itens do catálogo"
       stack={false}
       rows={rows}
-      density="compact"
+      density={density}
       onRowClick={({ index }) => onOpen(index)}
       rowLabel={({ item }) => actionLabel + " " + item.name}
       rowKey={({ item, index }) => String(item.id ?? index)}

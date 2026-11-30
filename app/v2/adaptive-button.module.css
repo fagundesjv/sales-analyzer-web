@@ -1,0 +1,6 @@
+.short.short { display: none; }
+@container settings-body (max-width: 560px) {
+  .full.full { display: none; }
+  .short.short { display: inline-flex; width: 44px; height: 44px; }
+  .short.short[data-word] { width: auto; }
+}

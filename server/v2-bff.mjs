@@ -1,3 +1,4 @@
+import {isIP} from "node:net";
 // Browser routes deliberately mirror only the operations consumed by the official Web UI.
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const attendance = "conversations/" + uuid + "/attendance";
@@ -6,13 +7,22 @@ const attendanceSend = new RegExp("^" + attendance + "/messages$");
 const routes = [
   ["POST", "auth/session"], ["DELETE", "auth/session"], ["GET", "session"],
   ["POST", "auth/recovery"], ["POST", "auth/recovery/confirm"],
+  ["GET", "signup/status"], ["POST", "signup/start"], ["POST", "signup/verify"], ["POST", "signup/complete"], ["POST", "signup/events"],
+  ["GET", "account"], ["GET", "terms"], ["POST", "terms"], ["PUT", "account/payment-request"], ["GET", "support-history"], ["GET", "access"], ["DELETE", "team/invitations/" + uuid], ["POST", "team/" + uuid + "/removal"],
+  ["GET", "lines"], ["GET", "lines/open"], ["PATCH", "lines/" + uuid], ["DELETE", "lines/" + uuid],
+  ["POST", "lines/" + uuid + "/(?:code|disconnect|recover|number)"], ["PUT", "lines/" + uuid + "/members/(?:me|" + uuid + ")"], ["DELETE", "lines/" + uuid + "/members/(?:me|" + uuid + ")"],
+  ["GET", "onboarding"], ["PATCH", "onboarding"], ["PUT", "onboarding/experience"],
+  ["GET", "reading-settings"], ["PUT", "reading-settings"], ["POST", "usage/pulse"],
+  ["GET", "onboarding/internal-numbers"], ["PUT", "onboarding/internal-numbers"], ["POST", "onboarding/tours/[a-z0-9][a-z0-9-]{0,39}"],
   ["PUT", "session/workspace"], ["GET", "connections"], ["POST", "connections"], ["GET", "connections/" + uuid + "/status"],
   ["POST", "connections/" + uuid + "/provision"],
   ["GET", "connections/" + uuid + "/diagnostic-schedule"], ["PUT", "connections/" + uuid + "/diagnostic-schedule"],
   ["POST", "connections/" + uuid + "/pairing"], ["POST", "diagnostics"],
-  ["GET", "diagnostics"], ["GET", "summary"], ["GET", "conversations"], ["GET", "budget/usage"], ["GET","team"],
+  ["GET", "diagnostics"], ["GET", "summary"], ["GET", "cut-point"], ["GET", "conversations"], ["GET", "budget/usage"], ["GET","team"],
   ["POST", "team/invitations"], ["POST", "team/invitations/accept"],
   ["GET", "catalog/items"], ["POST", "catalog/items"], ["PATCH", "catalog/items/" + uuid],
+  ["GET","company/profile"], ["PATCH","company/profile"], ["POST","catalog/imports/preview"],
+  ["POST","catalog/imports/" + uuid + "/confirm"], ["GET","usage/sellers"],
   ["GET", "credits"],
   ["GET", "alerts"], ["GET", "alerts/settings"], ["PATCH", "alerts/settings"], ["PUT", "alerts/" + uuid + "/read"],
   ["GET", "pipelines"], ["POST", "pipelines"], ["GET", "pipelines/" + uuid], ["PATCH", "pipelines/" + uuid],
@@ -29,16 +39,18 @@ const routes = [
 const uuidValue = new RegExp("^" + uuid + "$");
 const contextValue = new RegExp("^" + uuid + "/" + uuid + "$");
 const listQueries = {
-  summary:["connectionId"], connections:["limit","cursor"], radar:["limit","cursor","q","outcome"],
-  conversations:["limit","cursor","connectionId","q","outcome","favorite"], diagnostics:["limit","cursor","connectionId"],
+  summary:["connectionId"], connections:["limit","cursor"], radar:["limit","cursor","q","outcome","order","passedStorePace"],
+  conversations:["limit","cursor","connectionId","q","outcome","favorite","passedStorePace"], "cut-point":["days"], diagnostics:["limit","cursor","connectionId"],
   returns:["limit","cursor","status","conversationId","throughDate"],
-  "zoe/history":["limit","cursor"], "budget/usage":["period"], team:["limit","cursor"],
+  "usage/sellers":["period","limit","cursor"], "support-history":["cursor"], "zoe/history":["limit","cursor"], "budget/usage":["period"], team:["limit","cursor"],
   "catalog/items":["limit","cursor","q","kind","status"], pipelines:["limit","cursor"], alerts:["limit","cursor","kind","read"],
 };
 const pipelineBoardPath = new RegExp("^pipelines/" + uuid + "$");
 const pipelineStagePath = new RegExp("^pipelines/" + uuid + "/stages/" + uuid + "/cards$");
 function queryFor(path, method, raw) {
   if (!raw) return "";
+  // Leaving a number where someone else serves by it, said twice.
+  if (method === "DELETE" && raw === "confirm=true" && path.startsWith("lines/")) return "?confirm=true";
   const pipelineBoard = pipelineBoardPath.test(path), pipelineStage = pipelineStagePath.test(path);
   const filters = pipelineBoard ? ["limit","assigneeId"] : pipelineStage ? ["limit","assigneeId","cursor"] : listQueries[path];
   if (raw.length > 1200 || method !== "GET" || !Array.isArray(filters))
@@ -49,25 +61,38 @@ function queryFor(path, method, raw) {
         (name === "q" && (value.length > 80 || value.includes("\0"))) ||
         (name === "limit" && (!/^(?:[1-9][0-9]?|100)$/.test(value) || ((path === "zoe/history" || path === "alerts" || pipelineBoard || pipelineStage) && Number(value) > 50))) ||
         (name === "outcome" && !["won","lost","resolved","open"].includes(value)) ||
+        (name === "order" && (value !== "result" || params.has("cursor"))) ||
         (name === "favorite" && !["true","false"].includes(value)) ||
+        (name === "passedStorePace" && value !== "true") ||
+        (name === "days" && !["7","15","30","60","90"].includes(value)) ||
         (name === "kind" && !(path === "alerts" ? ["risk","loss","disconnected"] : ["product","service"]).includes(value)) ||
         (name === "read" && !["true","false"].includes(value)) ||
         (name === "status" && !(path === "catalog/items" ? ["available","on_request","unavailable","archived"] : ["open","completed"]).includes(value)) ||
         (name === "throughDate" && !/^\d{4}-\d{2}-\d{2}$/.test(value)) ||
         (name === "period" && !/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(value)) ||
         (["connectionId","conversationId","assigneeId"].includes(name) && !uuidValue.test(value)) ||
-        (name === "cursor" && !(["diagnostics","returns","alerts"].includes(path) ? /^[A-Za-z0-9_-]{1,160}$/.test(value) : uuidValue.test(value))))
+        (name === "cursor" && !(["diagnostics","returns","alerts","support-history"].includes(path) ? /^[A-Za-z0-9_-]{1,160}$/.test(value) : uuidValue.test(value))))
       throw fail(400, "Filtro ou paginação inválida.");
   }
   return "?" + params.toString();
 }
 const cookieName = "sa2_session";
+// The proof of the e-mail is a secret of the sign-up: it stays in this cookie, only for these routes, and no script sees it.
+const proofName = "sa2_signup";
+// The ticket of a support session of the team is another cookie, so it never takes the place of anyone's login. A tab asks for it by header.
+const supportName = "sa2_support";
+const secret = /^[A-Za-z0-9._~-]{1,2048}$/;
+const cookieOf = (req, name) => req.headers.cookie?.split(/;\s*/).find(x => x.startsWith(name + "="))?.slice(name.length + 1);
 const fail = (status, message) => Object.assign(new Error(message), {status});
 const resumeConnection = new RegExp("^connections/" + uuid + "/provision$");
+const refusalNumbers = {seat_unavailable:["accessLimit","inUse","reserved"],line_shared:["people"]};
+const lineWork = /^lines\/[^/]+\/(?:code|disconnect|recover)$|^team\/[^/]+\/removal$/;
 const upstreamDeadlines = new Map([
   ["team/invitations/accept", 35000],
   ["auth/recovery", 13000],
   ["auth/recovery/confirm", 17000],
+  // Creating the account can take the API 14 seconds. Less than that would lose a good answer.
+  ["signup/complete", 22000],
 ]);
 
 async function bodyOf(req, limit) {
@@ -92,6 +117,7 @@ export function createV2Bff({apiOrigin, webOrigin, serviceKey, network = "loopba
   const browserOrigin = new URL(webOrigin);
   const cookieScope = "; HttpOnly; SameSite=Strict; Path=/api/v2" +
     (browserOrigin.protocol === "https:" ? "; Secure" : "");
+  const proofScope = cookieScope.replace("Path=/api/v2","Path=/api/v2/signup");
   const allowed = network === "private" ? ["http://sa-v2-api:4331","http://api:4331"].includes(apiOrigin) :
     network === "loopback" && api.protocol === "http:" && api.hostname === "127.0.0.1" && api.origin === apiOrigin;
   if (!allowed || !serviceKey || serviceKey.length < 32)
@@ -104,6 +130,7 @@ export function createV2Bff({apiOrigin, webOrigin, serviceKey, network = "loopba
       res.statusCode = status;
       res.end(value === undefined ? undefined : JSON.stringify(value));
     }
+    let measuring = false;
     try {
       if (req.headers.host !== browserOrigin.host) throw fail(403, "Origem não permitida.");
       const [path, ...query] = req.url.slice("/api/v2/".length).split("?");
@@ -116,26 +143,47 @@ export function createV2Bff({apiOrigin, webOrigin, serviceKey, network = "loopba
       const login = req.method === "POST" && path === "auth/session";
       const acceptance = req.method === "POST" && path === "team/invitations/accept";
       const recovery = path === "auth/recovery" || path === "auth/recovery/confirm";
-      const usesSession = !login && !acceptance && !recovery;
+      const signup = path.startsWith("signup/");
+      // Measurement is public and never gets in the way: it knows the session when there is one and fails in silence.
+      measuring = path === "signup/events";
+      const usesSession = !login && !acceptance && !recovery && !signup;
       const logout = req.method === "DELETE" && path === "auth/session";
-      const token = req.headers.cookie?.split(/;\s*/).find(x => x.startsWith(cookieName + "="))?.slice(cookieName.length + 1);
+      const supporting = usesSession && req.headers["x-v2-support"] === "1";
+      const token = cookieOf(req,supporting ? supportName : cookieName);
       const headers = {"X-Service-Key": serviceKey, Accept: "application/json"};
       if (usesSession) {
         if (!token || !/^[A-Za-z0-9._~-]{1,2048}$/.test(token)) throw fail(401, "Entre na V2 para continuar.");
         headers.Authorization = "Bearer " + token;
       }
+      if (measuring && token && /^[A-Za-z0-9._~-]{1,2048}$/.test(token)) headers.Authorization = "Bearer " + token;
+      if (signup) {
+        // The last hop is the one the proxy itself wrote. Anything before it can be made up by the caller.
+        const address = String(req.headers["x-forwarded-for"] || "").split(",").at(-1).trim();
+        if (isIP(address)) headers["X-Client-Address"] = address;
+      }
       const key = req.headers["idempotency-key"];
       const optionalCatalogKey = req.method === "PATCH" && path.startsWith("catalog/items/") && key === undefined;
       const optionalAttendanceKey = req.method === "POST" && attendanceStart.test(path) && key === undefined;
-      if (["POST","PUT","PATCH"].includes(req.method) && usesSession && path !== "session/workspace" && !path.endsWith("/pairing") && !optionalCatalogKey && !optionalAttendanceKey) {
+      if (["POST","PUT","PATCH"].includes(req.method) && usesSession && path !== "session/workspace" && path !== "usage/pulse" && !path.endsWith("/pairing") && !optionalCatalogKey && !optionalAttendanceKey) {
         if (!key || !/^[A-Za-z0-9._:-]{1,128}$/.test(key)) throw fail(400, "Identificador da operação inválido.");
         headers["Idempotency-Key"] = key;
       }
-      const body = await bodyOf(req, req.method === "POST" && attendanceSend.test(path) ? 32 * 1024 : 8192);
+      const limit = path === "catalog/imports/preview" ? 3 * 1024 * 1024 : attendanceSend.test(path) ? 32 * 1024 : 8192;
+      let body = await bodyOf(req,limit);
+      const enrolling = req.method === "POST" && path === "signup/complete";
+      if (enrolling) {
+        const proof = cookieOf(req,proofName);
+        if (!secret.test(proof || "")) return send(400,{error:{code:"signup_invalid_proof",message:"Confirme o e-mail de novo."}});
+        body = JSON.stringify({...JSON.parse(body),proof});
+      }
       if (body !== undefined) headers["Content-Type"] = "application/json";
       // Creation can require three sequential provider reads/writes before the API returns its receipt.
       const preparingLine = req.method === "POST" && (path === "connections" || resumeConnection.test(path));
-      const deadline = preparingLine ? 25000 : upstreamDeadlines.get(path) ?? 9000;
+      // The import worker can take 30 seconds before the transactional preview is stored.
+      const importing = req.method === "POST" && path.startsWith("catalog/imports/");
+      // What talks to the WhatsApp before it answers.
+      const talking = lineWork.test(path) || (req.method === "DELETE" && path.startsWith("lines/"));
+      const deadline = importing ? 45000 : preparingLine || talking ? 25000 : upstreamDeadlines.get(path) ?? 9000;
       const upstream = (endpoint, options) => fetch(api.origin + "/v1/" + endpoint, {
         headers, redirect: "error", signal: AbortSignal.timeout(deadline), ...options,
       });
@@ -146,25 +194,40 @@ export function createV2Bff({apiOrigin, webOrigin, serviceKey, network = "loopba
         headers["X-V2-Context"] = context;
       }
       const response = await upstream(path + search, {method:req.method, body});
+      if (measuring && (response.status === 404 || response.status >= 500)) return send(202,{accepted:0,ignored:0});
+      // The history of the support is read by the company's page whether or not the team's key is on; where it is off, the API does not have the route and there is nothing to read.
+      if (path === "support-history" && response.status === 404) return send(200,{items:[],nextCursor:null});
       if (response.status === 401 && usesSession)
-        res.setHeader("Set-Cookie", cookieName + "=; Max-Age=0" + cookieScope);
+        res.setHeader("Set-Cookie", (supporting ? supportName : cookieName) + "=; Max-Age=0" + cookieScope);
       if (response.status === 204 || (logout && response.ok)) {
         if (logout) res.setHeader("Set-Cookie", cookieName + "=; Max-Age=0" + cookieScope);
         return send(204);
       }
       const data = await response.json();
+      if (enrolling && ["signup_invalid_proof","signup_account_exists"].includes(data.error?.code))
+        res.setHeader("Set-Cookie", proofName + "=; Max-Age=0" + proofScope);
       if (!response.ok) return send(response.status, {error:{
         code: data.error?.code || "request_failed",
         message: data.error?.message || "A operação não foi concluída.",
+        // The numbers of a refusal the person can act on, and nothing else of it.
+        ...Object.fromEntries((refusalNumbers[data.error?.code] ?? []).filter(name => Number.isSafeInteger(data.error[name])).map(name => [name,data.error[name]])),
+        ...(signup && Number.isSafeInteger(data.error?.retryAfterSeconds) ? {retryAfterSeconds:data.error.retryAfterSeconds} : {}),
       }});
-      if (login) {
+      if (path === "signup/verify") {
+        if (typeof data.proof !== "string" || !secret.test(data.proof)) throw fail(502, "A API não confirmou o e-mail.");
+        res.setHeader("Set-Cookie", proofName + "=" + data.proof + "; Max-Age=1800" + proofScope);
+        return send(200,{expiresAt:data.expiresAt});
+      }
+      if (login || enrolling) {
         if (!/^[A-Za-z0-9._~-]{1,2048}$/.test(data.token || "") || !data.session?.workspace?.id)
           throw fail(502, "A API retornou uma sessão inválida.");
-        res.setHeader("Set-Cookie", cookieName + "=" + data.token + cookieScope);
+        res.setHeader("Set-Cookie", [...(enrolling ? [proofName + "=; Max-Age=0" + proofScope] : []),cookieName + "=" + data.token + cookieScope]);
         return send(200, data.session);
       }
       send(response.status, data);
     } catch (error) {
+      if (measuring && !error.status) return send(202,{accepted:0,ignored:0});
+      if(error.name==="TimeoutError")return send(504,{error:{code:"upstream_timeout",message:"O tempo de espera terminou. Tente novamente."}});
       send(error.status || 503, {error:{code:error.code === "stale_context" ? error.code : undefined, message:error.status ? error.message : "O serviço está indisponível. Tente novamente."}});
     }
   };

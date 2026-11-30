@@ -16,23 +16,9 @@ export function receiptLabel(status, mode) {
   return mode === "real" ? "Aceita pelo provedor" : "Envio aceito";
 }
 
-export function conversationMessages(evidence, history, posted) {
-  const entries = evidence.map(msg => ({key:"e-"+msg.externalId,at:msg.occurredAt,evidence:msg}));
-  const imported = new Map(entries.map(entry => [entry.evidence.externalId,entry]));
-  const receipts = new Map(history.map(msg => [msg.id,msg]));
-  for (const msg of posted) {
-    const stored = receipts.get(msg.id);
-    if (!stored || (stored.status === "sending" && msg.status !== "sending")) receipts.set(msg.id,msg);
-  }
-  for (const msg of receipts.values()) {
-    const match = msg.providerMessageId && imported.get(msg.providerMessageId);
-    if (match) match.receipt = msg;
-    else entries.push({key:"m-"+msg.id,at:msg.createdAt,receipt:msg});
-  }
-  return entries.sort((left,right) => Date.parse(left.at) - Date.parse(right.at));
-}
+export {conversationMessages} from "../../lib/conversation-messages.mjs";
 
-export function AttendanceComposer({path, context, info, refreshing, reload, received}) {
+export function AttendanceComposer({path, context, info, refreshing, reload, received, suggestion = null}) {
   const [ticket,setTicket] = useState(null);
   const [dialog,setDialog] = useState(false);
   const [draft,setDraft] = useState("");
@@ -50,6 +36,14 @@ export function AttendanceComposer({path, context, info, refreshing, reload, rec
   const hasPending = info.messages.some(msg => msg.status === "sending" || msg.status === "uncertain");
   const lastStatus = info.messages.find(msg => msg.id === lastReceipt?.id)?.status ?? lastReceipt?.status;
 
+  // A suggested message of the analysis comes as a draft, never sent: the text is put in the box, editable, and the person confirms the attendance first when it is not confirmed yet.
+  const counted = useRef(0);
+  useEffect(() => {
+    if (!suggestion || suggestion.count === counted.current || !canStart) return;
+    counted.current = suggestion.count;
+    setDraft(suggestion.text.slice(0,limit));setError("");
+    if (!ticket && !ambiguous) setDialog(true);else input.current?.focus();
+  }, [suggestion]);
   useEffect(() => {
     if (!ticket) return;
     input.current?.focus();

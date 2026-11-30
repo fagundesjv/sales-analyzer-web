@@ -283,3 +283,13 @@
   .item svg{transition:color .18s ease-out,transform .2s cubic-bezier(.2,.8,.22,1)}
   .item:hover svg{transform:translateX(2px);color:var(--ink)}
 }
+
+/* A screen listed only to be seen: a quiet dot at the end of the row. */
+.example {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border: 1.5px solid var(--muted);
+  border-radius: var(--r-full);
+}

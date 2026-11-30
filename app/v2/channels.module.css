@@ -1,13 +1,21 @@
-.connector, .lines li {
-  display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap;
-  padding: var(--sales-card-pad); border: 1px solid var(--line); border-radius: var(--r-lg);
+.lines { min-width: 0; container: lines / inline-size; }
+.line { display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
+.line > span:last-child { display: grid; min-width: 0; }
+.line strong { color: var(--ink); font: var(--t-body-strong); overflow-wrap: anywhere; }
+.line small { display: none; color: var(--muted); font: var(--t-caption); }
+.mark { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border: 1px solid var(--line-soft); border-radius: var(--r-lg); background: var(--paper-sunken); color: var(--muted); }
+@container lines (max-width: 560px) {
+  .lines [data-col="owner"], .mark { display: none; }
+  .line small { display: block; }
+  .lines [data-col="open"] { width: 60px; padding-inline: 0 var(--s-2); }
 }
-.connector > div, .lines li > span { flex: 1 1 180px; min-width: 0; }
-.connector h2, .connector p, .code { margin: 0; }
-.connector h2 { font: var(--t-body-strong); }
-.connector p, .lines small, .code figcaption { color: var(--muted); font: var(--t-small); }
-.lines { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-2); }
-.lines li > span { display: grid; gap: 4px; overflow-wrap: anywhere; }
+@container lines (max-width: 340px) {
+  .lines :is(th, td) { padding-inline: var(--s-2); }
+  .lines [data-col="open"] { width: 44px; padding-inline: 0; }
+  .lines [data-col="state"] * { font-size: 12px; }
+}
+.code { margin: 0; }
+.code figcaption { color: var(--muted); font: var(--t-small); }
 .pairing { display: grid; justify-items: start; align-content: start; gap: var(--s-3); min-width: 0; }
 .pairing p { margin: 0; font: var(--t-body); color: var(--muted); }
 .pairing .code { justify-self: stretch; }
@@ -33,7 +41,7 @@
 .editor, .feedback { display: grid; gap: var(--s-3); min-width: 0; }
 .editor > button, .schedule > a, .feedback > button { justify-self: start; }
 .fields { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: var(--s-3); }
-.fields label, .fields input, .fields select { min-width: 0; max-width: 100%; }
+.fields label, .fields input { min-width: 0; max-width: 100%; }
 .activity { display: grid; gap: var(--s-2); padding: var(--s-3); border-radius: var(--r-md); background: var(--surface-2, var(--paper)); }
 .activity div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--s-3); }
 .activity dt { color: var(--muted); font: var(--t-small); }
@@ -42,6 +50,7 @@
   .create input, .create select { min-height: 44px; font-size: 16px; }
   .create > button, .pairing > button { width: 100%; min-height: 44px; }
   .fields { grid-template-columns: minmax(0, 1fr); }
-  .fields input, .fields select { min-height: 44px; font-size: 16px; }
+  .fields input, .fields [role="combobox"] { min-height: 44px; }
+  .fields input { font-size: 16px; }
   .editor > button { width: 100%; }
 }

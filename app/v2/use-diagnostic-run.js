@@ -27,7 +27,7 @@ export function useDiagnosticRun(selection, context) {
       try {
         const data = await v2Request("diagnostics/" + id, {context, signal:controller.signal});
         if (controller.signal.aborted) return;
-        if (data?.id !== id) throw new Error("Não foi possível conferir o diagnóstico solicitado.");
+        if (data?.id !== id) throw new Error("Não foi possível conferir a leitura pedida.");
         lastRun = data;
         failures = 0;
         setState({...scope, data});

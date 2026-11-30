@@ -1,6 +1,7 @@
 "use client";
 
-import { Menu, type MenuSection } from "@content-ventures/design-system/v3";
+import { type MenuSection } from "@content-ventures/design-system/v3";
+import { Menu } from "../menu";
 import { ChevronDown } from "@content-ventures/design-system/v3/icons";
 import type { ReactNode } from "react";
 import styles from "./title-menu.module.css";

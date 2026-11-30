@@ -71,6 +71,15 @@
 }
 
 /*
+ * The font tokens reset letter variants, so text that only inherits its font would draw another
+ * "a" beside them. One alphabet everywhere.
+ */
+.brand.brand,
+.mono.mono {
+  font-feature-settings: normal;
+}
+
+/*
  * The dark look, drawn as its own system and not as the light one turned over. One night (the
  * darkest ground of the Design System without its blue, taken above) and white laid over it in
  * fine steps: the higher a surface sits, the lighter it is (canvas, column, paper, a hover, a
@@ -225,9 +234,15 @@
   background: color-mix(in srgb, var(--on-accent) 85%, transparent);
 }
 
-/* A red key keeps white letters: on red they read better than the dark ones of the light key. */
+/*
+ * A red key keeps white letters: on red they read better than the dark ones of the light key. The red
+ * of a text in the dark is too light for them (4.1:1), so the key keeps the one of the Design System.
+ */
 .mono.mono[data-color-scheme="dark"] :global(:is(button, a)[data-variant="danger"]) {
   --on-accent: var(--g-950);
+  --danger: #d9363f;
+  --danger-hover: #c92f38;
+  --danger-pressed: #b72b34;
 }
 
 /*
@@ -238,4 +253,18 @@
 .mono.mono[data-color-scheme="dark"]
   :global([role="menuitemcheckbox"][aria-checked="true"] > [aria-hidden="true"]) {
   color: var(--on-accent);
+}
+
+/*
+ * With "reduce motion" the Design System cuts every transition to 0.01 ms, and the default property is "all". A menu is born
+ * hidden until it is placed; on becoming visible the panel and then its items each go through that tiny transition, so the items
+ * stay hidden one frame longer than the panel. The focus is given when the panel shows, and an arrow pressed in that frame asks
+ * for the focus on an item still hidden: the browser refuses and the arrow is lost (4 of 4 runs with the browser four times
+ * slower). Without transition there is no frame in between: panel and items show together. Goes back to the Design System.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .mono.mono :global([role="menu"]),
+  .mono.mono :global([role="menu"] *) {
+    transition-property: none !important;
+  }
 }

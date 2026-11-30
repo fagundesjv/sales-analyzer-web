@@ -29,6 +29,15 @@
   content: ""; display: block; height: 100%; width: 32%; background: var(--muted);
   animation: progress 1.2s ease-in-out infinite;
 }
+.pager {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
+  min-width: 0; color: var(--muted); font: var(--t-small); font-variant-numeric: tabular-nums;
+}
+/* Lists of Ajustes scroll with the page and keep their pager in reach. */
+:global(.settings-content) .pager {
+  position: sticky; z-index: 3; bottom: 0; margin-top: calc(var(--s-3) * -1);
+  padding-block: var(--s-2) max(var(--s-2), env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--paper);
+}
 @keyframes progress { from { transform: translateX(-100%); } to { transform: translateX(315%); } }
 @keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
 @keyframes breathe { 50% { opacity: .35; transform: scaleY(.7); } }

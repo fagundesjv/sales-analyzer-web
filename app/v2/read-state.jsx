@@ -27,9 +27,12 @@ export function ReadState({read, children, notFound, retain=false, pending=false
   if (read.error?.status === 404 && notFound) return notFound;
   if (read.error) {
     const denied = read.error.status === 403 && ["forbidden","permission_denied","insufficient_permissions"].includes(read.error.code);
+    // A suspended account does not change by asking again.
+    const suspended = read.error.status === 403 && read.error.code === "account_suspended";
     return <div className={full ? s.surface : s.inline} role="alert"><div className={s.error}>
-      <p>{denied ? "Seu perfil não tem permissão para acessar estes dados." : read.error.message}</p>
-      {!denied && <Button size="sm" variant="secondary" onClick={read.retry}>Tentar novamente</Button>}
+      <p>{suspended ? "A conta da empresa está suspensa." :
+        denied ? "Seu perfil não tem permissão para acessar estes dados." : read.error.message}</p>
+      {!denied && !suspended && <Button size="sm" variant="secondary" onClick={read.retry}>Tentar novamente</Button>}
     </div></div>;
   }
   const data = read.data ?? (retain ? read.previousData : undefined);
@@ -46,7 +49,7 @@ export function ReadState({read, children, notFound, retain=false, pending=false
 export function CursorNav({page, label, className, pending=false}) {
   if (!page.next && !page.previous && !page.previousData?.nextCursor) return null;
   const busy = page.loading || pending;
-  return <nav aria-label={label} className={className}>
+  return <nav aria-label={label} className={className || s.pager}>
     <Button variant="ghost" size="sm" disabled={busy || !page.previous} onClick={page.previous}>Anterior</Button>
     <span aria-live="polite">Página {page.number}</span>
     <Button variant="ghost" size="sm" disabled={busy || !page.next} onClick={page.next}>Próxima</Button>

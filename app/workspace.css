@@ -269,10 +269,10 @@ dialog .op-form > button[type=submit] { align-self: flex-end; }
 /* Let the available panel width drive navigation and form layout. */
 .settings-layout {
   display: grid;
-  grid-template-columns: clamp(168px, 14%, 216px) minmax(0, 1fr);
+  grid-template-columns: clamp(184px, 18%, 240px) minmax(0, 1fr);
   align-items: start;
   gap: var(--sales-gutter);
-  width: 100%;
+  width: 100%; max-width: 1440px; margin-inline: auto;
 }
 .settings-content { display: grid; align-content: start; gap: var(--sales-section); min-width: 0; container: settings-body / inline-size; }
 .settings-content > div { max-width: none; gap: var(--sales-section); }
@@ -424,8 +424,11 @@ dialog :where(form, fieldset, label, p) { min-width: 0; overflow-wrap: anywhere;
 .sales-page [data-part="page-header"] { margin-block-end: 0; }
 .sales-page :is(header, [data-part="page-header"]) h1:not([data-long]) {
   margin-block: 0;
-  font: 600 clamp(26px, 2.4vw, 34px)/1.15 var(--font);
-  letter-spacing: -.045em;
+  font: 600 24px/32px var(--font);
+  letter-spacing: var(--track-title);
+}
+@media (max-width: 700px) {
+  .sales-page :is(header, [data-part="page-header"]) h1:not([data-long]) { font: 600 20px/28px var(--font); }
 }
 dialog:has(.sales-dialog-title) :is(header:has(.sales-dialog-title), header + div:has(> [data-measure]), footer[data-measure]),
 dialog[data-snap]:has(.sales-dialog-title) :is(div:has(> h2 > .sales-dialog-title), div:has(> .sales-sheet-content)),

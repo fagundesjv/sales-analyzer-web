@@ -1,0 +1,52 @@
+/* A análise da Zoe: as duas escolhas e o desenho do que elas querem dizer (o modelo padrão do cadastro, e os Ajustes). */
+.choice { display: grid; gap: var(--s-5); min-width: 0; }
+.group { display: grid; gap: var(--s-2); }
+.groupLabel { font: var(--t-body-strong); }
+.chips { display: grid; gap: var(--s-2); }
+.chips[data-columns="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.chips[data-columns="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.chip { min-height: 44px; padding: 0 var(--s-2); border: 1px solid var(--line-strong); border-radius: 12px; background: var(--paper); color: var(--ink); font: 400 15px/20px var(--font); white-space: nowrap; cursor: pointer; }
+.chip:hover:not(:disabled, [aria-checked="true"]) { background: var(--paper-sunken); }
+.chip[aria-checked="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.chip:disabled { border-style: dashed; color: var(--muted); cursor: not-allowed; }
+.chip[aria-checked="true"]:disabled { border-style: solid; background: var(--ink); color: var(--paper); cursor: default; }
+.chip:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 2px; }
+.time { max-width: 220px; }
+.note { margin: 0; color: var(--muted); font: 400 14px/20px var(--font); }
+.note span { display: block; }
+.note[data-kind="blocked"] { color: var(--ink); }
+.note[data-kind="effective"] { padding: var(--s-3); border-radius: var(--r-md); background: var(--paper-sunken); color: var(--ink); }
+.note[data-kind="effective"] span { margin-top: 2px; color: var(--muted); }
+.facts { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; color: var(--muted); font: var(--t-small); }
+
+/* The scene of the step: the days of history read and the hours of the day. */
+.scene { display: grid; align-content: center; gap: 40px; height: 100%; padding: 0 clamp(32px, 6vw, 96px); }
+.card { display: grid; gap: var(--s-2); padding: 28px 32px; border-radius: 28px; background: var(--paper); box-shadow: 0 24px 60px color-mix(in srgb, var(--ink) 9%, transparent); }
+.card h3 { margin: 0; font: 600 24px/30px var(--font); letter-spacing: -.02em; }
+.card p { margin: 0; color: var(--muted); font: 400 15px/22px var(--font); }
+.card hr { width: 100%; margin: 14px 0 8px; border: 0; border-top: 1px solid var(--line); }
+.card .card { padding: 0; box-shadow: none; border-radius: 0; background: transparent; }
+.heat { display: grid; grid-template-columns: 38px repeat(13, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
+.weekdays { display: grid; grid-template-rows: repeat(7, 1fr); gap: 6px; color: var(--muted); font: 400 12px/1 var(--font); }
+.weekdays span { display: flex; align-items: center; }
+.week { display: grid; grid-template-rows: repeat(7, 1fr); gap: 6px; }
+.week i, .week em { display: block; aspect-ratio: 1.45 / 1; border-radius: 6px; }
+.week i[data-state="out"] { background: var(--paper-sunken); }
+.week i[data-state="in"] { background: #b7e78e; }
+.week i[data-state="today"] { background: var(--ink); }
+:global([data-color-scheme="dark"]) .week i[data-state="in"] { background: #3d6b25; }
+:global([data-color-scheme="dark"]) .week i[data-state="today"] { background: #e8f5d9; }
+.strip { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; margin-top: 10px; }
+.strip i { display: grid; place-items: center; height: 38px; border-radius: 7px; background: var(--paper-sunken); }
+.strip i[data-open="true"] { background: #e3f4d3; }
+:global([data-color-scheme="dark"]) .strip i[data-open="true"] { background: #243a17; }
+.strip i b { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+.hoursScale { display: flex; justify-content: space-between; color: var(--muted); font: 400 13px/1 var(--font); }
+.zoe { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--ink); font: 400 17px/24px var(--font); }
+.zoe img { flex: none; border-radius: 8px; }
+@media (max-width: 959px) {
+  .card { padding: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .card h3 { font-size: 16px; line-height: 22px; }
+  .strip i { height: 26px; }
+  .chips[data-columns="5"] .chip { padding: 0; font-size: 14px; }
+}

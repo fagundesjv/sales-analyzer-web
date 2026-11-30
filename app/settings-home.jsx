@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button, Popover, SearchField } from "@content-ventures/design-system/v3";
-import { Activity, Building2, Check, ChevronDown, Package, Plug, Smartphone, Users, Wallet } from "lucide-react";
+import { Activity, Building2, Check, ChevronDown, Package, Plug, Smartphone, Sparkles, Users, Wallet } from "lucide-react";
 import { foldText } from "../lib/conversation-queue";
 import { isShowroom } from "../lib/demo-workspace";
 import { portalEnabled } from "../lib/official-portal";
@@ -14,6 +14,8 @@ export const settingsSections = [
     terms: "perfil nome identidade endereço cnpj site website instagram telefone contato cidade expediente horário rotina frequência leitura análise zoe janela pausar" },
   { id: "equipe", title: "Equipe", icon: Users, group: "Organização",
     terms: "vendedores pessoas atribuição responsável canal acesso e-mail" },
+  { id: "config-zoe", title: "Configuração da Zoe", icon: Sparkles, group: "Operação",
+    terms: "zoe análise analisar período histórico dias frequência leitura ler 90 dias intervalo horário" },
   { id: "whatsapps", title: "WhatsApps", icon: Smartphone, group: "Operação",
     terms: "whatsapp wpp aparelho telefone conectar escanear qr code conexão número pareamento" },
   { id: "conexao", title: "Conectores", icon: Plug, group: "Operação",

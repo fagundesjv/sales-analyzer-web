@@ -5,6 +5,7 @@ import {ArrowUpRight, KanbanSquare, MessageCircle, SearchX} from "lucide-react";
 import {ResponsiveDialog} from "../../src/ui/os/responsive-dialog";
 import {EmptyState, FirstAccess} from "../../src/ui/os/empty-state";
 import {useV2Action, useV2Page, useV2Read} from "../../lib/v2-client";
+import {contactName} from "../../lib/contact-name.mjs";
 import {CursorNav, ReadState} from "./read-state";
 import boardStyle from "../recovery-desk.module.css";
 import pageStyle from "./pipeline.module.css";
@@ -88,7 +89,7 @@ function MoveCard({card, board, directory, context, close, save, refresh}) {
   const target = options.find(item => item.id===destination);
   const stale = action.errorCode==="pipeline_version_conflict";
   const changed = stage && (destination!==board.id || stage!==card.stageId);
-  return <ResponsiveDialog open size="sm" title="Mover negociação" description={card.title} onClose={close}
+  return <ResponsiveDialog open size="sm" title="Mover negociação" description={contactName(card)} onClose={close}
     footer={<Button type="submit" form="move-pipeline-card" variant="primary" disabled={!changed || action.pending || stale}>
       {action.pending ? "Movendo…" : "Confirmar movimento"}</Button>}>
     <form id="move-pipeline-card" className={pageStyle.form} onSubmit={event => {
@@ -127,10 +128,10 @@ function Lane({stage,boardId,owner,context,showMove}) {
     </header>
     <CursorNav label={"Páginas de "+stage.name} page={page} className={pageStyle.pagination} />
     <ReadState retain read={current}>{data => data.items.length ? data.items.map(card => <article key={card.id} className={boardStyle.deal}>
-      <a href={"#entrada/todos/"+card.id}><b>{card.title}</b><ArrowUpRight size={16} aria-hidden="true" /></a>
+      <a href={"#entrada/todos/"+card.id}><b>{contactName(card)}</b><ArrowUpRight size={16} aria-hidden="true" /></a>
       <p>{card.summary}</p>
       <div className={boardStyle.dealFoot}><small>{card.ownerName}</small>
-        <Button size="sm" variant="ghost" aria-label={"Mover negociação "+card.title} onClick={() => showMove(card)}>Mover</Button>
+        <Button size="sm" variant="ghost" aria-label={"Mover negociação "+contactName(card)} onClick={() => showMove(card)}>Mover</Button>
       </div>
     </article>) : <EmptyState size="compact" icon={KanbanSquare}
       title={page.previous ? "Esta página está vazia" : owner ? "Sem negociações deste responsável" : "Etapa livre"}

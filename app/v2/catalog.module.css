@@ -10,3 +10,13 @@
   .fields :is(select, textarea, [data-size]) { min-height: 44px; }
   .fields :is(input, select, textarea) { font-size: 16px; }
 }
+
+/* One toolbar, and the list scrolls with the page. */
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); min-width: 0; }
+.bar > :last-child:not(:first-child) { flex: 1 1 320px; min-width: 0; }
+.status { width: 168px; min-width: 0; }
+@container settings-body (max-width: 680px) {
+  .bar { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .status { width: auto; }
+  .status [data-size] { min-height: 44px; }
+}

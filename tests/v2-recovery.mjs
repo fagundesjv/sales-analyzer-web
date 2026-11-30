@@ -87,7 +87,8 @@ try {
       const requested = await clickWithResponse(page, "Solicitar código", "auth/recovery");
       assert.equal(requested.status(), 202);
       assert.deepEqual(await requested.json(), accepted);
-      const screen = page.getByLabel("Código do e-mail", {exact:true});
+      const screen = page.locator("[autocomplete=one-time-code]").first();
+      const type = async value => {await screen.focus(); await page.keyboard.type(value);};
       await screen.waitFor();
       let code;
       for (let attempt = 0; attempt < 10 && !code; attempt++) {
@@ -96,14 +97,14 @@ try {
       }
       assert.match(code, /^[0-9]{6}$/);
       const replacement = randomBytes(24).toString("hex");
-      await screen.fill(code === "000000" ? "000001" : "000000");
+      await type(code === "000000" ? "000001" : "000000");
       await page.getByLabel("Nova senha", {exact:true}).fill(replacement);
       await page.getByLabel("Confirmar nova senha", {exact:true}).fill(replacement);
       const bad = await clickWithResponse(page, "Atualizar senha", "auth/recovery/confirm");
       assert.equal(bad.status(), 400);
       assert.equal((await bad.json()).error.code, "recovery_invalid_code");
       assert.equal((await check(oldCookie)).status, 200);
-      await screen.fill(code);
+      await type(code);
       const updated = await clickWithResponse(page, "Atualizar senha", "auth/recovery/confirm");
       assert.equal(updated.status(), 204);
       await replaceFixture(role, replacement);

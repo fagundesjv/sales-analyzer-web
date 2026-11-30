@@ -1,8 +1,9 @@
 "use client";
 import {useState} from "react";
-import {Badge, Button, ButtonLink, Input, SwitchRow} from "@content-ventures/design-system/v3";
+import {Badge, Button, ButtonLink, Input, Select, SwitchRow} from "@content-ventures/design-system/v3";
 import {useV2Action, useV2Read} from "../../lib/v2-client";
 import {ReadState} from "./read-state";
+import {zoneLabel, zones} from "../../lib/company-profile.mjs";
 import s from "./channels.module.css";
 
 const decisions = {
@@ -11,8 +12,9 @@ const decisions = {
   skipped_budget:"Execução ignorada por falta de orçamento",
   skipped_connection:"Conexão indisponível no horário agendado",
   missed_slot:"Horário da execução perdido",
+  skipped_account:"Aguardando a conta ser regularizada",
 };
-const commonZones = ["America/Sao_Paulo","America/Manaus","America/Rio_Branco","America/Noronha","UTC"];
+const commonZones = zones.map(([zone]) => zone);
 const allZones = (Intl.supportedValuesOf?.("timeZone") ?? []).filter(zone => !commonZones.includes(zone));
 
 function dateAtZone(stamp, zone) {
@@ -35,6 +37,7 @@ function ScheduleEditor({value, path, context, onSaved, reload}) {
   const canSave = changed && valid && !action.pending && !conflict;
   const button = enabled === value.enabled ? "Salvar alterações" : enabled ? "Ativar agenda" : "Pausar agenda";
   const extraZone = !commonZones.includes(value.timeZone) && !allZones.includes(value.timeZone);
+  const zoneOptions = [...commonZones,...(extraZone ? [value.timeZone] : []),...allZones].map(zone => ({value:zone,label:zoneLabel(zone)}));
   return <form className={s.editor} onSubmit={event => {
     event.preventDefault();
     if (canSave) action.run(path, "PUT", {enabled,localTime,timeZone,version:value.version}, onSaved);
@@ -43,11 +46,8 @@ function ScheduleEditor({value, path, context, onSaved, reload}) {
     <div className={s.fields}>
       <label className="op-field">Horário local<Input type="time" required step={60} value={localTime}
         disabled={action.pending} onChange={event => setTime(event.target.value)} /></label>
-      <label className="op-field">Fuso horário<select value={timeZone} disabled={action.pending} onChange={event => setZone(event.target.value)}>
-        {commonZones.map(zone => <option key={zone}>{zone}</option>)}
-        {extraZone && <option>{value.timeZone}</option>}
-        {allZones.length > 0 && <optgroup label="Outros fusos">{allZones.map(zone => <option key={zone}>{zone}</option>)}</optgroup>}
-      </select></label>
+      <label className="op-field">Fuso horário<Select label="Fuso horário" searchable value={timeZone} options={zoneOptions}
+        disabled={action.pending} onChange={setZone} /></label>
     </div>
     {action.error && <div role="alert" className={s.feedback}><p>{conflict ?
       "A agenda mudou desde que você a abriu. Recarregue para conferir o horário salvo." : action.error}</p>
@@ -71,15 +71,15 @@ export function DailySchedule({connectionId,context,manager}) {
       const status = value.enabled ? "Ativo" : value.version ? "Pausado" : "Desativado";
       return <>
         <div className={s.summary}><Badge>{status}</Badge><span>{value.enabled ?
-          "Diariamente às " + value.localTime + " · " + value.timeZone : "A execução automática está desligada."}</span></div>
+          "Diariamente às " + value.localTime + " · " + zoneLabel(value.timeZone) : "A execução automática está desligada."}</span></div>
         {manager && <ScheduleEditor key={value.version} value={value} path={path} context={context} onSaved={setSaved} reload={reload} />}
         {saved && <p className={s.saved} role="status">Agenda salva.</p>}
         <dl className={s.activity}>
-          {!manager && !value.enabled && <div><dt>Horário configurado</dt><dd>{value.localTime} · {value.timeZone}</dd></div>}
+          {!manager && !value.enabled && <div><dt>Horário configurado</dt><dd>{value.localTime} · {zoneLabel(value.timeZone)}</dd></div>}
           <div><dt>Próxima execução</dt><dd>{value.nextRunAt ? dateAtZone(value.nextRunAt,value.timeZone) :
             value.enabled ? "Aguardando agendamento" : "Sem execução agendada"}</dd></div>
           <div><dt>Última avaliação</dt><dd>{value.lastEvaluatedAt && <time dateTime={value.lastEvaluatedAt}>{dateAtZone(value.lastEvaluatedAt,value.timeZone)} · </time>}
-            {decisions[value.lastDecision] ?? (value.lastEvaluatedAt ? "Sem decisão registrada" : "Nenhuma avaliação ainda")}</dd></div>
+            {decisions[value.lastDecision] ?? (value.lastEvaluatedAt ? "Execução não realizada" : "Nenhuma avaliação ainda")}</dd></div>
         </dl>
         {value.lastDiagnosticId && <ButtonLink href={"#diagnosticos/" + encodeURIComponent(value.lastDiagnosticId)} size="sm" variant="secondary">Abrir diagnóstico</ButtonLink>}
       </>;
