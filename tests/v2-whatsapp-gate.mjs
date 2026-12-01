@@ -1,4 +1,4 @@
-// Production-default capability: existing lines may pair; new line creation stays hidden.
+// Production-default capability: existing lines may pair, and a manager may connect new ones (owner, 30/11/2026).
 import assert from "node:assert/strict";
 import {chromium} from "playwright";
 import {startConnectionFixture} from "./fixtures/whatsapp-connection.mjs";
@@ -16,7 +16,8 @@ try {
     try {
       await page.goto(fixture.origin+"/#whatsapps");
       await page.getByText("Linha cadastrada",{exact:true}).waitFor();
-      assert.equal(await page.getByRole("button",{name:"Conectar WhatsApp"}).count(),0);
+      // Full WhatsApp management (owner, 30/11/2026): a manager connects new numbers too.
+      if(role==="manager") assert.equal(await page.getByRole("button",{name:"Conectar WhatsApp"}).count(),1);
       await page.getByRole("button",{name:"Ver conexão de Linha cadastrada"}).click();
       if(role==="manager") {
         await page.getByRole("dialog").getByRole("button",{name:"Gerar QR Code"}).click();

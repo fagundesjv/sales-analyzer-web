@@ -67,7 +67,7 @@ function Code({line, context, refresh}) {
   const again = ["code_expired","disconnected"].includes(line.state);
   if (!on || (again && !code.wanted)) return <Button variant="primary" icon={QrCode} onClick={() => {setOn(true);if (again) code.another();}}>{line.state === "code_expired" ? "Gerar outro código" : "Gerar QR Code"}</Button>;
   return <>{code.url ? <figure className={s.code}><QrImage alt="QR Code para conectar o WhatsApp" url={code.url} width="216" height="216" />
-      <figcaption>{qrSteps.map((parts,i) => <span key={i}><Rich parts={parts} /> </span>)}</figcaption></figure> : <p role="status">{code.cut ? "Reconectando. Aguarde nesta tela." : "Preparando o código…"}</p>}
+      <figcaption>{qrSteps.map((parts,i) => <span key={i}><Rich parts={parts} /> </span>)}</figcaption></figure> : <p role="status">{code.cut ? "Reconectando. Aguarde nesta tela." : code.scanned ? "Código lido. Conectando o seu WhatsApp…" : "Preparando o código…"}</p>}
     {code.failure && <Alert tone="danger" role="alert" compact>{code.failure.message}</Alert>}
     {code.url && <p className={l.small}>{devicesFull.title} {devicesFull.text}</p>}</>;
 }

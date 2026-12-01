@@ -40,7 +40,10 @@ function CopyReply({text}) {
 export function ReplyDock({item, onUseReply, onWrite, refresh, context, title = "Sugestão da Zoe", children}) {
   const reply = item.analysis?.reply;
   const has = reply && !(reply.state === "unavailable" && !item.pendingRevision);
-  if (!has) return onWrite ? <section className={css.dock} aria-label="Responder"><div className={css.dockActions} data-alone><Button size="sm" variant="secondary" onClick={onWrite}>Escrever resposta</Button></div></section> : null;
+  // Refused by the quality check (it only postponed, or asked the client to repeat): say so, the team writes this one (owner, 01/12/2026).
+  if (!has) return onWrite ? <section className={css.dock} aria-label="Responder">
+    {reply?.state === "unavailable" && <p className={css.muted} role="status">A Zoe não achou uma mensagem boa o bastante para esta conversa. Escreva a sua resposta.</p>}
+    <div className={css.dockActions} data-alone><Button size="sm" variant="secondary" onClick={onWrite}>Escrever resposta</Button></div></section> : null;
   const stale = Boolean(item.pendingRevision);
   const ready = !stale && reply.state === "ready" && Boolean(reply.text?.trim());
   const memory = memoryReferences(item.analysis?.memorySources), memoryIds = new Set(memory.map(source => source.reference));
