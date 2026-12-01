@@ -227,6 +227,9 @@ export function ConnectedInbox({revision: listRevision, id, validId, context, se
   const [revision, setRevision] = useState(0);
   const [celebrate, setCelebrate] = useState(null);
   const detail = useV2Read(validId ? "conversations/" + id : null, context, revision);
+  // While Zoe is still writing the suggestion (or a newer reading is coming), ask again every few seconds: it shows up by itself.
+  const writing = detail.data && (detail.data.analysis?.reply?.state === "writing" || Boolean(detail.data.pendingRevision));
+  useEffect(() => {if (!writing) return;const timer = setInterval(() => setRevision(n => n + 1),6000);return () => clearInterval(timer);},[writing,id]);
   const pendingSearch = commercialView?commercialView.pending:search.trim() !== query;
   const filtered=commercialView?commercialView.filtered:!!query||!!line||!!state.period||state.favorite||!["todas",startFilter].includes(filter);
   // A company with no conversation at all is told how to start (the count of "Todas" says it); one whose queue is empty is told nobody is waiting.

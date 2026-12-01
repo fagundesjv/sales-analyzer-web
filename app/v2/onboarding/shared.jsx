@@ -51,7 +51,7 @@ export function Terms({field}) {
 
 /** The whole week, one line per day: the same editor of Empresa. */
 export function WeekEditor({hours}) {
-  return <><div className={s.editor}><HoursForm night draft={hours.draft} change={hours.change} issue={hours.issue} start={() => {}} /></div>
+  return <><div className={s.editor}><HoursForm night compact draft={hours.draft} change={hours.change} issue={hours.issue} start={() => {}} /></div>
     {hours.issue && hours.issue.field !== "timezone" && <Alert tone="danger" role="alert" compact>{hours.issue.message}</Alert>}</>;
 }
 

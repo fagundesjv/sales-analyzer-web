@@ -59,7 +59,7 @@ export function ReplyDock({item, onUseReply, onWrite, refresh, context, title = 
       </div>
       <div className={css.dockActions}>
         {ready ? (onUseReply ? <Button size="sm" variant="primary" onClick={() => onUseReply(reply.text)}>Usar na resposta</Button> : <CopyReply text={reply.text} />)
-          : refresh && <Button size="sm" variant="secondary" onClick={() => refresh()}>Atualizar sugestão</Button>}
+          : refresh && reply.state !== "writing" && <Button size="sm" variant="secondary" onClick={() => refresh()}>Atualizar sugestão</Button>}
         {onWrite && !ready && <Button size="sm" variant="secondary" onClick={onWrite}>Escrever resposta</Button>}
       </div>
     </div>

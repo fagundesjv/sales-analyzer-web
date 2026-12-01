@@ -56,6 +56,7 @@ import {CentralAi} from "./central-ai";
 import {CommercialSettings} from "./commercial-settings";
 import {ReadingSettings} from "./reading-settings-panel";
 import {MemoryContext} from "./memory-context";
+import {ReadingBanner} from "./reading-banner";
 import {CommercialInbox} from "./commercial-inbox";
 import {CommercialReport} from "./commercial-report";
 import {CommercialSales} from "./commercial-sales";
@@ -224,7 +225,7 @@ function Pages({session, onSession, route, dark, changeTheme, context, account, 
     chatHistory={isChat && <ZoeHistory history={chatHistory} route={route} />}
     dark={dark} changeTheme={changeTheme} ask={() => jump("chat")}>
     <title>{title + " · Sales Analyzer"}</title>
-    {logout.error && <p role="alert">{logout.error}</p>}{content}
+    {logout.error && <p role="alert">{logout.error}</p>}<ReadingBanner context={context} page={page} />{content}
     <ResultTour page={page} context={context} />
   </SalesFrame>;
 }

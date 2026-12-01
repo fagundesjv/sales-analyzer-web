@@ -54,10 +54,10 @@ try {
 
       item.analysis.reply = {state:"writing", text:null, evidenceIds:[]};
       await page.reload();await page.getByRole("region",{name:"Mensagens da conversa"}).waitFor();
-      await suggestion.getByText("Escrevendo…").waitFor(); // live wording of the unified card
+      await suggestion.getByText("A Zoe está escrevendo a sugestão desta conversa. Ela aparece aqui sozinha em instantes.").waitFor(); // live wording of the unified card
+      assert.equal(await suggestion.getByRole("button", {name:"Atualizar sugestão"}).count(), 0); // nothing to press while she writes
       item.analysis.reply = {state:"ready", text:"Pode informar o CEP?", evidenceIds:[sourceId]};
-      await suggestion.getByRole("button", {name:"Atualizar sugestão"}).click();
-      await suggestion.getByText("Pode informar o CEP?", {exact:true}).waitFor();
+      await suggestion.getByText("Pode informar o CEP?", {exact:true}).waitFor({timeout:15000}); // it shows up by itself
 
       item.pendingRevision = true;
       await page.reload();await page.getByRole("region",{name:"Mensagens da conversa"}).waitFor();

@@ -66,7 +66,7 @@ try {
 
     // Warm: no risk, a message still being written (a line, no button).
     const dock = async () => {await showChat(p);const text = await flat(p.getByRole("region", {name:"Sugestão da Zoe"}));await showReading(p);return text;};
-    await open(p, "Rafael Nunes");const warm = await flat(card(p));assert.match(warm, /Morno/);assert.doesNotMatch(warm, /Risco/, "sem risco, a linha não aparece");assert.match(warm, /Acompanhar a resposta do cliente/);assert.match(await dock(), /Escrevendo…/);
+    await open(p, "Rafael Nunes");const warm = await flat(card(p));assert.match(warm, /Morno/);assert.doesNotMatch(warm, /Risco/, "sem risco, a linha não aparece");assert.match(warm, /Acompanhar a resposta do cliente/);assert.match(await dock(), /A Zoe está escrevendo a sugestão desta conversa. Ela aparece aqui sozinha em instantes./);
     assert.equal(await p.getByRole("button", {name:"Usar na resposta"}).count(), 0);assert.doesNotMatch(warm, /Mensagem sugerida\s+Oi/);
     // Cold: the monthly limit is said, with no button.
     await open(p, "Bianca Rocha");const cold = await flat(card(p));assert.match(cold, /Frio/);assert.match(await dock(), /Limite do mês atingido/);assert.equal(await p.getByRole("button", {name:"Usar na resposta"}).count(), 0);
