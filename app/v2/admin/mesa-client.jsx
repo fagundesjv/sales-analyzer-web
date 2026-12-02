@@ -74,7 +74,7 @@ function Hero({row, numbers, waiting, examples, active, selectedId, onPick, onOp
 }
 
 /** "Entrar como cliente": the company is read when asked, then the dialog of the support session opens, with the place and the conversation already chosen. */
-function EnterDialog({id, role, preset, close}) {
+export function EnterDialog({id, role, preset, close}) {
   const read = useStaffRead("companies/" + id);
   if (read.data) return <SupportDialog key={preset?.place + (preset?.conversation?.id ?? "")} file={read.data} role={role} close={close} preset={preset} />;
   return <ResponsiveDialog open size="sm" title="Entrar como cliente" onClose={close}>{read.error ? <Failed error={read.error} retry={read.retry} /> : <Loading label="Carregando a empresa…" />}</ResponsiveDialog>;

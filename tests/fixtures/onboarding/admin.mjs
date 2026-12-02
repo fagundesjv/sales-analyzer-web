@@ -289,6 +289,37 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
       const {page, limit, shown} = pageOf(list, url);
       return json(res, 200, {total:list.length, page, limit, sellers:sellersOfWaits(list), items:shown.slice(0, 50).map(w => ({id:w.id, companyId:w.companyId, company:w.company, contact:w.contact, temperature:null, waitMinutes:w.waitMinutes, waitingSince:w.waitingSince, valueCents:w.valueCents, atRisk:w.atRisk, sellerId:w.sellerId, seller:w.seller, lineId:w.lineId, line:w.line, interest:null, why:w.why, lastMessage:w.lastMessage, step:null, riskCause:w.riskCause}))});
     }
+    // The pending items of every client, with what the team did with each (the API's staff_attention_log): warned, a note, put off, taken back.
+    if (path === "desk/pendencias") {
+      const key = (c, k) => c + ":" + k, log = control.attentionLog ??= new Map(), now = Date.now();
+      if (method === "POST") {
+        if (!may(who, "operate")) return refuse(res);
+        const b = await body(req), kinds = ["whatsapp_desconectado", "leitura_falhando", "leitura_atrasada", "zoe_desligada", "zoe_pausada", "plano_vencendo", "pedido_liberacao", "plano_vencido", "dono_ausente", "sem_gerente"];
+        const keys = Object.keys(b ?? {}), said = typeof b?.note === "string" ? b.note.trim() : null;
+        if (!b || keys.some(k => !["companyId", "kind", "action", "note", "hours"].includes(k)) || !kinds.includes(b.kind) || !["avisado", "nota", "adiado", "retomado"].includes(b.action) || (b.action === "adiado") !== (b.hours !== undefined) || (b.hours !== undefined && ![4, 24, 72, 168].includes(b.hours)) || (b.note !== undefined && (!said || said.length > 500))) return error(res, 400, "invalid_request", "Confira os dados.");
+        if (b.action === "nota" && !said) return error(res, 400, "note_required", "Escreva a anotação.");
+        if (!companies.has(b.companyId)) return error(res, 404, "not_found", "Registro indisponível neste acesso.");
+        const entry = {id:String(Math.round(now) + log.size), action:b.action, note:said || null, until:b.action === "adiado" ? new Date(now + b.hours * 3600000).toISOString() : null, source:"equipe", by:who.name, at:new Date(now).toISOString()};
+        log.set(key(b.companyId, b.kind), [entry, ...(log.get(key(b.companyId, b.kind)) ?? [])].slice(0, 5));note(who, b.companyId, "attention_" + b.action, {reason:b.kind});
+        return json(res, 201, entry);
+      }
+      if (method === "GET") {
+        const p = url.searchParams, scope = p.get("scope") ?? "equipe", estado = p.get("estado") ?? "abertas", sev = p.get("severidade"), q = (p.get("q") ?? "").toLowerCase();
+        if (!["equipe", "minha", "operacao"].includes(scope) || !["abertas", "adiadas", "todas"].includes(estado) || (sev && !["alta", "media"].includes(sev))) return error(res, 400, "invalid_request", "Consulta inválida.");
+        const stateOf = history => {const last = history.find(e => e.action !== "nota");
+          if (!last || last.action === "retomado" || (last.action === "adiado" && Date.parse(last.until) <= now)) return {state:"nova", since:null, until:null};
+          return last.action === "adiado" ? {state:"adiada", since:last.at, until:last.until} : {state:"avisada", since:last.at, until:null};};
+        const weight = {nova:0, avisada:1, adiada:2};
+        const every = inScope([...companies.values()].map(rowOf), scope, who).sort(deskOrder).flatMap(r => {const seen = new Set();return r.issues.flatMap(i => {
+          if (seen.has(i.kind)) return [];seen.add(i.kind);const same = r.issues.filter(x => x.kind === i.kind).length, history = log.get(key(r.account.id, i.kind)) ?? [];
+          return [{id:key(r.account.id, i.kind), companyId:r.account.id, company:r.account.name, tier:r.tier, managerId:r.account.managerId, managerName:r.account.managerName, owner:{name:r.account.owner.name, phone:r.account.owner.phone},
+            kind:i.kind, severity:i.severity, title:same > 1 ? same + " WhatsApps desconectados" : i.title, detail:i.detail, destination:i.destination ?? null, actionLabel:i.actionLabel, ...stateOf(history), history}];});})
+          .filter(i => !q || (i.company + " " + i.owner.name + " " + i.title).toLowerCase().includes(q)).sort((a, b) => weight[a.state] - weight[b.state] || Number(b.severity === "alta") - Number(a.severity === "alta"));
+        const open = every.filter(i => i.state !== "adiada"), shown = (estado === "abertas" ? open : estado === "adiadas" ? every.filter(i => i.state === "adiada") : every).filter(i => !sev || i.severity === sev);
+        return json(res, 200, {now:new Date(now).toISOString(), me:{id:who.id, name:who.name}, counts:{abertas:open.length, alta:open.filter(i => i.severity === "alta").length, novas:open.filter(i => i.state === "nova").length,
+          avisadas:open.filter(i => i.state === "avisada").length, adiadas:every.length - open.length, contas:new Set(open.map(i => i.companyId)).size}, items:shown.slice(0, 200), total:shown.length});
+      }
+    }
     if (path === "desk/wallets" && method === "GET") {
       const rows = [...companies.values()].map(rowOf), managers = staff.filter(x => ["owner", "account_manager"].includes(x.role) && x.active && x.activated);
       const wallet = (manager, active) => {

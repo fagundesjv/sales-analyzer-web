@@ -9,10 +9,11 @@ import {ResponsiveDialog} from "../../../src/ui/os/responsive-dialog";
 import {IconAction} from "../../../src/ui/os/icon-action";
 import {staffRequest, useStaffRead} from "../../../lib/staff-client";
 import {accountsHash, deskQuery, plural, viewOf} from "../../../lib/staff-rules.mjs";
-import {badgeOf, deskInitials, scopeOf, scopeTitle, summaryOf, tierOrder} from "../../../lib/desk-rules.mjs";
+import {badgeOf, deskInitials, scopeOf, scopePages, scopeTitle, summaryOf, tierOrder} from "../../../lib/desk-rules.mjs";
 import css from "./mesa.module.css";
 import {Failed, Loading, NotFound} from "./parts";
 import {useCounting, useEveryMinute} from "./desk";
+import {Pendencias} from "./mesa-pendencias";
 import {Results} from "./mesa-results";
 import {Wallets} from "./mesa-wallets";
 import {Client} from "./mesa-client";
@@ -153,14 +154,14 @@ export function Mesa({session, here, onSession}) {
   const lookup = useStaffRead(chosen && data && !known ? deskQuery({view:"todas", q:""}, role) + "&limit=100" : null);
   const current = known ?? (chosen ? lookup.data?.items.find(row => row.account.id === chosen) ?? null : rows[0] ?? items[0] ?? null);
   const go = (next = {}) => {window.location.hash = accountsHash({view, ...next}, role);};
-  const open = id => {window.location.hash = accountsHash({id, view:scope === "resultados" || scope === "carteiras" ? undefined : view}, role);};
+  const open = id => {window.location.hash = accountsHash({id, view:scopePages.includes(scope) ? undefined : view}, role);};
   // "[" and "]" open the previous and the next client.
   const currentId = current?.account.id ?? null;
   useEffect(() => {
     const press = event => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target) || document.querySelector('[role="dialog"], [role="menu"], dialog[open]')) return;
       const step = event.key === "]" ? 1 : event.key === "[" ? -1 : 0;
-      if (!step || !rows.length || scope === "carteiras" || scope === "resultados") return;
+      if (!step || !rows.length || scopePages.includes(scope)) return;
       event.preventDefault();
       const index = rows.findIndex(row => row.account.id === currentId);
       open(rows[(Math.max(0, index) + step + rows.length) % rows.length].account.id);
@@ -173,14 +174,15 @@ export function Mesa({session, here, onSession}) {
     {id:"minha", label:first + " · " + mine, active:scope === "minha", go:() => go({view:"minha", id:chosen ?? ""})},
     {id:"todas", label:"Equipe · " + plural(team, "cliente", "clientes"), active:scope === "todas", go:() => go({view:"todas", id:chosen ?? ""})},
     {id:"operacao", label:"Em operação · " + operation, active:scope === "operacao", go:() => go({view:"operacao", id:chosen ?? ""})},
+    {id:"pendencias", label:"Pendências" + (data?.totals?.contasComPendencia ? " · " + data.totals.contasComPendencia : ""), active:scope === "pendencias", go:() => {window.location.hash = "contas/pendencias";}},
     {id:"resultados", label:"Resultados", active:scope === "resultados", go:() => {window.location.hash = "contas/resultados";}},
     {id:"carteiras", label:"Carteiras", active:scope === "carteiras", go:() => {window.location.hash = "contas/carteiras";}},
   ];
   return <div className={css.desk} data-scope={scope}>
-    <Rail title={scopeTitle[scope]} scopes={scopes} rows={rows} offline={offline} totals={data?.totals} selectedId={scope === "resultados" || scope === "carteiras" ? null : currentId} onSelect={open}
-      records={() => {window.location.hash = "contas/cadastro";}} asked={here.params.get("buscar") === "1" && scope !== "resultados" && scope !== "carteiras"}
+    <Rail title={scopeTitle[scope]} scopes={scopes} rows={rows} offline={offline} totals={data?.totals} selectedId={scopePages.includes(scope) ? null : currentId} onSelect={open}
+      records={() => {window.location.hash = "contas/cadastro";}} asked={here.params.get("buscar") === "1" && !scopePages.includes(scope)}
       onAsked={() => window.history.replaceState(null, "", "#" + accountsHash({id:chosen ?? "", view}, role))} />
-    {scope === "resultados" ? <Results /> : scope === "carteiras" ? <Wallets session={session} /> :
+    {scope === "pendencias" ? <Pendencias session={session} /> : scope === "resultados" ? <Results /> : scope === "carteiras" ? <Wallets session={session} /> :
       read.error && !data ? <div className={css.inboxEmpty}><Failed error={read.error} retry={read.retry} /></div> : !data ? <div className={css.inboxEmpty}><Loading label="Carregando as contas…" /></div> :
       chosen && !current ? (lookup.data || lookup.error ? <NotFound /> : <div className={css.inboxEmpty}><Loading label="Carregando a conta…" /></div>) :
       current ? <Client key={current.account.id} row={current} examples={preview.data?.desk?.[current.account.id] ?? null} session={session} totals={data.totals} reload={read.retry} /> :

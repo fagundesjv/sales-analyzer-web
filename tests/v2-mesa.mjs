@@ -67,7 +67,7 @@ try {
     assert.deepEqual(await faces(p).evaluateAll(list => list.map(x => x.querySelector("span:last-child").textContent)), tierOrder.flatMap(tier => online.filter(x => x.tier === tier)).map(x => badgeOf(x).text), "o número sob o rosto");
     assert.equal(await faces(p).first().getAttribute("aria-current"), "page", "abre na primeira, a que mais precisa");
     const bar = p.getByRole("navigation", {name:"Clientes"});assert.match(await bar.innerText(), new RegExp(data.totals.leadsEmRisco + "\\s*em risco\\s*" + data.totals.esperando + "\\s*esperando"));
-    assert.deepEqual(await p.getByRole("group", {name:"Quais clientes"}).getByRole("button").allInnerTexts(), ["Helena · " + data.scopes.minha, "Equipe · " + data.scopes.equipe + " clientes", "Em operação · " + data.scopes.operacao, "Resultados", "Carteiras"]);
+    assert.deepEqual(await p.getByRole("group", {name:"Quais clientes"}).getByRole("button").allInnerTexts(), ["Helena · " + data.scopes.minha, "Equipe · " + data.scopes.equipe + " clientes", "Em operação · " + data.scopes.operacao, "Pendências · " + data.totals.contasComPendencia, "Resultados", "Carteiras"]);
     // The keys: "]" and "[" walk the faces, "/" opens the search that leads to a client.
     const first = p.url();await p.keyboard.press("]");await p.waitForFunction(old => location.href !== old && document.querySelectorAll('nav[aria-label="Clientes"] [role="list"] button')[1]?.getAttribute("aria-current") === "page", first);
     await p.keyboard.press("[");await p.waitForFunction(() => document.querySelector('nav[aria-label="Clientes"] [role="list"] button').getAttribute("aria-current") === "page");
