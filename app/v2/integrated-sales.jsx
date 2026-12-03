@@ -220,7 +220,7 @@ function Pages({session, onSession, route, dark, changeTheme, context, account, 
   else if (page === "catalogo") content = <ConnectedCatalog session={session} context={context} />;
   else if (page === "plano") content = <ConnectedCredits session={session} context={context} />;
   else content = <DetailPage title={title}><DetailText>Esta área ainda não está disponível.</DetailText>
-    <a href="#entrada">Abrir conversas</a></DetailPage>;
+    <ButtonLink href="#entrada">Abrir conversas</ButtonLink></DetailPage>;
   return <SalesFrame route={routePath} area={area} title={title} live={{session, logout:signOut}} threads={{}}
     chatHistory={isChat && <ZoeHistory history={chatHistory} route={route} />}
     dark={dark} changeTheme={changeTheme} ask={() => jump("chat")}>

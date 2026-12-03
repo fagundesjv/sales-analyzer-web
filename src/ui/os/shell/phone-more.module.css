@@ -1,0 +1,43 @@
+/* The "Mais" sheet of the phone app: it rises from the bottom, over the tab bar, like a native sheet. */
+.layer { position: fixed; inset: 0; z-index: var(--z-drawer, 60); pointer-events: none; }
+.layer[data-open] { pointer-events: auto; }
+.veil { position: absolute; inset: 0; border: 0; background: rgb(0 0 0 / .42); opacity: 0; transition: opacity .24s ease; cursor: default; }
+.layer[data-open] .veil { opacity: 1; }
+.sheet {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: flex; flex-direction: column; max-height: min(86dvh, 720px);
+  padding: 6px 0 max(12px, env(safe-area-inset-bottom));
+  border-radius: 18px 18px 0 0;
+  background: var(--paper); color: var(--ink);
+  box-shadow: 0 -12px 40px rgb(0 0 0 / .22);
+  transform: translateY(104%);
+  transition: transform .32s cubic-bezier(.2, .9, .25, 1);
+}
+.layer[data-open] .sheet { transform: none; }
+.grip { align-self: center; width: 36px; height: 5px; margin: 2px 0 6px; border-radius: 999px; background: var(--line-strong, var(--line)); }
+.head { display: flex; align-items: center; gap: 12px; padding: 4px 16px 12px; }
+.avatar { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--well, var(--paper-sunken)); color: var(--ink); font: 600 16px/1 var(--font); }
+.who { display: grid; flex: 1; min-width: 0; gap: 1px; }
+.who strong { overflow: hidden; font: 600 16px/1.25 var(--font); text-overflow: ellipsis; white-space: nowrap; }
+.who small { overflow: hidden; color: var(--muted); font: 400 13px/1.3 var(--font); text-overflow: ellipsis; white-space: nowrap; }
+.close { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--well, var(--paper-sunken)); color: var(--muted); }
+.body { overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 4px; }
+.group { margin-top: 14px; }
+.group:first-child { margin-top: 0; }
+.group h3 { margin: 0 4px 6px; color: var(--muted); font: 500 12px/1.3 var(--font); text-transform: uppercase; letter-spacing: .04em; }
+.group ul { margin: 0; padding: 0; list-style: none; overflow: hidden; border-radius: 14px; background: var(--well, var(--paper-sunken)); }
+.group li + li .row::before { content: ""; position: absolute; top: 0; left: 52px; right: 0; border-top: .5px solid var(--line); }
+.row {
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 14px;
+  border: 0; background: transparent; color: var(--ink); font: 400 15px/1.3 var(--font); text-align: start; text-decoration: none;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.row:active { background: var(--paper-hover, rgb(127 127 127 / .12)); }
+.row:focus-visible { outline: 2px solid var(--focus-color); outline-offset: -2px; }
+.row[data-danger] { color: var(--danger, #d4483b); }
+.icon { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 7px; background: var(--paper); color: inherit; }
+.label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detail { color: var(--muted); font-size: 14px; }
+.chevron { flex: none; color: var(--muted); opacity: .6; }
+@media (prefers-reduced-motion: reduce) { .veil, .sheet { transition: none; } }
+@media (min-width: 601px) { .layer { display: none; } }

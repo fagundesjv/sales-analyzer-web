@@ -25,6 +25,8 @@ import {
   Trophy,
   Wallet,
   Users,
+  LogOut,
+  Menu as MenuIcon,
 } from "lucide-react";
 import {
   OsShell,
@@ -58,6 +60,8 @@ const sections = [
   item("dashboard", "Resultados", ChartColumn),
 ];
 const assistant = item("chat", "Chat da Zoe", Sparkles);
+// On a phone the app has a tab bar (owner, 03/12: "estilo app mobile nativo"): the Zoe is a tab, the rest lives in "Mais".
+const phoneZoe = { ...assistant, label: "Zoe" };
 const settings = {...item("conexao", "Ajustes", Settings2), href:"#empresa"};
 const families = {
   tarefas: [item("tarefas", "Agenda", CalendarCheck)],
@@ -265,6 +269,33 @@ export function SalesFrame({
         onSelect: () => go("zoe/" + key),
       })),
   ] : [];
+  // A conversation open on a phone is a pushed screen: its own bar, no tab bar.
+  const phoneThread = path === "conversa" || (path === "entrada" && (!!threadId || contactId === "rodada"));
+  const accountName = live ? live.session.user.name : ops.profile.name;
+  const phoneMore = {
+    label: "Mais",
+    icon: MenuIcon,
+    title: accountName || "Minha conta",
+    subtitle: live?.session.workspace.name || undefined,
+    owns: ["conexao"],
+    groups: [
+      ...[...new Set(settingsSections.map((x) => x.group))].map((group) => ({
+        id: group,
+        label: group,
+        items: settingsSections
+          .filter((x) => x.group === group)
+          .map((x) => ({ id: x.id, label: x.title, icon: x.icon, href: x.id === "uso" ? "#uso/ajustes" : "#" + x.id })),
+      })),
+      {
+        id: "conta",
+        label: "Conta",
+        items: [
+          { id: "tema", label: "Tema escuro", icon: dark ? Moon : Sun, detail: dark ? "Ligado" : "Desligado", onSelect: changeTheme },
+          ...(live ? [{ id: "sair", label: "Sair da conta", icon: LogOut, onSelect: live.logout, danger: true }] : []),
+        ],
+      },
+    ],
+  };
   return (
     <>
       <OsShell
@@ -276,8 +307,10 @@ export function SalesFrame({
         }
         home="#entrada"
         areas={sections}
-        phoneAreas={(!isChat && path !== "conversa"
-          && (path !== "entrada" || (!threadId && contactId !== "rodada"))) ? [...sections, settings] : undefined}
+        phoneAreas={!phoneThread ? [...sections, phoneZoe] : undefined}
+        phoneMore={phoneMore}
+        phoneBarHidden={phoneThread}
+        phoneBackToMore={family === "conexao" && path !== "conversa"}
         lower={[assistant, settings]}
         active={family}
         location={route}
