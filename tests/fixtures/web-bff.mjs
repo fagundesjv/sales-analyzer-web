@@ -29,8 +29,8 @@ export async function startFixtureWeb(bundle,port,handle,{localhostAlias=false,r
   });
   const apiOrigin=upstream?.origin ?? await listen(api,0);
   let bff,admin=null;
-  const mime={".js":"text/javascript",".css":"text/css",".html":"text/html",".svg":"image/svg+xml",
-    ".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp",".ttf":"font/ttf",".woff2":"font/woff2",".json":"application/json"};
+  const mime={".js":"text/javascript",".mjs":"text/javascript",".wasm":"application/wasm",".bcmap":"application/octet-stream",".pfb":"application/octet-stream",".otf":"font/otf",".css":"text/css",".html":"text/html",".svg":"image/svg+xml",
+    ".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp",".ttf":"font/ttf",".woff2":"font/woff2",".json":"application/json",".icc":"application/octet-stream"};
   const web=createServer(async(req,res) => {
     if (req.url.startsWith("/api/v2/")) return bff(req,res);
     // What the V1 shows and the V2 does not record: only this preview answers it, always as an example. The product's BFF has no such route (404).

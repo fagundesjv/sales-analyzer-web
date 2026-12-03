@@ -5,6 +5,7 @@ import {fileURLToPath} from "node:url";
 import {dirname,join,relative} from "node:path";
 import {execFileSync} from "node:child_process";
 import {tmpdir} from "node:os";
+import {preparePdfAssets} from './pdf-assets.mjs';
 
 const root = fileURLToPath(new URL("../",import.meta.url));
 const accessMode = process.env.NEXT_PUBLIC_SALES_ACCESS_MODE || "private";
@@ -45,6 +46,8 @@ try {
   await mkdir(join(stage,"public/assets"),{recursive:true});
   for (const name of ["sales-mark.svg","contato.svg","idle_thumbnail.png","whatsapp.svg","nowz.png","datacrazy.png","hubspot.svg","pipedrive.svg","meta.svg"])
     await cp(join(root,"public/assets",name),join(stage,"public/assets",name));
+  // Keep PDF decoding/fonts inside the package: customer documents never use a remote viewer.
+  await preparePdfAssets(join(stage,'public'));
   await mkdir(join(stage,"public/zoe-avatar"));
   for (const entry of await readdir(join(root,"public/zoe-avatar"),{withFileTypes:true})) {
     if (entry.isFile() && (entry.name === "manifest.json" || /^[\w-]+\.png$/.test(entry.name)))
@@ -54,7 +57,7 @@ try {
   await cp(join(root,"public/propostas"),join(stage,"public/propostas"),{recursive:true});
   const hash = createHash("sha256");
   await hashSources(hash,stage,"");
-  for (const path of ["server/private-web.mjs","server/v2-bff.mjs","server/admin-bff.mjs","server/staff-bff.mjs","scripts/package-private.mjs",
+  for (const path of ["server/private-web.mjs","server/v2-bff.mjs","server/admin-bff.mjs","server/staff-bff.mjs","scripts/package-private.mjs","scripts/pdf-assets.mjs",
     "deploy/private/Dockerfile","deploy/private/.dockerignore","deploy/private/compose.web.yaml",
     "deploy/private/compose.traefik.yaml"]) {
     const bytes = await readFile(join(root,path));
