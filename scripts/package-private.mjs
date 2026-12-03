@@ -1,5 +1,5 @@
 // Build from an allowlisted checkout without project env files. Do not pass service credentials to Next.
-import {cp, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFile} from "node:fs/promises";
+import {cp, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, stat, symlink, writeFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
 import {fileURLToPath} from "node:url";
 import {dirname,join,relative} from "node:path";
@@ -41,10 +41,14 @@ try {
       const path = relative(root,source);
       return !["app/lp","app/telas","app/portal"].includes(path) && !path.split("/").some(part=>part.startsWith("."));
     }});
+  // The public page of the V2 lives in app/landing and is published at /lp. The old app/lp of the import stays out of the package.
+  await rename(join(stage,"app/landing"),join(stage,"app/lp"));
   await symlink(join(root,"node_modules"),join(stage,"node_modules"),"dir");
   await mkdir(join(stage,"public/assets"),{recursive:true});
   for (const name of ["sales-mark.svg","contato.svg","idle_thumbnail.png","whatsapp.svg","nowz.png","datacrazy.png","hubspot.svg","pipedrive.svg","meta.svg","manifest.json"])
     await cp(join(root,"public/assets",name),join(stage,"public/assets",name));
+  // The screens of the app shown on the public page (/lp), captured from the local preview with example data.
+  await cp(join(root,"public/assets/lp"),join(stage,"public/assets/lp"),{recursive:true});
   await mkdir(join(stage,"public/zoe-avatar"));
   for (const entry of await readdir(join(root,"public/zoe-avatar"),{withFileTypes:true})) {
     if (entry.isFile() && (entry.name === "manifest.json" || /^[\w-]+\.png$/.test(entry.name)))
@@ -70,8 +74,9 @@ try {
   const bundle = await mkdtemp(join(dest,"sales-v2-web-"));
   await writeFile(join(bundle,"REVISION"),revision + "\n");
   await mkdir(join(bundle,"site/_next"),{recursive:true});
+  await mkdir(join(bundle,"site/lp"));
   await mkdir(join(bundle,"server"));
-  for (const path of ["index.html","assets","zoe-avatar","propostas","_next/static"])
+  for (const path of ["index.html","lp/index.html","assets","zoe-avatar","propostas","_next/static"])
     await cp(join(out,path),join(bundle,"site",path),{recursive:true});
   for (const path of ["v2-bff.mjs","admin-bff.mjs","staff-bff.mjs","private-web.mjs"])
     await cp(join(root,"server",path),join(bundle,"server",path));

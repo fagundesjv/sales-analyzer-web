@@ -1,0 +1,36 @@
+/* The features: one card per feature, the sentence on top and a crop of the real screen anchored to the corner, as product pages do. */
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; }
+.card { transition: transform 320ms var(--ease-out); }
+.card:hover { transform: translateY(-4px); }
+.card:hover .picture img { transform: translate(-6px, -6px); }
+.picture img { transition: transform 500ms var(--ease-out); }
+.card { position: relative; display: flex; color: var(--body); flex-direction: column; min-height: 520px; overflow: hidden; border-radius: 24px; background: #fff; }
+.card[data-area="foco"] { grid-column: span 7; }
+.card[data-area="corte"] { grid-column: span 5; background: var(--lime); }
+.card[data-area="analise"] { grid-column: span 5; }
+.card[data-area="sugestao"] { grid-column: span 7; }
+.card[data-area="catalogo"] { grid-column: span 7; }
+.card[data-area="produtos"] { grid-column: span 5; }
+.text { padding: 28px 28px 0; }
+.text h3 { margin: 0; color: var(--ink); font: 500 17px/1.35 var(--font); letter-spacing: -.01em; }
+.text p { max-width: 46ch; margin: 6px 0 0; font: 400 14.5px/1.55 var(--font); }
+.card[data-area="corte"] .text p { color: #3d4f2c; }
+.picture { position: relative; flex: 1; min-height: 0; margin-top: 24px; }
+.picture img { position: absolute; top: 0; left: 28px; width: calc(100% - 28px); height: auto; border-radius: 14px 0 0 0; box-shadow: 0 1px 2px rgb(18 21 28 / .06), 0 24px 50px -24px rgb(18 21 28 / .35); }
+.card[data-area="produtos"] .picture img { left: 50%; width: min(86%, 440px); translate: -50% 0; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgb(18 21 28 / .08), 0 30px 60px -30px rgb(18 21 28 / .4); }
+
+@media (max-width: 1080px) {
+  .card[data-area] { grid-column: span 12; min-height: 480px; }
+}
+@media (max-width: 860px) {
+  .grid { gap: 8px; margin-inline: -8px; }
+  .card[data-area] { min-height: 0; border-radius: 20px; }
+  .text { padding: 22px 18px 0; }
+  .picture { flex: none; height: 250px; margin-top: 18px; }
+  .picture img { left: 18px; width: 150%; }
+  .card[data-area="catalogo"] .picture img { width: 200%; }
+  .card[data-area="analise"] .picture img { width: calc(100% - 18px); }
+  .card[data-area="sugestao"] .picture img { top: auto; bottom: 0; width: calc(100% - 18px); border-radius: 14px 0 0 0; }
+  .card[data-area="produtos"] .picture { height: 270px; }
+  .card[data-area="produtos"] .picture img { width: 88%; }
+}

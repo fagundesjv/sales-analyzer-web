@@ -31,6 +31,8 @@ if (!/^sha256:[0-9a-f]{64}$/.test(revision)) throw new Error("Revisão do pacote
 const health = JSON.stringify({status:"ok",revision});
 const html = await readFile(join(site,"index.html"));
 if (!html.includes('data-sales-mode="integrated"')) throw new Error("Build integrado da V2 ausente.");
+// The public page of the product: static, without session or BFF, and the only page meant to be found by search.
+const landing = await readFile(join(site,"lp","index.html"));
 
 const types = {".js":"text/javascript",".css":"text/css",".woff2":"font/woff2",".woff":"font/woff",
   ".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp",".svg":"image/svg+xml",".ico":"image/x-icon",
@@ -58,6 +60,10 @@ const server = http.createServer({requestTimeout:20000,headersTimeout:12000}, as
   if (!["GET","HEAD"].includes(req.method)) return res.writeHead(405,{Allow:"GET, HEAD"}).end();
   const path = req.url.split("?")[0];
   if (path === "/healthz") return res.writeHead(200,{"Content-Type":"application/json"}).end(health);
+  if (path === "/lp" || path === "/lp/") {
+    res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Content-Length":landing.length});
+    return res.end(req.method === "HEAD" ? undefined : landing);
+  }
   if (path === "/" || path === "/portal/" || /^\/criar-conta(?:\/[^/]{0,40})?\/?$/.test(path) || (admin && staffPage.test(path))) {
     if (path.startsWith("/criar-conta") || path.startsWith("/dashboard") || path.startsWith("/equipe")) res.setHeader("X-Robots-Tag","noindex");
     res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Content-Length":html.length});
