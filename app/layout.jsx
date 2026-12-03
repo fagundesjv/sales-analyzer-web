@@ -8,7 +8,7 @@ export const metadata = {
     "Recupere vendas pela análise das conversas e dos retornos da operação comercial.",
   robots: { index: false, follow: false },
   // Added to the home screen, it opens as an app: full screen, no browser bars.
-  manifest: "/manifest.webmanifest",
+  manifest: "/assets/manifest.json",
   appleWebApp: { capable: true, title: "Zoe", statusBarStyle: "default" },
 };
 export const viewport = {

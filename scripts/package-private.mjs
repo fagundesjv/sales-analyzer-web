@@ -43,10 +43,8 @@ try {
     }});
   await symlink(join(root,"node_modules"),join(stage,"node_modules"),"dir");
   await mkdir(join(stage,"public/assets"),{recursive:true});
-  for (const name of ["sales-mark.svg","contato.svg","idle_thumbnail.png","whatsapp.svg","nowz.png","datacrazy.png","hubspot.svg","pipedrive.svg","meta.svg"])
+  for (const name of ["sales-mark.svg","contato.svg","idle_thumbnail.png","whatsapp.svg","nowz.png","datacrazy.png","hubspot.svg","pipedrive.svg","meta.svg","manifest.json"])
     await cp(join(root,"public/assets",name),join(stage,"public/assets",name));
-  // Added to the home screen, the phone opens the app full screen (owner, 03/12: "estilo app mobile nativo").
-  await cp(join(root,"public/manifest.webmanifest"),join(stage,"public/manifest.webmanifest"));
   await mkdir(join(stage,"public/zoe-avatar"));
   for (const entry of await readdir(join(root,"public/zoe-avatar"),{withFileTypes:true})) {
     if (entry.isFile() && (entry.name === "manifest.json" || /^[\w-]+\.png$/.test(entry.name)))
