@@ -5,6 +5,7 @@ const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const attendance = "conversations/" + uuid + "/attendance";
 const attendanceStart = new RegExp("^" + attendance + "$");
 const attendanceSend = new RegExp("^" + attendance + "/messages$");
+const conversationMedia = new RegExp('^conversations/' + uuid + '/media/[A-Za-z0-9_-]{1,340}$');
 const routes = [
   ["POST", "auth/session"], ["DELETE", "auth/session"], ["GET", "session"],
   ["POST", "auth/recovery"], ["POST", "auth/recovery/confirm"],
@@ -44,6 +45,7 @@ const routes = [
   ["POST", "memory/materials"], ["GET", "memory/materials/"+uuid],
   ["GET", "sources/capabilities"], ["POST", "sources/nowz"],
   ["GET", attendance], ["POST", attendance], ["POST", attendance + "/messages"],
+  ["GET", 'conversations/' + uuid + '/media/[A-Za-z0-9_-]{1,340}'],
   ["PUT", "conversations/" + uuid + "/favorite"], ["PUT", "conversations/" + uuid + "/outcome"],
   ["GET", "focus"], ["POST", "focus"], ["PATCH","focus/" + uuid],
   ["GET","returns"], ["POST","returns"], ["PATCH","returns/" + uuid],
@@ -219,7 +221,8 @@ export function createV2Bff({apiOrigin, webOrigin, serviceKey, adminKey, network
       const importing = req.method === "POST" && path.startsWith("catalog/imports/");
       // What talks to the WhatsApp before it answers.
       const talking = lineWork.test(path) || (req.method === "DELETE" && path.startsWith("lines/"));
-      const deadline = importing ? 45000 : preparingLine || talking ? 25000 : upstreamDeadlines.get(path) ?? 9000;
+      const fileRequest = conversationMedia.test(path);
+      const deadline = fileRequest ? 50000 : importing ? 45000 : preparingLine || talking ? 25000 : upstreamDeadlines.get(path) ?? 9000;
       const upstream = (endpoint, options) => fetch(api.origin + "/v1/" + endpoint, {
         headers, redirect: "error", signal: AbortSignal.timeout(deadline), ...options,
       });
@@ -238,6 +241,22 @@ export function createV2Bff({apiOrigin, webOrigin, serviceKey, adminKey, network
       if (response.status === 204 || (logout && response.ok)) {
         if (logout) res.setHeader("Set-Cookie", cookieName + "=; Max-Age=0" + cookieScope);
         return send(204);
+      }
+      if (fileRequest && response.ok) {
+        // Only the requested file crosses this boundary; provider headers and credentials stay private.
+        const chunks = [];let size=0;
+        for await (const chunk of response.body) {
+          size+=chunk.length;
+          if (size>25*1024*1024) {await response.body.cancel().catch(()=>{});throw fail(413,'O arquivo ultrapassa o limite de 25 MB.');}
+          chunks.push(chunk);
+        }
+        if (!size) throw fail(502,'O arquivo chegou vazio. Tente novamente.');
+        const mime=response.headers.get('content-type')?.split(';')[0] || 'application/octet-stream';
+        const safe=/^(?:image\/(?:jpeg|png|gif|webp|avif|bmp)|audio\/[a-z0-9.+-]+|video\/[a-z0-9.+-]+|application\/pdf)$/.test(mime);
+        res.setHeader('Content-Type',safe?mime:'application/octet-stream');
+        res.setHeader('Content-Length',size);
+        res.setHeader('Content-Disposition','attachment');
+        res.statusCode=200;return res.end(Buffer.concat(chunks));
       }
       const data = await response.json();
       if (enrolling && ["signup_invalid_proof","signup_account_exists"].includes(data.error?.code))

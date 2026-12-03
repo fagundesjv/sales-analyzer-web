@@ -1,7 +1,7 @@
 "use client";
 import {useEffect, useRef, useState} from "react";
 import {Alert, Avatar, Button, ButtonLink, SearchField} from "@content-ventures/design-system/v3";
-import {ArrowLeft, AudioLines, CalendarClock, CheckCheck, ChevronRight, CircleMinus, FileText, Image as ImageIcon, MessageCircle, ScanText, SearchX, Star, Trophy, Video} from "lucide-react";
+import {ArrowLeft, CalendarClock, CheckCheck, ChevronRight, CircleMinus, MessageCircle, ScanText, SearchX, Star, Trophy} from "lucide-react";
 import {IconAction} from "../../src/ui/os/icon-action";
 import {FocusBar, ScheduleReturn} from "./seller-work";
 import {Pills} from "../../src/ui/os/pills";
@@ -26,6 +26,7 @@ import {paceMarks, spansDays, threadRows} from "../../lib/cut-point.mjs";
 import cut from "./cut-point.module.css";
 import view from "./conversation.module.css";
 import {AnalysisCard, TemperaturePill} from "./analysis-card";
+import {ConversationMedia} from './conversation-media';
 
 const choices = [
   {status:"won",label:"Venda ganha",icon:Trophy},
@@ -71,17 +72,14 @@ function OutcomeDialog({item, context, confirming, close, saved, reload}) {
       </form>}
   </ResponsiveDialog>;
 }
-// What is not text is named for what it is. The words under an audio or a picture are what was heard or seen, and say so.
-const mediaKinds = {audio:["Áudio",AudioLines],image:["Imagem",ImageIcon],video:["Vídeo",Video],document:["Documento",FileText]};
-const placeholders = {"[Áudio]":"audio","[Imagem]":"image","[Vídeo]":"video","[Documento]":"document","[Ligação]":"call"};
-function MessageBody({msg}) {
+// Originals remain interactive even when an older reading lacks the newer file metadata.
+const mediaKinds = new Set(['audio','image','video','document']);
+const placeholders = {"[Áudio]":"audio","[Audio]":"audio","[Imagem]":"image","[Foto]":"image","[Figurinha]":"image","[Vídeo]":"video","[Video]":"video","[Documento]":"document","[Arquivo]":"document","[Ligação]":"call"};
+function MessageBody({msg,conversationId,context}) {
   const kind = msg.media?.kind ?? placeholders[msg.text?.trim()];
   if (!kind) return <p>{msg.text}</p>;
-  const [label,Icon] = mediaKinds[kind] ?? ["Mídia",FileText];
-  const state = msg.media?.state, duration = Number.isFinite(msg.media?.seconds) ? " · " + Math.floor(msg.media.seconds / 60) + ":" + String(Math.round(msg.media.seconds) % 60).padStart(2,"0") : "";
-  const heard = state === "completed" && msg.text && !placeholders[msg.text.trim()];
-  return <><div className={view.media}><Icon size={18} aria-hidden="true" /><span><strong>{label}{duration}</strong>{!heard && <> · {state === "pending" ? "a Zoe ainda está ouvindo" : "ainda não dá para abrir aqui"}</>}</span></div>
-    {heard && <p>{kind === "audio" ? "Transcrição: " : "O que a Zoe leu: "}{msg.text}</p>}</>;
+  if (mediaKinds.has(kind) && msg.externalId) return <ConversationMedia key={JSON.stringify([conversationId,msg.externalId,context])} msg={{...msg,media:{...msg.media,kind}}} conversationId={conversationId} context={context} />;
+  return <p>{kind==='call'?'Ligação registrada no WhatsApp.':msg.text}</p>;
 }
 function Thread({item, context, session, refresh, focus, evidence, initialOpportunityId, backHref="#entrada"}) {
   const cited = useRef(null);
@@ -152,7 +150,7 @@ function Thread({item, context, session, refresh, focus, evidence, initialOpport
         return <div className={css.message + (row.impact ? " " + cut.impact : "")} data-out={outbound} key={entry.key}
           {...(highlighted ? {ref:cited,tabIndex:-1,"data-highlight":true,"aria-label":"Trecho citado pela Zoe",role:"group"} : {})}>
           <small>{outbound ? "Equipe" : "Cliente"} · {new Date(entry.at).toLocaleString("pt-BR")}
-            {entry.receipt && " · "+receiptLabel(entry.receipt.status,info?.mode)}</small><MessageBody msg={msg} />
+            {entry.receipt && " · "+receiptLabel(entry.receipt.status,info?.mode)}</small><MessageBody msg={msg} conversationId={item.id} context={context} />
         </div>;
       }) : <EmptyState size="compact" icon={MessageCircle} preview="inbox" title="Sem mensagens nesta leitura"
         description="Os trechos de conversa disponíveis aparecerão aqui após a análise." />}

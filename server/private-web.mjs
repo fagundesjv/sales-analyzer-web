@@ -32,9 +32,9 @@ const health = JSON.stringify({status:"ok",revision});
 const html = await readFile(join(site,"index.html"));
 if (!html.includes('data-sales-mode="integrated"')) throw new Error("Build integrado da V2 ausente.");
 
-const types = {".js":"text/javascript",".css":"text/css",".woff2":"font/woff2",".woff":"font/woff",
+const types = {".js":"text/javascript",".mjs":"text/javascript",".wasm":"application/wasm",".bcmap":"application/octet-stream",".pfb":"application/octet-stream",".otf":"font/otf",".css":"text/css",".woff2":"font/woff2",".woff":"font/woff",
   ".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp",".svg":"image/svg+xml",".ico":"image/x-icon",
-  ".json":"application/json",".ttf":"font/ttf"};
+  ".json":"application/json",".ttf":"font/ttf",".icc":"application/octet-stream"};
 const assets = new Map();
 async function index(directory) {
   for (const entry of await readdir(join(site,directory),{withFileTypes:true})) {

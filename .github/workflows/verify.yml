@@ -22,7 +22,7 @@ jobs:
       - run: npm install --global pnpm@10.33.0 --ignore-scripts --no-audit --no-fund
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - name: BFF boundaries and commercial contracts
-        run: node --test tests/v2-private-origin.mjs tests/v2-opportunities-bff.mjs tests/v2-suggestion-bff.mjs
+        run: node --test tests/v2-private-origin.mjs tests/v2-opportunities-bff.mjs tests/v2-suggestion-bff.mjs tests/v2-conversation-media-bff.mjs tests/conversation-file-preview.mjs
       - name: Build the integrated production package
         env:
           NEXT_PUBLIC_SALES_ACCESS_MODE: public
@@ -33,6 +33,7 @@ jobs:
         run: |
           PACKAGE_DIR=$(find .artifacts -maxdepth 1 -type d -name 'sales-v2-web-*' -print -quit)
           test -n "$PACKAGE_DIR"
+          node tests/v2-pdf-assets.mjs "$PACKAGE_DIR"
           node tests/v2-opportunities.mjs "$PACKAGE_DIR"
           node tests/v2-suggestion.mjs "$PACKAGE_DIR"
           node tests/v2-loading-states.mjs "$PACKAGE_DIR"
