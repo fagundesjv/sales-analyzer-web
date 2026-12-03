@@ -32,7 +32,7 @@ const settle = async check => {for (let i = 0; i < 80; i++) {if (await check()) 
 
 try {
   await step("entrar: e-mail e senha", async () => {
-    await p.goto(web.origin + "/equipe");await p.locator("#staff-email").fill(owner.email);await p.locator("#staff-password").fill(owner.password);await p.getByRole("button", {name:"Entrar"}).click();
+    await p.goto(web.origin + "/dashboard");await p.locator("#staff-email").fill(owner.email);await p.locator("#staff-password").fill(owner.password);await p.getByRole("button", {name:"Entrar"}).click();
     await p.getByRole("heading", {name:"Cadastre o segundo fator"}).or(p.locator("#factor-code")).first().waitFor();
   });
   await step("segundo fator", async () => {
@@ -59,7 +59,7 @@ try {
     ["propostas", "propostas", {name:"Propostas", level:1}, "Gerador de propostas"], ["playbook", "playbook", {name:"Playbook", level:1}, null], ["auditoria", "ajustes/auditoria", {name:"Auditoria", level:1}, null],
   ];
   for (const [name, hash, heading, region] of pages) await step("tela: " + name, async () => {
-    const before = errors.length;await p.goto(web.origin + "/equipe#" + hash);
+    const before = errors.length;await p.goto(web.origin + "/dashboard#" + hash);
     if (heading) await p.getByRole("heading", heading).waitFor();else await p.getByRole("navigation", {name:/^(Clientes|Contas)$/}).or(p.getByRole("region", {name:/Resultados|Carteiras|Cadastro|Contas|Atenção em/})).first().waitFor();
     if (region) await p.getByRole("region", {name:region}).first().waitFor();
     await p.waitForTimeout(1200);assert.equal(await p.getByRole("alert").filter({hasText:/Não foi possível|indisponível|erro/i}).count(), 0, "a tela mostra um erro");assert.equal(errors.length, before, "erro de página");
@@ -81,7 +81,7 @@ try {
       if (list.data.total > 0) {conversation = {company:row.account.id, name:row.account.name, id:list.data.items[0].id};break;}
     }
     if (!conversation) return "nenhuma empresa com conversa lida ainda: nada a abrir";
-    await p.goto(web.origin + "/equipe#contas/" + conversation.company);await p.getByRole("region", {name:"Mensagens da conversa"}).waitFor();await p.getByText("Você está vendo sem entrar. Fica registrado quem viu.").waitFor();
+    await p.goto(web.origin + "/dashboard#contas/" + conversation.company);await p.getByRole("region", {name:"Mensagens da conversa"}).waitFor();await p.getByText("Você está vendo sem entrar. Fica registrado quem viu.").waitFor();
     assert.equal(await p.getByLabel("Motivo").count(), 0);
     const reads = await api("audit?companyId=" + conversation.company + "&reads=true");assert.equal(reads.status, 200);assert.ok(reads.data.items.length > 0 && reads.data.items.every(x => x.action === "desk_read"));
     return conversation.name + ": " + reads.data.items.length + " registros de quem viu";
@@ -97,11 +97,11 @@ try {
     const stale = await api("proposal-terms", "PUT", {adesaoCents:1, mensalidadeCents:null, mesesMensalidade:null, metaAdesaoCents:null, metaMensalidadeCents:null, version:first.data.version});assert.equal(stale.status, 409);assert.equal(stale.data.error.code, "stale_proposal_terms");
     const back = await api("proposal-terms", "PUT", {adesaoCents:first.data.adesaoCents, mensalidadeCents:first.data.mensalidadeCents, mesesMensalidade:first.data.mesesMensalidade, metaAdesaoCents:first.data.metaAdesaoCents, metaMensalidadeCents:first.data.metaMensalidadeCents, version:set.data.version});assert.equal(back.status, 200);
     const audit = await api("audit");assert.ok(audit.data.items.some(x => x.action === "proposal_terms") && !JSON.stringify(audit.data.items).includes("123450"), "a auditoria diz a versão e nunca os valores");
-    await p.goto(web.origin + "/equipe#propostas");await p.getByRole("region", {name:"Gerador de propostas"}).waitFor();
+    await p.goto(web.origin + "/dashboard#propostas");await p.getByRole("region", {name:"Gerador de propostas"}).waitFor();
     return "versão " + first.data.version + " → " + back.data.version + ", 409 na versão velha";
   });
   await step("processamentos: abrir uma execução e ler o registro", async () => {
-    await p.goto(web.origin + "/equipe#zoe/processamentos");const list = p.getByRole("region", {name:"Processamentos"}).getByRole("table");await list.waitFor();
+    await p.goto(web.origin + "/dashboard#zoe/processamentos");const list = p.getByRole("region", {name:"Processamentos"}).getByRole("table");await list.waitFor();
     const runs = await api("runs?days=30&limit=20");assert.equal(runs.status, 200);await settleRows(list, runs.data.items.length);
     const run = runs.data.items[0], detail = await api("runs/" + run.id);assert.equal(detail.status, 200);
     await p.getByRole("button", {name:"Abrir o processamento de " + run.company + ", " + run.line}).first().click();const dialog = p.getByRole("dialog", {name:"Processamento de " + run.company});await dialog.waitFor();
@@ -109,12 +109,12 @@ try {
     return runs.data.total + " execuções, a primeira " + run.status;
   });
   await step("erros e alertas: só o que precisa de uma pessoa", async () => {
-    const attention = await api("runs?status=attention&days=30&limit=20");assert.equal(attention.status, 200);await p.goto(web.origin + "/equipe#erros");const list = p.getByRole("region", {name:"Erros e alertas"}).getByRole("table").or(p.getByText("Nada precisa de atenção")).first();await list.waitFor();
+    const attention = await api("runs?status=attention&days=30&limit=20");assert.equal(attention.status, 200);await p.goto(web.origin + "/dashboard#erros");const list = p.getByRole("region", {name:"Erros e alertas"}).getByRole("table").or(p.getByText("Nada precisa de atenção")).first();await list.waitFor();
     if (attention.data.total) {await settleRows(p.getByRole("region", {name:"Erros e alertas"}).getByRole("table"), attention.data.items.length);for (const text of await p.getByRole("region", {name:"Erros e alertas"}).getByRole("table").locator("tbody tr").allInnerTexts()) assert.match(text, /Parada|Com falha/);}
     return attention.data.total + " precisam de atenção";
   });
   await step("clientes da Zoe: cada linha é a da API, e o corte por atenção", async () => {
-    await p.goto(web.origin + "/equipe#zoe");const region = p.getByRole("region", {name:"Clientes da Zoe"});await region.getByRole("table").waitFor();const zoe = await api("zoe");assert.equal(zoe.status, 200);await settleRows(region.getByRole("table"), zoe.data.items.length);
+    await p.goto(web.origin + "/dashboard#zoe");const region = p.getByRole("region", {name:"Clientes da Zoe"});await region.getByRole("table").waitFor();const zoe = await api("zoe");assert.equal(zoe.status, 200);await settleRows(region.getByRole("table"), zoe.data.items.length);
     const names = await region.getByRole("table").locator("tbody th a").allInnerTexts();assert.deepEqual(names, zoe.data.items.map(x => x.name));
     return zoe.data.totals.companies + " empresas, " + zoe.data.totals.attention + " pedem atenção, Zoe ligada em " + zoe.data.totals.on;
   });

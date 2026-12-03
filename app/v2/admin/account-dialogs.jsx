@@ -79,7 +79,7 @@ export function SupportDialog({file, role, close, preset = null}) {
   return <ResponsiveDialog open size="sm" title={"Entrar como " + file.company.name} description="Você entra na conta como uma pessoa da empresa. Tudo o que fizer fica no histórico de suporte da conta, com o motivo." onClose={close}>
     <form className={css.dialog} onSubmit={event => {event.preventDefault();
       action.run("support", "POST", {companyId:file.company.id, personId, mode:operating ? "operate" : "inspect", reason:reason.trim(), destination:place, ...(place === "conversa" ? {conversationId:conversation.id} : {})}, made => {
-        rememberReason(file.company.id, reason.trim());enterSupportTab("/equipe#contas/" + file.company.id);window.location.assign(placeAddress(made.destination));});}}>
+        rememberReason(file.company.id, reason.trim());enterSupportTab("/dashboard#contas/" + file.company.id);window.location.assign(placeAddress(made.destination));});}}>
       <div className={css.chips} role="group" aria-label="Para quê">
         {places.map(item => <button key={item.value} type="button" className={css.chip} aria-pressed={place === item.value} onClick={() => choose(item.value)}>{item.label}</button>)}
       </div>

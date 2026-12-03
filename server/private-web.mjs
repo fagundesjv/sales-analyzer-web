@@ -21,7 +21,7 @@ const api = createV2Bff({
   webOrigin:origin.origin, serviceKey:process.env.SA_SERVICE_KEY,
   adminKey:process.env.SA_ADMIN_KEY,
 });
-// The team's door exists only with its own key. Without it, /api/admin and /equipe answer as if they were not there.
+// The team's door exists only with its own key. Without it, /api/admin and /dashboard answer as if they were not there.
 const admin = createAdminBff({
   network:"private", apiOrigin:process.env.SA_API_URL,
   webOrigin:origin.origin, serviceKey:process.env.SA_SERVICE_KEY, adminKey:process.env.SA_ADMIN_KEY || undefined,
@@ -59,7 +59,7 @@ const server = http.createServer({requestTimeout:20000,headersTimeout:12000}, as
   const path = req.url.split("?")[0];
   if (path === "/healthz") return res.writeHead(200,{"Content-Type":"application/json"}).end(health);
   if (path === "/" || path === "/portal/" || /^\/criar-conta(?:\/[^/]{0,40})?\/?$/.test(path) || (admin && staffPage.test(path))) {
-    if (path.startsWith("/criar-conta") || path.startsWith("/equipe")) res.setHeader("X-Robots-Tag","noindex");
+    if (path.startsWith("/criar-conta") || path.startsWith("/dashboard") || path.startsWith("/equipe")) res.setHeader("X-Robots-Tag","noindex");
     res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Content-Length":html.length});
     return res.end(req.method === "HEAD" ? undefined : html);
   }

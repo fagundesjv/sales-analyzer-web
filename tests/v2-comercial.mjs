@@ -19,7 +19,7 @@ async function page(web, {width = 1440, height = 1000} = {}) {
   return {p, ctx, async close() {assert.deepEqual(errors, []);assert.deepEqual(misses, [], "arquivos que faltam");await ctx.close();}};
 }
 async function signIn(t, web, who) {
-  const {p} = t;await p.goto(web.origin + "/equipe");await p.locator("#staff-email").fill(staffLogins[who].email);await p.locator("#staff-password").fill(staffLogins[who].password);await p.getByRole("button", {name:"Entrar"}).click();
+  const {p} = t;await p.goto(web.origin + "/dashboard");await p.locator("#staff-email").fill(staffLogins[who].email);await p.locator("#staff-password").fill(staffLogins[who].password);await p.getByRole("button", {name:"Entrar"}).click();
   await p.locator("#factor-code").fill(web.adm.codeFor(staffLogins[who].email));await p.getByRole("button", {name:"Entrar"}).click();await p.getByRole("heading", {name:"Visão geral", level:1}).waitFor();
 }
 const deck = p => p.getByTitle("Prévia da proposta").evaluate(frame => frame.getAttribute("srcdoc"));
@@ -64,7 +64,7 @@ try {
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);await t.close();}
 
   // The product: the values begin empty, the pending list asks for them, and the deck without a value has no price card, no "R$ 0" and no goal slide.
-  {const t = await page(product), {p} = t;await signIn(t, product, "owner");await p.goto(product.origin + "/equipe#propostas");const form = p.getByRole("region", {name:"Gerador de propostas"});await form.waitFor();
+  {const t = await page(product), {p} = t;await signIn(t, product, "owner");await p.goto(product.origin + "/dashboard#propostas");const form = p.getByRole("region", {name:"Gerador de propostas"});await form.waitFor();
     assert.match(await form.getByRole("status").innerText(), /Nome do cliente, Adesão, Mensalidade, Telefone de contato, E-mail de contato, WhatsApps, Vendedores\./);
     for (const label of ["Adesão (R$)", "Mensalidade (R$)", "Meta na adesão (R$)", "Meta na mensalidade (R$)", "Meses da mensalidade"]) assert.equal(await form.getByLabel(label, {exact:true}).inputValue(), "", label);
     let html = await deck(p);assert.equal((html.match(/<section class="slide/g) ?? []).length, 10, "sem as metas, sem o slide delas");assert.equal(/class="glass preco/.test(html), false, "sem valor, sem cartão de preço");assert.equal(/R\$[\s\u00a0]0\b/.test(html), false);
@@ -74,7 +74,7 @@ try {
 
   // The values of the team come from the API: saved with the version that was read, a newer version is loaded instead of overwritten, nothing of them goes to the audit, and the viewer does not read them.
   {const t = await page(product), {p} = t, asked = [];p.on("request", request => {if (/proposal-terms/.test(request.url())) asked.push(request.method());});
-    await signIn(t, product, "owner");await p.goto(product.origin + "/equipe#propostas");const form = p.getByRole("region", {name:"Gerador de propostas"}), group = form.getByRole("group", {name:/Valores da proposta/});await group.waitFor();
+    await signIn(t, product, "owner");await p.goto(product.origin + "/dashboard#propostas");const form = p.getByRole("region", {name:"Gerador de propostas"}), group = form.getByRole("group", {name:/Valores da proposta/});await group.waitFor();
     await group.getByText("A equipe ainda não guardou valores.").waitFor();assert.equal(await group.getByRole("button", {name:"Guardar para a equipe"}).isDisabled(), true, "sem mudança, nada a guardar");
     await form.getByLabel("Adesão (R$)", {exact:true}).fill("900.5");await form.getByLabel("Mensalidade (R$)", {exact:true}).fill("199");await form.getByLabel("Meta na adesão (R$)", {exact:true}).fill("1800");await form.getByLabel("Meta na mensalidade (R$)", {exact:true}).fill("600");await form.getByLabel("Meses da mensalidade").fill("12");
     await settle(p, async () => /R\$\u00a0900,50/.test(await deck(p)));
@@ -83,7 +83,7 @@ try {
     await p.reload();await group.waitFor();await form.getByLabel("Adesão (R$)", {exact:true}).waitFor();await settle(p, async () => (await form.getByLabel("Adesão (R$)", {exact:true}).inputValue()) === "900.5");
     assert.equal(await form.getByLabel("Meses da mensalidade").inputValue(), "12", "os valores da equipe preenchem o formulário");assert.match(await deck(p), /R\$\u00a0900,50/, "o centavo aparece na proposta");
     // Another person of the team saves first: the next save of this page is not allowed to overwrite it.
-    const other = await page(product);await signIn(other, product, "manager");await other.p.goto(product.origin + "/equipe#propostas");const again = other.p.getByRole("region", {name:"Gerador de propostas"});await again.getByText("Valores da equipe, versão 1.").waitFor();
+    const other = await page(product);await signIn(other, product, "manager");await other.p.goto(product.origin + "/dashboard#propostas");const again = other.p.getByRole("region", {name:"Gerador de propostas"});await again.getByText("Valores da equipe, versão 1.").waitFor();
     await settle(other.p, async () => (await again.getByLabel("Mensalidade (R$)", {exact:true}).inputValue()) === "199");await again.getByLabel("Mensalidade (R$)", {exact:true}).fill("250");await again.getByRole("button", {name:"Guardar para a equipe"}).click();await again.getByText("Valores da equipe, versão 2.").waitFor();await other.close();
     await form.getByLabel("Adesão (R$)", {exact:true}).fill("950");await group.getByRole("button", {name:"Guardar para a equipe"}).click();
     await group.getByText(/mudaram enquanto você olhava/).waitFor();await group.getByText("Valores da equipe, versão 2.").waitFor();await settle(p, async () => (await form.getByLabel("Mensalidade (R$)", {exact:true}).inputValue()) === "250");
@@ -91,7 +91,7 @@ try {
     const rows = await p.evaluate(async () => (await (await fetch("/api/admin/audit")).json()).items.filter(x => x.action === "proposal_terms"));assert.deepEqual(rows.map(x => x.target), ["2", "1"], "a auditoria diz a versão");assert.equal(JSON.stringify(rows).includes("90050"), false, "e nunca os valores");
     assert.deepEqual(asked.filter(x => x === "PUT"), ["PUT", "PUT"], "desta página: uma guardada e uma recusada por versão velha");await t.close();}
   {const t = await page(product), {p} = t, asked = [];p.on("request", request => {if (/proposal-terms/.test(request.url())) asked.push(request.method());});
-    await signIn(t, product, "viewer");await p.goto(product.origin + "/equipe#propostas");const form = p.getByRole("region", {name:"Gerador de propostas"});await form.getByText("O seu papel só visualiza").waitFor();
+    await signIn(t, product, "viewer");await p.goto(product.origin + "/dashboard#propostas");const form = p.getByRole("region", {name:"Gerador de propostas"});await form.getByText("O seu papel só visualiza").waitFor();
     assert.equal(await form.getByLabel("Adesão (R$)", {exact:true}).inputValue(), "", "quem só visualiza não recebe os valores");await p.waitForTimeout(400);assert.deepEqual(asked, [], "e nem pergunta por eles");await t.close();}
 
   // Playbook: the situations by group, the script for the channel, the greeting with the contact's name, copying.
@@ -116,10 +116,10 @@ try {
 
   // On a phone the situations become one choice and the page does not overflow.
   for (const width of [390, 1024]) {const t = await page(web, {width, height:width < 600 ? 844 : 900}), {p} = t;await signIn(t, web, "owner");
-    await p.goto(web.origin + "/equipe#playbook");await p.getByRole("heading", {name:"Playbook", level:1}).waitFor();
+    await p.goto(web.origin + "/dashboard#playbook");await p.getByRole("heading", {name:"Playbook", level:1}).waitFor();
     if (width === 390) {assert.equal(await p.getByRole("navigation", {name:"Situação da conversa"}).isVisible(), false);assert.equal(await p.getByRole("combobox", {name:"O que aconteceu na conversa?"}).isVisible(), true);}
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, "playbook ultrapassa " + width);
-    await p.goto(web.origin + "/equipe#propostas");await p.getByRole("heading", {name:"Propostas", level:1}).waitFor();await p.waitForTimeout(500);
+    await p.goto(web.origin + "/dashboard#propostas");await p.getByRole("heading", {name:"Propostas", level:1}).waitFor();await p.waitForTimeout(500);
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, "propostas ultrapassa " + width);await t.close();}
   console.log("v2-comercial OK");
 } catch (error) {

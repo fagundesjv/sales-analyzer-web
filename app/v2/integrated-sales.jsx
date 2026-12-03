@@ -34,7 +34,7 @@ import {ConnectedAlerts} from "./alerts";
 import {ConnectedCredits} from "./credits";
 import {PasswordRecovery} from "./password-recovery";
 import {isSignupPath} from "../../lib/onboarding-experience";
-import {isStaffPath, supportTab} from "../../lib/support-mode";
+import {isStaffPath, staffAddress, supportTab} from "../../lib/support-mode";
 import {SupportBar, SupportEnded, leaveSupport} from "./support-bar";
 import {SupportHistory} from "./support-history";
 import {AccessPage} from "./onboarding/access-page";
@@ -292,7 +292,11 @@ function CustomerSales() {
 export function IntegratedSales() {
   // Which app opens is decided by the address, once, in the browser.
   const [staff, setStaff] = useState(null);
-  useEffect(() => setStaff(isStaffPath(window.location.pathname)), []);
+  useEffect(() => {
+    const moved = staffAddress(window.location);
+    if (moved) window.history.replaceState(window.history.state, "", moved);
+    setStaff(isStaffPath(window.location.pathname));
+  }, []);
   if (staff === null) return <div className={gate.gate} data-sales-mode="integrated"><LoadingSurface full /></div>;
   return staff ? <StaffApp /> : <CustomerSales />;
 }

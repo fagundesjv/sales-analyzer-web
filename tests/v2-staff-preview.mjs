@@ -15,7 +15,7 @@ try {
     const ctx = await browser.newContext({viewport:{width:1440, height:900}, locale:"pt-BR", reducedMotion:"reduce"}), p = await ctx.newPage();p.setDefaultTimeout(15000);
     await p.goto(preview.origin + path);
     await p.getByRole("button", {name:"Conta de " + staffLogins[who].name}).waitFor();
-    assert.equal(new URL(p.url()).origin + new URL(p.url()).pathname, web.origin + "/equipe", path + " termina na Central");
+    assert.equal(new URL(p.url()).origin + new URL(p.url()).pathname, web.origin + "/dashboard", path + " termina na Central");
     assert.equal(await p.locator("#staff-email").count(), 0, path + " não pede e-mail");
     // The cookie of the team is the same the door of the Central gives: out of the reach of the page.
     assert.equal(await p.evaluate(() => document.cookie.includes("sa2_staff")), false, "o cookie da equipe não é lido pela página");
@@ -31,7 +31,7 @@ try {
   for (const file of ["server/admin-bff.mjs", "server/v2-bff.mjs", "server/private-web.mjs", "scripts/package-private.mjs"]) assert.equal(/abrir\/adm|enter\(/.test(await readFile(resolve(file), "utf8")), false, file + " não tem a porta da prévia");
   // The test login of the preview: e-mail and a short password, no code, owner; and nothing of it anywhere that goes to the backend or the server.
   {const ctx = await browser.newContext({viewport:{width:1440, height:900}, locale:"pt-BR", reducedMotion:"reduce"}), p = await ctx.newPage();p.setDefaultTimeout(15000);
-    await p.goto(web.origin + "/equipe");await p.locator("#staff-email").fill(previewLogin.email);await p.locator("#staff-password").fill(previewLogin.password);
+    await p.goto(web.origin + "/dashboard");await p.locator("#staff-email").fill(previewLogin.email);await p.locator("#staff-password").fill(previewLogin.password);
     assert.ok(previewLogin.password.length < 12, "a senha de teste é curta de propósito: a entrada não recusa por tamanho");
     await p.getByRole("button", {name:"Entrar"}).click();await p.getByRole("button", {name:"Conta de " + previewLogin.name}).waitFor();
     assert.equal(await p.locator("#factor-code").count(), 0, "na fixture da prévia esse usuário entra sem o código");
@@ -39,7 +39,7 @@ try {
     assert.equal(await p.evaluate(async () => (await fetch("/api/admin/companies")).status), 200, "dono: a Central abre");await ctx.close();}
   // The others of the team still give the code: the second factor of the product stays required.
   {const ctx = await browser.newContext({viewport:{width:1440, height:900}, locale:"pt-BR", reducedMotion:"reduce"}), p = await ctx.newPage();p.setDefaultTimeout(15000);
-    await p.goto(web.origin + "/equipe");await p.locator("#staff-email").fill(staffLogins.owner.email);await p.locator("#staff-password").fill(staffLogins.owner.password);await p.getByRole("button", {name:"Entrar"}).click();
+    await p.goto(web.origin + "/dashboard");await p.locator("#staff-email").fill(staffLogins.owner.email);await p.locator("#staff-password").fill(staffLogins.owner.password);await p.getByRole("button", {name:"Entrar"}).click();
     await p.locator("#factor-code").waitFor();assert.equal(await p.getByRole("button", {name:/^Conta de/}).count(), 0, "só com a senha a Central não abre");
     assert.equal(await p.evaluate(async () => {const r = await fetch("/api/admin/companies");return r.status + " " + (await r.json()).error.code;}), "403 second_factor_required");await ctx.close();}
   // The creation rule stays: a short password does not activate an access.

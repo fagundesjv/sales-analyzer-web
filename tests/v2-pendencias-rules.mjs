@@ -16,3 +16,13 @@ test("the follow-up of a pending item, in words", () => {
   assert.equal(pendingWhen({company:"Loja"}, {action:"adiado", until:at(4)}, now), "Loja: adiado, volta hoje 19:00.");
   assert.equal(pendingWhen({company:"Loja"}, {action:"avisado"}, now), "Loja: marcado como avisado.");
 });
+
+test("the Central lives at /dashboard; the old /equipe moves there with its hash", async () => {
+  const {isStaffPath, staffAddress} = await import("../lib/support-mode.js");
+  for (const path of ["/dashboard", "/dashboard/", "/equipe", "/equipe/"]) assert.equal(isStaffPath(path), true, path);
+  for (const path of ["/", "/dash", "/equipes", "/lp/contratar/equipe/"]) assert.equal(isStaffPath(path), false, path);
+  assert.equal(staffAddress({pathname:"/equipe", search:"", hash:"#contas/pendencias"}), "/dashboard#contas/pendencias");
+  assert.equal(staffAddress({pathname:"/equipe/", search:"?a=1", hash:""}), "/dashboard/?a=1");
+  assert.equal(staffAddress({pathname:"/dashboard", search:"", hash:"#geral"}), null);
+  assert.equal(staffAddress({pathname:"/equipes", search:"", hash:""}), null);
+});

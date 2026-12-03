@@ -163,4 +163,4 @@ export function createAdminBff({apiOrigin, webOrigin, serviceKey, adminKey, netw
 }
 
 /** The paths of the team's pages: they answer only when the door exists. */
-export const staffPage = /^\/equipe(?:\/[^/]{0,60}){0,3}\/?$/;
+export const staffPage = /^\/(?:dashboard|equipe)(?:\/[^/]{0,60}){0,3}\/?$/;

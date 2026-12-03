@@ -19,7 +19,7 @@ async function page(web, {width = 1440} = {}) {
   return {p, ctx, errors, seen, async clean(name) {assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), name + " ultrapassa " + width);}, async close() {assert.deepEqual(errors, []);await ctx.close();}};
 }
 async function signIn(t, web, who) {
-  const {p} = t;await p.goto(web.origin + "/equipe");await p.locator("#staff-email").fill(staffLogins[who].email);await p.locator("#staff-password").fill(staffLogins[who].password);await p.getByRole("button", {name:"Entrar"}).click();
+  const {p} = t;await p.goto(web.origin + "/dashboard");await p.locator("#staff-email").fill(staffLogins[who].email);await p.locator("#staff-password").fill(staffLogins[who].password);await p.getByRole("button", {name:"Entrar"}).click();
   await p.locator("#factor-code").fill(web.adm.codeFor(staffLogins[who].email));await p.getByRole("button", {name:"Entrar"}).click();await p.getByRole("heading", {name:"Visão geral", level:1}).waitFor();
 }
 const api = (p, path) => p.evaluate(async path => (await fetch("/api/admin/" + path)).json(), path);
@@ -29,14 +29,14 @@ const records = n => n + (n === 1 ? " registro" : " registros");
 const percent = (a, b) => Math.round(a / b * 100) + "%";
 const company = (web, name) => [...web.adm.companies.values()].find(x => x.name === name);
 const tile = (p, list, label) => p.getByRole("list", {name:list}).getByRole("listitem").filter({hasText:label});
-const open = async (p, hash, heading = "Usuários") => {await p.goto(p.url().replace(/\/equipe.*$/, "/equipe") + hash);await p.getByRole("heading", {name:heading, level:1}).waitFor();};
+const open = async (p, hash, heading = "Usuários") => {await p.goto(p.url().replace(/\/dashboard.*$/, "/dashboard") + hash);await p.getByRole("heading", {name:heading, level:1}).waitFor();};
 const rowsOf = region => region.getByRole("table").locator("tbody tr");
 const settle = async (p, check) => {for (let i = 0; i < 40; i++) {if (await check()) return;await p.waitForTimeout(150);}throw new Error("a página não chegou lá");};
 
 const web = await startOnboarding(bundle, {host, admin:true}), product = await startOnboarding(bundle, {host:"onboarding-produto.localhost", admin:true, examples:false});
 try {
   // The panorama: every number is the API's, and every shortcut leads to the people behind it.
-  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#usuarios");await p.getByRole("heading", {name:"Usuários", level:1}).waitFor();
+  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#usuarios");await p.getByRole("heading", {name:"Usuários", level:1}).waitFor();
     assert.equal(await p.getByRole("tab", {name:"Panorama"}).getAttribute("aria-selected"), "true");assert.deepEqual((await p.getByRole("tab").allInnerTexts()).map(x => x.replace(/ · \d+$/, "")), ["Panorama", "Uso e foco", "Empresas", "Usuários", "Acessos"]);
     await p.getByRole("region", {name:"Funil de ativação"}).waitFor();const ins = (await api(p, "users?days=30")).insights;
     const tiles = p.getByRole("list", {name:"Números do período"});
@@ -61,7 +61,7 @@ try {
     await t.close();}
 
   // The period: the answer is the API's for the window asked, in the address, and a half-chosen range asks nothing.
-  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#usuarios");await p.getByRole("region", {name:"Funil de ativação"}).waitFor();
+  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#usuarios");await p.getByRole("region", {name:"Funil de ativação"}).waitFor();
     await pick(p, "Período", "Últimos 7 dias");await settle(p, async () => /periodo=7/.test(p.url()));const seven = (await api(p, "users?days=7")).insights;
     await settle(p, async () => (await tile(p, "Números do período", "Novos cadastros").innerText()).split("\n")[1] === String(seven.signups));
     assert.match(await p.getByRole("region", {name:"Funil de ativação"}).innerText(), /Últimos 7 dias|últimos 7 dias/);
@@ -74,7 +74,7 @@ try {
     assert.match(await p.getByRole("region", {name:"Funil de ativação"}).innerText(), /10\/11\/2026 a 20\/11\/2026|10 a 20/);await t.close();}
 
   // The companies: risk and gain are the API's figures, the highlights are the three that won the most, and the list cuts by the Zoe.
-  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#usuarios/empresas");const gainsRegion = p.getByRole("region", {name:"Do risco ao ganho"});await gainsRegion.getByRole("list", {name:"Do risco ao ganho, em números"}).waitFor();
+  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#usuarios/empresas");const gainsRegion = p.getByRole("region", {name:"Do risco ao ganho"});await gainsRegion.getByRole("list", {name:"Do risco ao ganho, em números"}).waitFor();
     const gains = await api(p, "gains?days=30"), users = await api(p, "users?days=30");
     const tiles = await gainsRegion.getByRole("list", {name:"Do risco ao ganho, em números"}).innerText();assert.ok(tiles.includes(reais(gains.riskCents)) && tiles.includes(reais(gains.wonCents)) && tiles.includes(String(gains.sales)), tiles);
     assert.match(await gainsRegion.getByRole("img", {name:/Vendas confirmadas por dia/}).getAttribute("aria-label"), /milhares de reais/);
@@ -83,14 +83,14 @@ try {
     await highlight.first().getByRole("link", {name:"Ver usuários"}).click();await p.getByRole("region", {name:"Usuários dos clientes"}).waitFor();assert.match(p.url(), new RegExp("usuarios/lista\\?.*empresa=" + top[0].id));
     await settle(p, async () => (await rowsOf(p.getByRole("region", {name:"Usuários dos clientes"})).count()) > 0);const mine = (await api(p, "users?days=30&companyId=" + top[0].id)).items;
     assert.equal(await rowsOf(p.getByRole("region", {name:"Usuários dos clientes"})).count(), mine.length);for (const text of await rowsOf(p.getByRole("region", {name:"Usuários dos clientes"})).allInnerTexts()) assert.ok(text.includes(top[0].name), "só as pessoas da empresa");
-    await p.goto(web.origin + "/equipe#usuarios/empresas");const list = p.getByRole("region", {name:"Empresas", exact:true});await list.getByRole("table").waitFor();assert.equal(await rowsOf(list).count(), users.companies.length);
+    await p.goto(web.origin + "/dashboard#usuarios/empresas");const list = p.getByRole("region", {name:"Empresas", exact:true});await list.getByRole("table").waitFor();assert.equal(await rowsOf(list).count(), users.companies.length);
     const review = users.companies.filter(x => x.review).length;await pick(p, "Situação da Zoe", "Para revisar · " + review);assert.equal(await rowsOf(list).count(), review);assert.match(p.url(), /zoecorte=review/);assert.match(await list.innerText(), /Para revisar/);
     await pick(p, "Situação da Zoe", "Todas · " + users.companies.length);await list.getByPlaceholder("Nome ou e-mail").fill("aurora");await settle(p, async () => (await rowsOf(list).count()) === 1);assert.match(await rowsOf(list).first().innerText(), /Aurora Casa/);
     await list.getByPlaceholder("Nome ou e-mail").fill("nada-assim");await list.getByText("Nenhuma empresa encontrada").waitFor();await list.getByRole("button", {name:"Limpar filtros"}).click();await settle(p, async () => (await rowsOf(list).count()) === users.companies.length);
     await t.close();}
 
   // The people: order, search, role, cuts, pages. The first line of each answer is the API's first line.
-  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#usuarios/lista");const region = p.getByRole("region", {name:"Usuários dos clientes"});await region.getByRole("table").waitFor();
+  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#usuarios/lista");const region = p.getByRole("region", {name:"Usuários dos clientes"});await region.getByRole("table").waitFor();
     const first = await api(p, "users?days=30"), names = rows => rows.locator("th b").allInnerTexts();
     assert.equal(await p.getByText(first.total + " usuários clientes").count(), 1);assert.equal(await rowsOf(region).count(), 10);assert.deepEqual(await names(rowsOf(region)), first.items.map(x => x.name), "do acesso mais recente");
     const gains = await api(p, "gains?days=30"), gainsRegion = p.getByRole("region", {name:"Ganhos registrados por usuário"});assert.ok((await gainsRegion.innerText()).includes(reais(gains.people.reduce((sum, x) => sum + Number(x.wonCents), 0))));
@@ -111,8 +111,8 @@ try {
     await region.getByPlaceholder("Nome, e-mail ou empresa").fill("sem-ninguem-assim");await region.getByText("Nenhuma pessoa encontrada").waitFor();await t.close();}
 
   // The person's file: the summary, the accesses, the companies with the Zoe, and the security, with what the team does about each.
-  {const t = await page(web), {p} = t, aurora = company(web, "Aurora Casa");await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#usuarios/lista");const region = p.getByRole("region", {name:"Usuários dos clientes"});
-    const find = async name => {await p.goto(web.origin + "/equipe#usuarios/lista?q=" + encodeURIComponent(name));await settle(p, async () => (await rowsOf(region).count()) === 1);await rowsOf(region).first().getByRole("link").first().click();await p.getByRole("heading", {name, level:1}).waitFor();};
+  {const t = await page(web), {p} = t, aurora = company(web, "Aurora Casa");await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#usuarios/lista");const region = p.getByRole("region", {name:"Usuários dos clientes"});
+    const find = async name => {await p.goto(web.origin + "/dashboard#usuarios/lista?q=" + encodeURIComponent(name));await settle(p, async () => (await rowsOf(region).count()) === 1);await rowsOf(region).first().getByRole("link").first().click();await p.getByRole("heading", {name, level:1}).waitFor();};
     await find("Luísa Lopes");const id = p.url().match(/usuarios\/([0-9a-f-]{36})/)[1], file = await api(p, "users/" + id + "?days=30");
     assert.deepEqual(await p.getByRole("tab").allInnerTexts(), ["Resumo", "Acessos", "Empresas e Zoe", "Segurança"]);assert.equal(await p.getByRole("tab", {name:"Resumo"}).getAttribute("aria-selected"), "true");
     const metrics = await p.getByRole("list", {name:"Uso da pessoa"}).or(p.locator("dl[aria-label='Uso da pessoa']")).innerText();assert.ok(metrics.includes(String(file.activeDays)) && metrics.includes("/ 30 dias") && metrics.includes("Sessões abertas"), metrics);
@@ -134,7 +134,7 @@ try {
 
   // What the team does about a person in a company, and about the person: ported from the old list, now in the file.
   {const t = await page(web), {p} = t, aurora = company(web, "Aurora Casa");await signIn(t, web, "owner");const region = p.getByRole("region", {name:"Usuários dos clientes"});
-    const find = async (name, tab = "") => {await p.goto(web.origin + "/equipe#usuarios/lista?q=" + encodeURIComponent(name));await settle(p, async () => (await rowsOf(region).count()) === 1);await rowsOf(region).first().getByRole("link").first().click();await p.getByRole("heading", {name, level:1}).waitFor();if (tab) await p.getByRole("tab", {name:tab}).click();};
+    const find = async (name, tab = "") => {await p.goto(web.origin + "/dashboard#usuarios/lista?q=" + encodeURIComponent(name));await settle(p, async () => (await rowsOf(region).count()) === 1);await rowsOf(region).first().getByRole("link").first().click();await p.getByRole("heading", {name, level:1}).waitFor();if (tab) await p.getByRole("tab", {name:tab}).click();};
     const membership = async item => {await p.getByRole("list", {name:"Contas da pessoa"}).getByRole("button", {name:/^Mais ações de .* em /}).click();await p.getByRole("menuitem", {name:item}).click();};
     // The only manager does not become a seller; a seller becomes a manager.
     await find("Ana Prado", "Empresas e Zoe");await membership("Mudar papel");await p.getByRole("dialog").getByLabel("Motivo").fill("Teste do último gestor");await p.getByRole("dialog").getByRole("combobox").waitFor();await p.getByRole("dialog").getByRole("button", {name:"Mudar papel"}).click();
@@ -151,7 +151,7 @@ try {
     await settle(p, async () => (await security.getByRole("button", {name:"Devolver"}).count()) === 1);
     const changes = p.getByRole("region", {name:"Alterações administrativas"});await settle(p, async () => /Suspendeu uma pessoa de cliente/.test(await changes.innerText()));assert.match(await changes.innerText(), /Saiu da empresa/);
     const blocked = await api(p, "users?days=30&account=blocked");assert.equal(blocked.items.some(x => x.name === "Davi Souza"), true, "bloqueado na lista da API");
-    await p.goto(web.origin + "/equipe#usuarios/lista?situacao=blocked");await settle(p, async () => (await rowsOf(region).count()) === 1);assert.match(await rowsOf(region).first().innerText(), /Bloqueado/);await rowsOf(region).first().getByRole("link").first().click();await p.getByRole("tab", {name:"Segurança"}).click();
+    await p.goto(web.origin + "/dashboard#usuarios/lista?situacao=blocked");await settle(p, async () => (await rowsOf(region).count()) === 1);assert.match(await rowsOf(region).first().innerText(), /Bloqueado/);await rowsOf(region).first().getByRole("link").first().click();await p.getByRole("tab", {name:"Segurança"}).click();
     await security.getByRole("button", {name:"Devolver"}).click();await p.getByRole("dialog").getByLabel("Motivo").fill("Voltou");await p.getByRole("dialog").getByRole("button", {name:"Devolver"}).click();await p.getByText("Ativa", {exact:true}).waitFor();
     // Taking someone out of the company: the numbers that will be disconnected, and the ones that stay.
     await p.getByRole("tab", {name:"Empresas e Zoe"}).click();await membership("Tirar da empresa");const out = p.getByRole("dialog");
@@ -160,7 +160,7 @@ try {
     assert.ok(aurora.crew.every(x => x.name !== "Davi Souza"));assert.ok(aurora.history.length >= 1);await t.close();}
 
   // "Criar usuário": the three ways, each by the route that already exists; nobody of the team chooses or sees a client's password.
-  {const t = await page(web), {p} = t, aurora = company(web, "Aurora Casa");await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#usuarios");await p.getByRole("region", {name:"Funil de ativação"}).waitFor();
+  {const t = await page(web), {p} = t, aurora = company(web, "Aurora Casa");await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#usuarios");await p.getByRole("region", {name:"Funil de ativação"}).waitFor();
     await p.getByRole("button", {name:"Criar usuário"}).click();const choices = p.getByRole("dialog").getByRole("list", {name:"Que usuário criar"});assert.deepEqual((await choices.getByRole("button").allInnerTexts()).map(x => x.split("\n")[0]), ["Cliente novo", "Pessoa numa empresa", "Pessoa da equipe"]);
     assert.equal(/senha|password/i.test(await p.getByRole("dialog").innerText()), false, "nenhuma senha de cliente");
     await choices.getByRole("button", {name:/^Pessoa numa empresa/}).click();await pick(p, "Empresa", "Aurora Casa");await p.getByRole("dialog").getByRole("button", {name:"Continuar"}).click();
@@ -168,25 +168,25 @@ try {
     assert.ok(aurora.invitations.some(x => x.email === "nova.pessoa@auroracasa.test" && x.role === "seller"), "o convite é o da empresa");
     await p.getByRole("button", {name:"Criar usuário"}).click();await p.getByRole("dialog").getByRole("button", {name:/^Cliente novo/}).click();await p.getByRole("dialog", {name:"Nova empresa"}).waitFor();
     await p.getByLabel("Nome da empresa").fill("Loja Criada Aqui");await p.getByLabel("E-mail do primeiro gestor").fill("gestor@lojacriada.test");await p.getByRole("button", {name:"Abrir a empresa"}).click();await p.waitForURL(/#contas\/[0-9a-f-]{36}\/resumo/);
-    assert.ok(company(web, "Loja Criada Aqui"));await p.goto(web.origin + "/equipe#usuarios");await p.getByRole("region", {name:"Funil de ativação"}).waitFor();
-    await p.getByRole("button", {name:"Criar usuário"}).click();await p.getByRole("dialog").getByRole("button", {name:/^Pessoa da equipe/}).click();await p.waitForURL(/#ajustes\/equipe/);await t.close();}
-  {const t = await page(web), {p} = t;await signIn(t, web, "manager");await p.goto(web.origin + "/equipe#usuarios");await p.getByRole("region", {name:"Funil de ativação"}).waitFor();await p.getByRole("button", {name:"Criar usuário"}).click();
+    assert.ok(company(web, "Loja Criada Aqui"));await p.goto(web.origin + "/dashboard#usuarios");await p.getByRole("region", {name:"Funil de ativação"}).waitFor();
+    await p.getByRole("button", {name:"Criar usuário"}).click();await p.getByRole("dialog").getByRole("button", {name:/^Pessoa da equipe/}).click();await p.waitForURL(/#ajustes\/dashboard/);await t.close();}
+  {const t = await page(web), {p} = t;await signIn(t, web, "manager");await p.goto(web.origin + "/dashboard#usuarios");await p.getByRole("region", {name:"Funil de ativação"}).waitFor();await p.getByRole("button", {name:"Criar usuário"}).click();
     const team = p.getByRole("dialog").getByRole("button", {name:/^Pessoa da equipe/});assert.equal(await team.isDisabled(), true);assert.match(await team.innerText(), /Só o dono da equipe cria acessos da equipe/);await t.close();}
 
   // Who only sees: everything is readable, and nothing offers to change anything.
-  {const t = await page(web), {p} = t;await signIn(t, web, "viewer");await p.goto(web.origin + "/equipe#usuarios");await p.getByRole("region", {name:"Funil de ativação"}).waitFor();assert.equal(await p.getByRole("button", {name:"Criar usuário"}).count(), 0);
-    await p.goto(web.origin + "/equipe#usuarios/lista");const region = p.getByRole("region", {name:"Usuários dos clientes"});await region.getByRole("table").waitFor();await rowsOf(region).filter({hasText:"Luísa Lopes Dias"}).first().getByRole("link").first().click();await p.getByRole("tab", {name:"Resumo"}).waitFor();
+  {const t = await page(web), {p} = t;await signIn(t, web, "viewer");await p.goto(web.origin + "/dashboard#usuarios");await p.getByRole("region", {name:"Funil de ativação"}).waitFor();assert.equal(await p.getByRole("button", {name:"Criar usuário"}).count(), 0);
+    await p.goto(web.origin + "/dashboard#usuarios/lista");const region = p.getByRole("region", {name:"Usuários dos clientes"});await region.getByRole("table").waitFor();await rowsOf(region).filter({hasText:"Luísa Lopes Dias"}).first().getByRole("link").first().click();await p.getByRole("tab", {name:"Resumo"}).waitFor();
     assert.equal(await p.getByRole("button", {name:"Editar nome"}).count(), 0);assert.equal(await p.getByRole("button", {name:/^Mais ações/}).count(), 0);await p.getByRole("tab", {name:"Segurança"}).click();await p.getByText("O seu papel só visualiza.").waitFor();
     await p.getByRole("tab", {name:"Empresas e Zoe"}).click();await p.getByRole("list", {name:"Contas da pessoa"}).waitFor();assert.equal(await p.getByRole("button", {name:/^Mais ações/}).count(), 0);await t.close();}
 
   // The product: the same screens with no example anywhere, and none of the values of the preview.
   {const t = await page(product), {p} = t;await signIn(t, product, "owner");
-    for (const hash of ["usuarios", "usuarios/empresas", "usuarios/lista"]) {await p.goto(product.origin + "/equipe#" + hash);await p.getByRole("heading", {name:"Usuários", level:1}).waitFor();await p.waitForTimeout(700);assert.equal(await p.getByRole("img", {name:"Exemplo da prévia"}).count(), 0, hash);}
+    for (const hash of ["usuarios", "usuarios/empresas", "usuarios/lista"]) {await p.goto(product.origin + "/dashboard#" + hash);await p.getByRole("heading", {name:"Usuários", level:1}).waitFor();await p.waitForTimeout(700);assert.equal(await p.getByRole("img", {name:"Exemplo da prévia"}).count(), 0, hash);}
     await t.close();}
 
   // 390 and a tablet: nothing breaks.
   for (const width of [390, 768]) {const t = await page(web, {width}), {p} = t;await signIn(t, web, "owner");
-    for (const [hash, wait] of [["usuarios", "Funil de ativação"], ["usuarios/empresas", "Empresas em destaque"], ["usuarios/lista", "Usuários dos clientes"]]) {await p.goto(web.origin + "/equipe#" + hash);await p.getByRole("region", {name:wait}).waitFor();await p.waitForTimeout(600);await t.clean(hash + " " + width);}
+    for (const [hash, wait] of [["usuarios", "Funil de ativação"], ["usuarios/empresas", "Empresas em destaque"], ["usuarios/lista", "Usuários dos clientes"]]) {await p.goto(web.origin + "/dashboard#" + hash);await p.getByRole("region", {name:wait}).waitFor();await p.waitForTimeout(600);await t.clean(hash + " " + width);}
     await p.getByRole("region", {name:"Usuários dos clientes"}).getByRole("link").first().click();await p.getByRole("tab", {name:"Resumo"}).waitFor();await p.waitForTimeout(400);await t.clean("ficha " + width);
     for (const tab of ["Acessos", "Empresas e Zoe", "Segurança"]) {await p.getByRole("tab", {name:tab}).click();await p.waitForTimeout(500);await t.clean("ficha " + tab + " " + width);}
     await t.close();}

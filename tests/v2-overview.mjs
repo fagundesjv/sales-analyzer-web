@@ -18,7 +18,7 @@ async function page(web, {width = 1440} = {}) {
   return {p, ctx, errors, seen, async clean(name) {assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), name + " ultrapassa " + width);}, async close() {assert.deepEqual(errors, []);await ctx.close();}};
 }
 async function signIn(t, web, who) {
-  const {p} = t;await p.goto(web.origin + "/equipe");await p.locator("#staff-email").fill(staffLogins[who].email);await p.locator("#staff-password").fill(staffLogins[who].password);await p.getByRole("button", {name:"Entrar"}).click();
+  const {p} = t;await p.goto(web.origin + "/dashboard");await p.locator("#staff-email").fill(staffLogins[who].email);await p.locator("#staff-password").fill(staffLogins[who].password);await p.getByRole("button", {name:"Entrar"}).click();
   await p.locator("#factor-code").fill(web.adm.codeFor(staffLogins[who].email));await p.getByRole("button", {name:"Entrar"}).click();await p.getByRole("heading", {name:"Visão geral", level:1}).waitFor();
 }
 const api = (p, path) => p.evaluate(async path => (await fetch("/api/admin/" + path)).json(), path);
@@ -29,7 +29,7 @@ const tile = (p, label) => p.getByRole("list", {name:"Números do período"}).ge
 
 const web = await startOnboarding(bundle, {host, admin:true});
 try {
-  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#geral");await p.getByRole("region", {name:"Saúde agora"}).waitFor();
+  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#geral");await p.getByRole("region", {name:"Saúde agora"}).waitFor();
     const data = await api(p, "overview?days=30"), an = data.analytics, ov = data.overview;
     assert.match(await p.locator("body").innerText(), /Atualizado agora\./);
     // The four numbers are the API's, each with its line.
@@ -61,7 +61,7 @@ try {
     await t.close();}
 
   // The period asks the API for the window, in the address, and a half-chosen range asks nothing.
-  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#geral");await p.getByRole("region", {name:"Saúde agora"}).waitFor();
+  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#geral");await p.getByRole("region", {name:"Saúde agora"}).waitFor();
     await pick(p, "Período", "Últimos 7 dias");await settle(p, async () => /periodo=7/.test(p.url()));const week = await api(p, "overview?days=7");
     await settle(p, async () => (await tile(p, "Conversas analisadas").innerText()).includes(n(week.analytics.conversationsAnalyzed) + "\n"));assert.match(await tile(p, "Conversas analisadas").innerText(), /Últimos 7 dias/);
     await p.reload();await p.getByRole("region", {name:"Saúde agora"}).waitFor();assert.equal((await p.getByRole("combobox", {name:"Período", exact:true}).innerText()).trim(), "Últimos 7 dias", "o período volta do endereço");
@@ -73,8 +73,8 @@ try {
     await p.getByLabel("Até", {exact:true}).fill("2026-11-20");await p.getByRole("region", {name:"Saúde agora"}).waitFor();assert.ok(t.seen.some(x => /overview\?.*from=2026-11-10&to=2026-11-20/.test(x.url)));await t.close();}
 
   // Who only sees reads it all; 390 and a tablet: nothing breaks.
-  {const t = await page(web), {p} = t;await signIn(t, web, "viewer");await p.goto(web.origin + "/equipe#geral");await p.getByRole("region", {name:"Eventos recentes"}).waitFor();await t.close();}
-  for (const width of [390, 768]) {const t = await page(web, {width}), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#geral");await p.getByRole("region", {name:"Eventos recentes"}).waitFor();await p.waitForTimeout(600);await t.clean("visão geral " + width);await t.close();}
+  {const t = await page(web), {p} = t;await signIn(t, web, "viewer");await p.goto(web.origin + "/dashboard#geral");await p.getByRole("region", {name:"Eventos recentes"}).waitFor();await t.close();}
+  for (const width of [390, 768]) {const t = await page(web, {width}), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#geral");await p.getByRole("region", {name:"Eventos recentes"}).waitFor();await p.waitForTimeout(600);await t.clean("visão geral " + width);await t.close();}
   const wrong = contract.report();assert.deepEqual(wrong, [], "respostas fora do contrato:\n" + wrong.join("\n"));
   console.log(contract.seen.size + " respostas conferidas no contrato da ADM, visão geral");
 } finally {await browser.close();await web.close();}

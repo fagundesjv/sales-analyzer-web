@@ -23,7 +23,7 @@ async function pass(p, web, email) {
   await p.locator("#factor-code").fill(web.adm.codeFor(email));await p.getByRole("button", {name:"Entrar"}).click();await p.getByRole("heading", {name:"Visão geral", level:1}).waitFor();
 }
 async function signIn(t, web, who) {
-  const {p} = t;await p.goto(web.origin + "/equipe");await p.locator("#staff-email").fill(staffLogins[who].email);await p.locator("#staff-password").fill(staffLogins[who].password);
+  const {p} = t;await p.goto(web.origin + "/dashboard");await p.locator("#staff-email").fill(staffLogins[who].email);await p.locator("#staff-password").fill(staffLogins[who].password);
   await p.getByRole("button", {name:"Entrar"}).click();await pass(p, web, staffLogins[who].email);
 }
 // The words are readable on the paper they are on.
@@ -52,7 +52,7 @@ const web = await startOnboarding(bundle, {host, admin:true});
 const adminKey = web.adminKey;assert.match(adminKey, /^[a-f0-9]{64}$/);
 try {
   // The door: its own page, the refusals in words, and the lock after the tries.
-  {const t = await page(web), {p} = t;await p.goto(web.origin + "/equipe");await p.getByRole("heading", {name:"Equipe"}).waitFor();
+  {const t = await page(web), {p} = t;await p.goto(web.origin + "/dashboard");await p.getByRole("heading", {name:"Equipe"}).waitFor();
     assert.equal(await p.getByText("Criar conta").count(), 0, "a porta da equipe não oferece criar conta");
     await p.locator("#staff-email").fill("helena@equipe.test");await p.locator("#staff-password").fill("errada");await p.getByRole("button", {name:"Entrar"}).click();
     await p.getByText("E-mail ou senha inválidos.").waitFor();await t.clean("porta");
@@ -73,10 +73,10 @@ try {
     await rail(p).waitFor();
     // Who only looks: the nav has no page of the owner, and those addresses are not found.
     assert.deepEqual((await rail(p).getByRole("link").allInnerTexts()).filter(x => !/início/.test(x)), ["Visão geral", "Erros e alertas", "Contas de clientes", "Usuários", "Financeiro", "Relatórios", "Zoe", "Processamentos", "Pipeline", "Playbook", "Propostas", "Tarefas", "Equipe", "Produtos", "Clientes de exemplo"]);
-    await p.goto(web.origin + "/equipe#nada");await p.getByRole("heading", {name:"Página não encontrada"}).waitFor();
-    await p.goto(web.origin + "/equipe#ajustes/equipe");await p.getByRole("heading", {name:"Sem permissão"}).waitFor();
-    await p.goto(web.origin + "/equipe#ajustes/auditoria");await p.getByRole("heading", {name:"Sem permissão"}).waitFor();
-    await p.goto(web.origin + "/equipe#contas/cadastro?vista=todas");await p.getByRole("link", {name:/^Brisa Decor/}).waitFor();
+    await p.goto(web.origin + "/dashboard#nada");await p.getByRole("heading", {name:"Página não encontrada"}).waitFor();
+    await p.goto(web.origin + "/dashboard#ajustes/equipe");await p.getByRole("heading", {name:"Sem permissão"}).waitFor();
+    await p.goto(web.origin + "/dashboard#ajustes/auditoria");await p.getByRole("heading", {name:"Sem permissão"}).waitFor();
+    await p.goto(web.origin + "/dashboard#contas/cadastro?vista=todas");await p.getByRole("link", {name:/^Brisa Decor/}).waitFor();
     await signOut(p);await p.getByRole("heading", {name:"Equipe"}).waitFor();
     // Five wrong tries lock the e-mail.
     for (let i = 0; i < 5; i++) {await p.locator("#staff-email").fill("bloqueio@equipe.test");await p.locator("#staff-password").fill("nao-" + i);await p.getByRole("button", {name:"Entrar"}).click();await p.getByText(/E-mail ou senha inválidos|Muitas tentativas/).first().waitFor();}
@@ -98,7 +98,7 @@ try {
     await t.close();}
 
   // The desk: the views of the V1, the search, the order, the worst problem of each account, the first one open, and the address that keeps them.
-  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#contas/cadastro?vista=todas");
+  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#contas/cadastro?vista=todas");
     await rows(p).first().waitFor();assert.equal((await names(p)).length, 9);
     const api = await p.evaluate(async () => (await (await fetch("/api/admin/desk?scope=equipe")).json()).items.map(x => x.account.name));
     assert.deepEqual(await rows(p).locator("strong").allInnerTexts(), api, "a ordem da lista é a da mesa: a da V1");
@@ -119,12 +119,12 @@ try {
     await p.reload();await rows(p).filter({hasText:"Urgente Móveis"}).waitFor();assert.equal(await view(p, "Todas").getAttribute("aria-pressed"), "true", "volta ao recarregar");
     assert.equal(await p.getByPlaceholder("Buscar conta, pessoa ou e-mail").inputValue(), "urgente");
     await p.getByPlaceholder("Buscar conta, pessoa ou e-mail").fill("zzzz");await p.getByText("Nenhuma conta encontrada").waitFor();await p.getByRole("button", {name:"Mostrar todas"}).click();await count(p, 9);await t.close();}
-  {const t = await page(web), {p} = t;await signIn(t, web, "manager");await p.goto(web.origin + "/equipe#contas/cadastro");await count(p, 8);assert.equal(await view(p, "Minha carteira").getAttribute("aria-pressed"), "true", "quem cuida abre na carteira");
+  {const t = await page(web), {p} = t;await signIn(t, web, "manager");await p.goto(web.origin + "/dashboard#contas/cadastro");await count(p, 8);assert.equal(await view(p, "Minha carteira").getAttribute("aria-pressed"), "true", "quem cuida abre na carteira");
     assert.equal((await names(p)).includes("Casa Verde Móveis"), false, "a que ninguém cuida não é de ninguém");
     await p.getByRole("heading", {level:1}).filter({hasNotText:/^Contas$/}).first().waitFor();await t.close();}
 
   // The file of a company, and the invoiced flow: release closes the request, undo gives the company back, and two people at once: one wins.
-  {const t = await page(web), {p} = t, brisa = company(web, "Brisa Decor");await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#contas/cadastro?vista=todas");await rows(p).filter({hasText:"Brisa Decor"}).click();
+  {const t = await page(web), {p} = t, brisa = company(web, "Brisa Decor");await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#contas/cadastro?vista=todas");await rows(p).filter({hasText:"Brisa Decor"}).click();
     await p.getByRole("heading", {name:"Brisa Decor", level:1}).waitFor();assert.match(await p.locator("body").innerText(), /Vencida · há 6 dias/);assert.match(p.url(), /#contas\/[0-9a-f-]{36}\/resumo$/);
     const desk = await p.getByRole("list", {name:"Mesa da conta"}).innerText();
     for (const label of ["Em risco", "Esperando", "Há mais de 30 min", "Quentes", "Respondidas"]) assert.ok(desk.includes(label), label);assert.match(desk, /Quentes\s*ainda não medido\s*a V2 ainda não mede/, "o que a V2 não grava diz que não mede");
@@ -149,26 +149,26 @@ try {
     await p.getByText(/Vencida · há 6 dias/).first().waitFor();assert.match(await p.getByRole("list", {name:"Pagamentos"}).innerText(), /Desfeito por Helena Prado[\s\S]*Pagou em duplicidade/);
     assert.equal((await menuItems(p)).includes("Desfazer último"), false, "o que foi desfeito não se desfaz de novo");
     // Decline the request of the other company that asked.
-    await p.goto(web.origin + "/equipe#contas/" + company(web, "Urgente Móveis").id + "/resumo");await act(p, "Recusar pedido");
+    await p.goto(web.origin + "/dashboard#contas/" + company(web, "Urgente Móveis").id + "/resumo");await act(p, "Recusar pedido");
     await p.getByRole("dialog").getByLabel("Motivo").fill("Sem pagamento");await p.getByRole("dialog").getByRole("button", {name:"Recusar pedido"}).click();await p.waitForFunction(() => !/Pediu liberação/.test(document.body.innerText));
     // Suspended companies: no support, and the status gives back.
-    await p.goto(web.origin + "/equipe#contas/" + company(web, "Sala & Cia").id + "/resumo");await p.getByText("Conta suspensa: o suporte não entra.").waitFor();
+    await p.goto(web.origin + "/dashboard#contas/" + company(web, "Sala & Cia").id + "/resumo");await p.getByText("Conta suspensa: o suporte não entra.").waitFor();
     assert.equal(await p.getByRole("button", {name:"Entrar na conta"}).count(), 0);
     await act(p, "Reativar");await p.getByRole("dialog").getByLabel("Motivo").fill("Regularizou");await p.getByRole("dialog").getByRole("button", {name:"Reativar"}).click();await p.getByText(/Faturada/).first().waitFor();
     // Who may not exempt does not see it.
     await t.close();}
-  {const t = await page(web), {p} = t;await signIn(t, web, "manager");await p.goto(web.origin + "/equipe#contas/" + company(web, "Aurora Casa").id + "/resumo");await p.getByRole("heading", {name:"Aurora Casa", level:1}).waitFor();
+  {const t = await page(web), {p} = t;await signIn(t, web, "manager");await p.goto(web.origin + "/dashboard#contas/" + company(web, "Aurora Casa").id + "/resumo");await p.getByRole("heading", {name:"Aurora Casa", level:1}).waitFor();
     const actions = await menuItems(p);
     assert.equal(actions.includes("Isentar"), false, "isentar é só do dono");assert.equal(actions.includes("Renovar"), true);
     await act(p, "Quem cuida");await p.getByRole("dialog").getByRole("combobox").click();await p.getByRole("option", {name:"Helena Prado"}).click();await p.getByRole("dialog").getByRole("button", {name:"Salvar"}).click();
     await p.getByText("Helena Prado").first().waitFor();await t.close();}
-  {const t = await page(web), {p} = t;await signIn(t, web, "viewer");await p.goto(web.origin + "/equipe#contas/" + company(web, "Aurora Casa").id + "/resumo");await p.getByRole("heading", {name:"Aurora Casa", level:1}).waitFor();
+  {const t = await page(web), {p} = t;await signIn(t, web, "viewer");await p.goto(web.origin + "/dashboard#contas/" + company(web, "Aurora Casa").id + "/resumo");await p.getByRole("heading", {name:"Aurora Casa", level:1}).waitFor();
     assert.equal(await p.getByRole("button", {name:"Mais ações", exact:true}).count(), 0, "quem só vê não tem o menu");assert.equal(await p.getByRole("button", {name:"Entrar na conta"}).count(), 1, "quem só vê, só entra para olhar");
     await p.getByRole("button", {name:"Entrar na conta"}).click();assert.equal(await p.getByRole("dialog").getByRole("radio", {name:/Operar/}).isDisabled(), true);
     assert.match(await p.getByRole("dialog").innerText(), /O seu papel só permite olhar\./);await t.close();}
 
   // The support session: the bar, the read-only look, the operation with its reason, and the way out.
-  {const t = await page(web), {p} = t, aurora = company(web, "Aurora Casa");await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#contas/" + aurora.id + "/resumo");
+  {const t = await page(web), {p} = t, aurora = company(web, "Aurora Casa");await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#contas/" + aurora.id + "/resumo");
     await p.getByRole("button", {name:"Entrar na conta"}).click();const dialog = p.getByRole("dialog");
     assert.equal(await dialog.getByLabel("Motivo").inputValue(), "Ajudar o cliente no portal", "o lugar sugere o motivo, que a pessoa pode mudar");await dialog.getByLabel("Motivo").fill("");assert.equal(await dialog.getByRole("button", {name:"Entrar"}).isDisabled(), true, "o motivo é sempre pedido");await dialog.getByLabel("Motivo").fill("Cliente pediu ajuda no portal");await dialog.getByRole("button", {name:"Entrar"}).click();await p.getByRole("region", {name:"Modo suporte"}).waitFor();
     const bar = p.getByRole("region", {name:"Modo suporte"});assert.match(await bar.innerText(), /Suporte em Aurora Casa, vendo como Ana Prado\. Só olhando\./);assert.match(await bar.innerText(), /Faltam 1 h 5\d|Faltam 2 h|Faltam 1 h/);
@@ -181,7 +181,7 @@ try {
     assert.deepEqual(refused, [403, "support_read_only"]);
     // The customers' own login is not touched: with no flag, the same request has no session.
     assert.equal(await p.evaluate(async () => (await fetch("/api/v2/session")).status), 401, "o suporte não é o login de ninguém");
-    await bar.getByRole("button", {name:"Sair do suporte"}).click();await p.waitForURL(web.origin + "/equipe#contas/" + aurora.id);await p.getByRole("region", {name:"Atenção em Aurora Casa"}).waitFor();
+    await bar.getByRole("button", {name:"Sair do suporte"}).click();await p.waitForURL(web.origin + "/dashboard#contas/" + aurora.id);await p.getByRole("region", {name:"Atenção em Aurora Casa"}).waitFor();
     assert.equal(await p.evaluate(async () => (await fetch("/api/v2/session", {headers:{"X-V2-Support":"1"}})).status), 401, "encerrado, o bilhete não vale");
     // Operating asks for the reason; a short one is not accepted, and the bar says it.
     await p.getByRole("button", {name:"Entrar como cliente"}).click();await p.getByRole("dialog").getByRole("radio", {name:/Operar/}).check();
@@ -199,11 +199,11 @@ try {
   // The bar in the dark: the same words, as readable.
   {const ctx = await browser.newContext({viewport:{width:1440, height:900}, locale:"pt-BR", timezoneId:"UTC", reducedMotion:"reduce"}), p = await ctx.newPage();p.setDefaultTimeout(15000);
     await p.addInitScript(() => localStorage.setItem("sales-v2-integrated-theme", "dark"));
-    await p.goto(web.origin + "/equipe");await p.locator("#staff-email").fill(staffLogins.owner.email);await p.locator("#staff-password").fill(staffLogins.owner.password);await p.getByRole("button", {name:"Entrar"}).click();await pass(p, web, staffLogins.owner.email);
-    await p.goto(web.origin + "/equipe#contas/" + company(web, "Aurora Casa").id + "/resumo");await p.getByRole("button", {name:"Entrar na conta"}).click();await p.getByRole("dialog").getByLabel("Motivo").fill("Cliente pediu ajuda no portal");await p.getByRole("dialog").getByRole("button", {name:"Entrar"}).click();
+    await p.goto(web.origin + "/dashboard");await p.locator("#staff-email").fill(staffLogins.owner.email);await p.locator("#staff-password").fill(staffLogins.owner.password);await p.getByRole("button", {name:"Entrar"}).click();await pass(p, web, staffLogins.owner.email);
+    await p.goto(web.origin + "/dashboard#contas/" + company(web, "Aurora Casa").id + "/resumo");await p.getByRole("button", {name:"Entrar na conta"}).click();await p.getByRole("dialog").getByLabel("Motivo").fill("Cliente pediu ajuda no portal");await p.getByRole("dialog").getByRole("button", {name:"Entrar"}).click();
     const bar = p.getByRole("region", {name:"Modo suporte"});await bar.waitFor();assert.ok(await ratioOf(bar.locator("span").first()) >= 4.5 && await ratioOf(bar.getByRole("button")) >= 4.5, "a faixa é legível no escuro");await ctx.close();}
   // As a seller the look is only a look, and the manager reads what the support did.
-  {const t = await page(web), {p} = t, aurora = company(web, "Aurora Casa");await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#contas/" + aurora.id + "/resumo");
+  {const t = await page(web), {p} = t, aurora = company(web, "Aurora Casa");await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#contas/" + aurora.id + "/resumo");
     await p.getByRole("button", {name:"Entrar na conta"}).click();await p.getByRole("dialog").getByRole("combobox", {name:"Ver como"}).click();await p.getByRole("option", {name:/Luísa Lopes/}).click();
     assert.equal(await p.getByRole("dialog").getByRole("radio", {name:/Operar/}).isDisabled(), true);assert.match(await p.getByRole("dialog").innerText(), /A visão do vendedor é só de leitura\./);
     await p.getByRole("dialog").getByLabel("Motivo").fill("Ver o que a vendedora vê");await p.getByRole("dialog").getByRole("button", {name:"Entrar"}).click();assert.match(await p.getByRole("region", {name:"Modo suporte"}).innerText(), /vendo como Luísa Lopes\. Só olhando\./);await t.close();}
@@ -228,7 +228,7 @@ try {
     await td.close();await t.close();}
 
   // The team: the owner adds a person and sees the code once; nobody changes themself; the audit tells what was done.
-  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#ajustes/equipe");
+  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#ajustes/equipe");
     await p.getByRole("heading", {name:"Equipe interna", level:1}).waitFor();assert.deepEqual((await p.getByRole("list", {name:"Equipe"}).getByRole("listitem").allInnerTexts()).map(x => x.match(/^[^·\n\t]+/)[0].trim()).sort(), ["Helena Prado", "Nina Alves", "Rui Matos", "Vera Lima"]);
     const self = p.getByRole("listitem").filter({hasText:"você"});assert.equal(await self.getByRole("button").count(), 0, "ninguém mexe em si");
     const person = name => p.getByRole("list", {name:"Equipe"}).getByRole("listitem").filter({hasText:name});
@@ -250,9 +250,9 @@ try {
     await p.getByRole("button", {name:"Retomar as leituras de todos os testes"}).waitFor();await t.close();}
 
   // The key: it is a header the server adds. The browser never sends it, never receives it, and never has it in a page or in storage.
-  {const t = await page(web), {p, ctx} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#contas/" + company(web, "Aurora Casa").id + "/resumo");await p.getByRole("heading", {name:"Aurora Casa", level:1}).waitFor();
+  {const t = await page(web), {p, ctx} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#contas/" + company(web, "Aurora Casa").id + "/resumo");await p.getByRole("heading", {name:"Aurora Casa", level:1}).waitFor();
     assert.equal(t.seen.some(x => "x-admin-key" in x.headers || x.url.includes(adminKey) || x.body.includes(adminKey)), false, "a chave não sai do navegador");
-    const html = await (await ctx.request.get(web.origin + "/equipe")).text();assert.equal(html.includes(adminKey), false);
+    const html = await (await ctx.request.get(web.origin + "/dashboard")).text();assert.equal(html.includes(adminKey), false);
     const stored = await p.evaluate(() => JSON.stringify([localStorage, sessionStorage, document.cookie]));assert.equal(stored.includes(adminKey), false);
     const cookies = await ctx.cookies();assert.ok(cookies.find(x => x.name === "sa2_staff" && x.httpOnly && x.path === "/api/admin"), "o login da equipe é um cookie só dele");
     assert.equal(await p.evaluate(async () => (await fetch("/api/admin/session")).status), 200);
@@ -262,10 +262,10 @@ try {
     await t.close();}
   // 390, a tablet and 1024: the pages do not break, and one column shows at a time on the phone.
   for (const width of [390, 768, 1024]) {const t = await page(web, {width}), {p} = t;await signIn(t, web, "owner");await t.clean("visão geral " + width);
-    await p.goto(web.origin + "/equipe#contas/cadastro?vista=todas");await rows(p).first().waitFor();await t.clean("lista " + width);
+    await p.goto(web.origin + "/dashboard#contas/cadastro?vista=todas");await rows(p).first().waitFor();await t.clean("lista " + width);
     await rows(p).filter({hasText:"Brisa Decor"}).click();await p.getByRole("heading", {name:"Brisa Decor", level:1}).waitFor();await t.clean("conta " + width);
     if (width === 390) {assert.equal(await p.getByRole("navigation", {name:"Contas"}).isVisible(), false, "no celular, uma coluna por vez");await p.getByRole("link", {name:"Cadastro de contas"}).first().click();await p.getByRole("navigation", {name:"Contas"}).waitFor();}
-    for (const hash of ["usuarios", "zoe", "zoe/processamentos", "contas/resultados", "contas/carteiras", "ajustes/equipe"]) {await p.goto(web.origin + "/equipe#" + hash);await p.getByRole("heading", {level:1}).first().waitFor();await p.waitForTimeout(400);await t.clean(hash + " " + width);}
+    for (const hash of ["usuarios", "zoe", "zoe/processamentos", "contas/resultados", "contas/carteiras", "ajustes/equipe"]) {await p.goto(web.origin + "/dashboard#" + hash);await p.getByRole("heading", {level:1}).first().waitFor();await p.waitForTimeout(400);await t.clean(hash + " " + width);}
     if (width === 390) {await p.getByRole("navigation", {name:"Navegação principal"}).getByRole("link", {name:"Usuários"}).click();await p.getByRole("heading", {name:"Usuários", level:1}).waitFor();}
     await t.close();}
 
@@ -273,7 +273,7 @@ try {
   {const off = await startOnboarding(bundle, {host:"onboarding-sem.localhost"});
     try {
       const t = await page(off), {p, ctx} = t, calls = [];p.on("request", request => {const path = new URL(request.url()).pathname;if (path.startsWith("/api/")) calls.push(request.method() + " " + path);});
-      assert.equal((await ctx.request.get(off.origin + "/equipe")).status(), 404, "sem a chave, /equipe não existe");
+      assert.equal((await ctx.request.get(off.origin + "/dashboard")).status(), 404, "sem a chave, /dashboard não existe");
       assert.equal((await ctx.request.get(off.origin + "/api/admin/session")).status(), 404);
       await ctx.addCookies([{name:"sa2_session", value:off.open("pay-venceu").token, domain:"onboarding-sem.localhost", path:"/api/v2", httpOnly:true, sameSite:"Strict"}]);
       await p.goto(off.origin + "/#dashboard");const pay = p.getByRole("dialog");await pay.getByRole("button", {name:"Regularizar"}).waitFor();
