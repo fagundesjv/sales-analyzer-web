@@ -1,0 +1,28 @@
+/* Phone app (owner, 03/12: "estilo app mobile nativo"): the frame's tab bar and "Mais" hold the
+   areas, so the bar at the top keeps only the name of the screen and the search. */
+@media (max-width: 600px) {
+  html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+  .sales-theme-switch, .sales-product-entry { display: none !important; }
+  /* The sections of an area (Visão geral · Ganhos · …) are a strip of chips that scrolls sideways. */
+  .sales-context-nav {
+    flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--page-gutter, 16px)); padding: 2px var(--page-gutter, 16px) 10px; width: auto;
+    border-bottom: 0; scroll-snap-type: x proximity;
+  }
+  .sales-context-nav::-webkit-scrollbar { display: none; }
+  .sales-context-nav a {
+    flex: none; width: auto; min-width: max-content; max-width: none; white-space: nowrap; scroll-snap-align: start; padding: 7px 14px; border-radius: 999px;
+    border: .5px solid var(--line); font: 500 13px/1.2 var(--font); touch-action: manipulation;
+  }
+  .sales-context-nav a[aria-current] { border-color: transparent; background: var(--ink); color: var(--paper); }
+  /* A strip that scrolls sideways fades at the edge, so it shows there is more. */
+  .sales-context-nav { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  /* Lists in Ajustes read as native rows: no column heads, the whole row opens the item. */
+  [data-settings-screen] table[data-variant="data"] thead { display: none; }
+  [data-settings-screen] table[data-variant="data"] tbody tr { position: relative; }
+  [data-settings-screen] table[data-variant="data"] td { padding-block: 12px; }
+  [data-settings-screen] table[data-variant="data"] td[data-title] :is(a, button):first-of-type::after { content: ""; position: absolute; inset: 0; }
+  [data-settings-screen] table[data-variant="data"] td:not([data-title]) :is(a, button) { position: relative; z-index: 1; }
+  /* The reply field keeps clear of the iPhone's home bar. */
+  form[aria-label^="Compor mensagem"] { padding-bottom: env(safe-area-inset-bottom, 0px); }
+}

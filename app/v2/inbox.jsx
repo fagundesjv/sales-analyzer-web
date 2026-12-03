@@ -137,7 +137,7 @@ function Thread({item, context, session, refresh, focus, evidence, initialOpport
   const commercialEngine = opportunities && session.capabilities?.commercialEngine === true;
   const confirmable = session.workspace.role === "manager" && outcome?.status === "won" && !outcome.confirmedAt;
   return <article className={css.thread + " " + view.frame} aria-label={"Atendimento de " + contactName(item)}>
-    <header className={css.threadHead}><a className={css.back} href={backHref} aria-label="Voltar à lista de conversas"><ArrowLeft size={19} /></a>
+    <header className={css.threadHead + " " + view.appBar}><a className={css.back} href={backHref} aria-label="Voltar à lista de conversas"><ArrowLeft size={19} /></a>
       <span className={css.headerMark}><i className={q.mark}><Avatar name={contactName(item)} size="lg" decorative /></i></span>
       <div className={css.identity}><div className={css.identityLine}><h2>{contactName(item)}</h2></div><small>{item.source === "synthetic" ? "Conversa de exemplo" : item.previousNumber ? "Número anterior" : item.source === "nowz" ? "Nowz" : "WhatsApp"}</small></div>
       <div className={css.threadUtilities}><IconAction className={css.headTool} disabled={favorite.pending}
@@ -145,9 +145,9 @@ function Thread({item, context, session, refresh, focus, evidence, initialOpport
         onClick={() => favorite.run("conversations/" + item.id + "/favorite","PUT",{favorite:!item.favorite},() => refresh())}>
         <Star size={16} fill={item.favorite ? "currentColor" : "none"} /></IconAction>
       {!commercialEngine && <IconAction className={css.headTool} aria-label="Agendar retorno" onClick={() => setSchedule(true)}><CalendarClock size={16} /></IconAction>}
-      {!opportunities && <Button size="sm" variant={outcome ? "secondary" : "primary"} onClick={() => setModal({item,confirming:false})}><Trophy size={14} aria-hidden="true" />{outcome ? "Alterar registro" : "Registrar venda"}</Button>}</div>
+      {!opportunities && <Button size="sm" variant={outcome ? "secondary" : "primary"} aria-label={outcome ? "Alterar registro" : "Registrar venda"} onClick={() => setModal({item,confirming:false})}><Trophy size={14} aria-hidden="true" /><span className={view.buttonWord}>{outcome ? "Alterar registro" : "Registrar venda"}</span></Button>}</div>
     </header>
-    {focus}
+    {focus && <div className={view.threadFocus}>{focus}</div>}
     {favorite.error && <p role="alert">{favorite.error}</p>}
     {scheduled && <p role="status">Retorno agendado. <a href="#tarefas">Ver agenda</a></p>}
     {schedule && <ScheduleReturn item={item} context={context} close={ok => {setSchedule(false);if (ok) setScheduled(true);}} />}

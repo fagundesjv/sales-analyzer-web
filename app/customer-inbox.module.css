@@ -2152,3 +2152,32 @@
 .startCopy small, .activeFocus small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; line-height: 1.3; }
 .focusError { color: #c8353c; }
 .activeFocus[data-paused] .zoeMark { box-shadow: 0 0 0 1px #f5a524, 0 0 0 4px color-mix(in srgb, #f5a524 25%, transparent); }
+
+/* Phone app (owner, 03/12): a native list — slim Foco, rows edge to edge with hairlines. */
+@media (max-width: 600px) {
+  .listHead { padding: 10px 16px 6px; gap: 10px; }
+  .startFocus { min-height: 52px; padding: 8px 10px 8px 8px; gap: 10px; border-radius: 14px; }
+  .startFocus .zoeMark, .startFocus .zoeMark img { width: 32px; height: 32px; }
+  .startCopy strong { font: 600 15px/1.2 var(--font); }
+  .startCopy small { font: 400 12px/1.25 var(--font); }
+  .startPlay { min-height: 32px; padding: 0 12px; border-radius: 999px; font: 600 13px/1 var(--font); }
+  .rows { padding: 0; }
+  .row {
+    position: relative; min-height: 64px; padding: 10px 16px; gap: 12px; border-radius: 0;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  }
+  .row + .row::before { content: ""; position: absolute; top: 0; left: 68px; right: 0; border-top: .5px solid var(--line); }
+  .row:active { background: var(--paper-hover); }
+  .rowMark > i > span { width: 40px; height: 40px; }
+  /* Conversation bar like WhatsApp: back · photo · name over channel · tools. */
+  .threadHead { grid-template-columns: 30px 36px minmax(0, 1fr) auto; column-gap: 10px; align-content: center; }
+  .threadHead .back { grid-area: 1 / 1 / 3 / 2; align-self: center; }
+  .threadHead .headerMark { display: grid; grid-area: 1 / 2 / 3 / 3; align-self: center; width: 36px; }
+  .threadHead .headerMark > i > span, .threadHead .headerMark > span { width: 36px; height: 36px; }
+  .threadHead.threadHead .identity :is(h2, small) { grid-column: 3; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .threadHead.threadHead .identity h2 { grid-row: 1; align-self: end; }
+  .threadHead.threadHead .identity small { grid-row: 2; align-self: start; }
+  .threadHead .threadUtilities { grid-area: 1 / 4 / 3 / 5; align-self: center; }
+  .rowText strong { font: 600 15px/1.25 var(--font); }
+  .rowText > small { font: 400 13.5px/1.3 var(--font); }
+}

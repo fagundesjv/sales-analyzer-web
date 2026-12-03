@@ -45,3 +45,11 @@
 @media (max-width: 900px) { .dock { padding: 10px; } }
 .dockActions[data-alone] { flex-direction: row; justify-content: flex-end; }
 .dockActions[data-alone] > button { width: auto; }
+/* Phone app: the suggestion sits right above the reply field, compact, with its action at the end. */
+@media (max-width: 600px) {
+  .dockLayout { gap: 6px; }
+  .dockCard { padding: 10px 12px; border-radius: 14px; }
+  .dockCard p { margin-top: 4px; font-size: 14px; line-height: 1.45; }
+  .dockActions { justify-content: flex-end; }
+  .dockActions > button { flex: 0 0 auto; min-height: 32px; border-radius: 999px; }
+}

@@ -17,3 +17,24 @@
   .body[data-view="chat"] .side, .body[data-view="reading"] .chat { display: none; }
 }
 .day { align-self: center; margin: 10px auto 2px; padding: 3px 10px; border-radius: 999px; background: var(--raised); color: var(--muted); font: var(--t-caption); }
+/* Phone app: the conversation is a pushed screen whose bar is the contact, like WhatsApp. */
+@media (max-width: 600px) {
+  .appBar.appBar {
+    position: sticky; top: 0; z-index: 3; box-sizing: border-box;
+    min-height: calc(56px + env(safe-area-inset-top, 0px)); gap: 8px;
+    padding: env(safe-area-inset-top, 0px) 8px 0 2px;
+    border-bottom: .5px solid var(--line);
+    background: color-mix(in srgb, var(--paper) 88%, transparent);
+    -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px);
+  }
+  .appBar h2 { font: 600 16px/1.2 var(--font); }
+  .appBar small { font: 400 12px/1.2 var(--font); }
+  .buttonWord { display: none; }
+  /* A round that is not running stays in the list; inside a conversation only a running round shows, in one slim line. */
+  .threadFocus > * > button { display: none; }
+  .threadFocus section { min-height: 0; padding-block: 6px; border-radius: 0; border-inline: 0; }
+  /* Conversa · O que fazer: a native segmented control. */
+  .switch { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin: 8px 12px 4px; padding: 2px; border-radius: 10px; background: var(--well, var(--paper-sunken)); }
+  .switch button { min-height: 30px; padding: 0 10px; border: 0; border-radius: 8px; font: 500 13px/1 var(--font); color: var(--muted); touch-action: manipulation; }
+  .switch button[aria-pressed="true"] { background: var(--paper); color: var(--ink); border: 0; box-shadow: 0 0 0 .5px var(--line-strong, var(--line)), 0 1px 3px rgb(0 0 0 / .12); }
+}
