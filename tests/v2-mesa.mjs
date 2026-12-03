@@ -42,7 +42,7 @@ try {
   // The frame: the V1's menu in its groups, the path in the bar, the screens that are not in the V2 yet listed as such (only on the preview).
   {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#contas");await mark(p).waitFor();
     const menu = p.getByRole("navigation", {name:"Central ADM"});
-    assert.match(await menu.innerText(), /Visão geral[\s\S]*Erros e alertas[\s\S]*GESTÃO[\s\S]*Contas de clientes[\s\S]*Usuários[\s\S]*Financeiro[\s\S]*INTELIGÊNCIA[\s\S]*Relatórios[\s\S]*Zoe[\s\S]*Processamentos$/);
+    assert.match(await menu.innerText(), /Visão geral[\s\S]*Erros e alertas[\s\S]*GESTÃO[\s\S]*Contas de clientes[\s\S]*Usuários[\s\S]*Financeiro[\s\S]*INTELIGÊNCIA[\s\S]*Relatórios[\s\S]*Zoe[\s\S]*Processamentos[\s\S]*Motor da Zoe$/);
     assert.equal(await menu.getByRole("link", {name:/^Contas de clientes/}).getAttribute("aria-current"), "page");assert.equal(await menu.getByRole("img", {name:"Exemplo da prévia"}).count(), 2, "o que a V2 ainda não tem leva um ponto discreto, sem palavra em cada linha");assert.equal(await menu.getByText("em breve").count(), 0);
     assert.match(await p.getByRole("note").innerText(), /Prévia com dados de exemplo/, "um aviso só, no topo da prévia");assert.equal(await p.getByRole("note").count(), 1);
     assert.equal((await p.getByLabel("Caminho").innerText()).replace(/\s+/g, ""), "Gestão›Contasdeclientes");
@@ -54,7 +54,7 @@ try {
   // The product: only what has a screen; no example anywhere.
   {const t = await page(product), {p} = t;await signIn(t, product, "owner");await p.goto(product.origin + "/dashboard#contas");await mark(p).waitFor();
     const menu = p.getByRole("navigation", {name:"Central ADM"});assert.equal(await menu.getByRole("img", {name:/exemplo/i}).count(), 0);assert.equal(await p.getByRole("note").count(), 0, "o produto não tem o aviso da prévia");
-    assert.deepEqual((await menu.getByRole("link").allInnerTexts()).map(x => x.trim()), ["Visão geral", "Erros e alertas", "Contas de clientes", "Usuários", "Zoe", "Processamentos"], "o produto lista só o que tem tela");
+    assert.deepEqual((await menu.getByRole("link").allInnerTexts()).map(x => x.trim()), ["Visão geral", "Erros e alertas", "Painel das contas", "Contas de clientes", "Usuários", "Zoe", "Processamentos", "Motor da Zoe"], "o produto lista só o que tem tela");
     assert.equal(await p.getByRole("img", {name:/exemplo/i}).count(), 0, "nenhum dado de exemplo no produto");assert.equal(await p.getByText(/exemplo/i).count(), 0);assert.equal(await p.getByRole("button", {name:/Meus links/}).count(), 0);
     assert.match(await p.getByRole("button", {name:/^Com intenção de compra: /}).getAttribute("aria-label"), /\d+ conversas?/, "o que a API conta aparece com o número");
     assert.equal(await p.getByRole("button", {name:/^Quentes/}).count(), 0, "a V2 não separa quente de morno: não há onda de quentes");

@@ -72,7 +72,7 @@ try {
     assert.equal(await p.getByRole("button", {name:"Continuar"}).isDisabled(), true, "só continua quem diz que guardou");await p.getByRole("checkbox").check();await p.getByRole("button", {name:"Continuar"}).click();
     await rail(p).waitFor();
     // Who only looks: the nav has no page of the owner, and those addresses are not found.
-    assert.deepEqual((await rail(p).getByRole("link").allInnerTexts()).filter(x => !/início/.test(x)), ["Visão geral", "Erros e alertas", "Contas de clientes", "Usuários", "Financeiro", "Relatórios", "Zoe", "Processamentos"]);
+    assert.deepEqual((await rail(p).getByRole("link").allInnerTexts()).filter(x => !/início/.test(x)), ["Visão geral", "Erros e alertas", "Painel das contas", "Contas de clientes", "Usuários", "Financeiro", "Relatórios", "Zoe", "Processamentos", "Motor da Zoe"]);
     await p.goto(web.origin + "/dashboard#nada");await p.getByRole("heading", {name:"Página não encontrada"}).waitFor();
     await p.goto(web.origin + "/dashboard#ajustes/equipe");await p.getByRole("heading", {name:"Sem permissão"}).waitFor();
     await p.goto(web.origin + "/dashboard#ajustes/auditoria");await p.getByRole("heading", {name:"Sem permissão"}).waitFor();

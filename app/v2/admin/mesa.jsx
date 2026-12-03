@@ -22,7 +22,7 @@ import {Client} from "./mesa-client";
  * The desk of the clients, whole: the API gives at most a hundred companies a page, so the rest comes by page after the first and the rows are one list.
  * The first page shows at once; the others fill in when they arrive.
  */
-function useWholeDesk(query) {
+export function useWholeDesk(query) {
   const first = useStaffRead(query + "&limit=100"), data = first.data, [more, setMore] = useState({key:"", items:[]}), key = data ? data.now : "";
   useEffect(() => {
     if (!data || data.total <= data.items.length) {setMore({key, items:[]});return;}

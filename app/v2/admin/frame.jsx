@@ -1,5 +1,5 @@
 "use client";
-import {Banknote, Building2, Check, ChevronsUpDown, FileText, LayoutDashboard, Link2, LogOut, Moon, Settings2, ShieldCheck, Sparkles, Sun, TriangleAlert, Users, ChartColumn} from "lucide-react";
+import {Activity, Gauge, Banknote, Building2, Check, ChevronsUpDown, FileText, LayoutDashboard, Link2, LogOut, Moon, Settings2, ShieldCheck, Sparkles, Sun, TriangleAlert, Users, ChartColumn} from "lucide-react";
 import {Avatar} from "@content-ventures/design-system/v3";
 import {Menu} from "../../../src/ui/os/menu";
 import {BarActions, BarTitle, OsShell, SheetPage} from "../../../src/ui/os/shell/os-shell";
@@ -19,14 +19,14 @@ const titles = {geral:"Visão geral", erros:"Erros e alertas", contas:"Contas de
  */
 export const menu = [
   {id:"inicio", items:[{id:"geral", label:"Visão geral", icon:LayoutDashboard, href:"#geral"}, {id:"erros", label:"Erros e alertas", icon:TriangleAlert, href:"#erros"}]},
-  {id:"gestao", label:"Gestão", items:[{id:"contas", label:"Contas de clientes", icon:Building2, href:"#contas"}, {id:"usuarios", label:"Usuários", icon:Users, href:"#usuarios"}, {id:"financeiro", label:"Financeiro", icon:Banknote, href:"#financeiro", soon:true}]},
-  {id:"inteligencia", label:"Inteligência", items:[{id:"relatorios", label:"Relatórios", icon:FileText, href:"#relatorios", soon:true}, {id:"zoe", label:"Zoe", icon:Sparkles, href:"#zoe"}, {id:"processamentos", label:"Processamentos", icon:ChartColumn, href:"#zoe/processamentos"}]}
+  {id:"gestao", label:"Gestão", items:[{id:"painel", label:"Painel das contas", icon:Gauge, href:"#contas/painel"}, {id:"contas", label:"Contas de clientes", icon:Building2, href:"#contas"}, {id:"usuarios", label:"Usuários", icon:Users, href:"#usuarios"}, {id:"financeiro", label:"Financeiro", icon:Banknote, href:"#financeiro", soon:true}]},
+  {id:"inteligencia", label:"Inteligência", items:[{id:"relatorios", label:"Relatórios", icon:FileText, href:"#relatorios", soon:true}, {id:"zoe", label:"Zoe", icon:Sparkles, href:"#zoe"}, {id:"processamentos", label:"Processamentos", icon:ChartColumn, href:"#zoe/processamentos"}, {id:"motor", label:"Motor da Zoe", icon:Activity, href:"#zoe/motor"}]}
 ];
 /** The screens of the V1 that the V2 does not have yet, by the first part of their address. */
 export const soonTitles = Object.fromEntries(menu.flatMap(group => group.items).filter(item => item.soon).map(item => [item.id, item.label]));
 /** The group and the name of what is open, as the V1's breadcrumb. */
 export function crumbOf(page, here) {
-  const id = page === "zoe" && here.id === "processamentos" ? "processamentos" : page;
+  const id = page === "zoe" && ["processamentos", "motor"].includes(here.id) || page === "contas" && here.id === "painel" ? here.id : page;
   for (const group of menu) {
     const item = group.items.find(x => x.id === id);
     if (item) return [group.label ?? "Central ADM", item.label];
@@ -72,9 +72,9 @@ export function StaffFrame({session, route, dark, changeTheme, signOut, onEndSup
   const icons = groups.flatMap(group => group.items).map(item => ({id:item.id, label:item.label, icon:item.icon, href:item.href, soon:item.example}));
   const phoneAreas = [area("geral", "Visão geral", LayoutDashboard), area("contas", "Contas", Building2), area("usuarios", "Usuários", Users), area("zoe", "Zoe", Sparkles), area("ajustes", "Ajustes", Settings2)];
   const lower = [area("ajustes", "Ajustes", Settings2)];
-  const current = page === "zoe" && here.id === "processamentos" ? "processamentos" : page;
+  const current = page === "zoe" && ["processamentos", "motor"].includes(here.id) || page === "contas" && here.id === "painel" ? here.id : page;
   const [group, label] = crumbOf(page, here);
-  const docked = page === "contas";
+  const docked = page === "contas" && here.id !== "painel";
   const strips = (session.support ? 1 : 0) + (reserveWarning(session) ? 1 : 0) + (examples ? 1 : 0), clients = (companies.data?.items ?? []).slice(0, 8);
   const spaces = [
     {label:"Espaços", items:[{label:"Central ADM · equipe interna", icon:Check, disabled:true}]},

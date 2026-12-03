@@ -1,0 +1,84 @@
+/* Painel das contas: DS cards, colour only for state. Type and space are the DS's tokens. */
+.page { display: grid; gap: var(--s-4); min-width: 0; }
+.scroll { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.scroll::-webkit-scrollbar { display: none; }
+.muted { color: var(--muted); font: var(--t-caption); }
+.risk { color: var(--red-ink) !important; }
+.dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--g-300); }
+.dot[data-tone="green"] { background: var(--green-dot); }
+.dot[data-tone="amber"] { background: var(--amber-dot); }
+.dot[data-tone="red"] { background: var(--red-dot); }
+.textLink { color: var(--ink); font: var(--t-caption-strong); text-decoration: none; white-space: nowrap; }
+.textLink:hover { text-decoration: underline; }
+
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-4); }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: var(--s-4); align-items: stretch; }
+.talk { display: grid; align-content: start; gap: 2px; }
+.kicker { color: var(--muted); font: var(--t-caption); }
+.big { color: var(--ink); font: var(--t-title-3); font-size: 28px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.facts { display: grid; margin: var(--s-3) 0 0; padding: 0; list-style: none; }
+.facts li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line-soft); color: var(--text); font: var(--t-small); }
+.facts b { color: var(--ink); font: var(--t-small-strong); font-variant-numeric: tabular-nums; }
+
+.list { min-width: 0; overflow: hidden; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); padding: 14px 16px; border-bottom: 1px solid var(--line-soft); }
+.toolbar > :last-child { width: min(320px, 100%); }
+.cut { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 16px; border-bottom: 1px solid var(--line-soft); color: var(--text); font: var(--t-small); }
+.pad { padding: 16px; }
+.head, .row { display: grid; grid-template-columns: minmax(180px, 1.5fr) minmax(150px, 1.3fr) 92px minmax(110px, 1fr) minmax(120px, 1fr) minmax(100px, .9fr) minmax(110px, 1fr) 72px; align-items: center; gap: 12px; padding: 10px 16px; }
+.head { padding-block: 8px; border-bottom: 1px solid var(--line-soft); color: var(--muted); font: var(--t-caption); }
+.rows { margin: 0; padding: 0; list-style: none; }
+.row + .row { border-top: 1px solid var(--line-soft); }
+.row:hover { background: var(--paper-hover); }
+.who { display: flex; align-items: center; gap: 10px; min-width: 0; color: inherit; text-decoration: none; }
+.who > span, .cell > span { display: grid; min-width: 0; }
+.who b, .cell b { overflow: hidden; color: var(--ink); font: var(--t-small-strong); text-overflow: ellipsis; white-space: nowrap; }
+.who small, .cell small { overflow: hidden; color: var(--muted); font: var(--t-caption); text-overflow: ellipsis; white-space: nowrap; }
+.who:hover b { text-decoration: underline; }
+.cell { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cell b { font: var(--t-small); color: var(--ink); }
+.cell[data-col="saude"] b { font: var(--t-small-strong); }
+.actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+
+@media (max-width: 1280px) {
+  .head, .row { grid-template-columns: minmax(170px, 1.4fr) minmax(150px, 1.3fr) 88px minmax(110px, 1fr) minmax(100px, .9fr) 72px; }
+  .head > :nth-child(5), .head > :nth-child(7), .row > [data-col="conversas"], .row > [data-col="gerente"] { display: none; }
+}
+@media (max-width: 1100px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .cards { display: flex; gap: var(--s-3); margin-inline: calc(-1 * var(--s-4)); padding-inline: var(--s-4); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .cards::-webkit-scrollbar { display: none; }
+  .cards > * { flex: 0 0 min(260px, 78vw); scroll-snap-align: start; }
+  .toolbar { padding: 12px; }
+  .head { display: none; }
+  .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; grid-template-areas: "who who act" "saude saude saude" "zap zoe zoe" "plano plano plano"; row-gap: 8px; padding: 12px; }
+  .row > .who { grid-area: who; }
+  .row > .actions { grid-area: act; }
+  .row > [data-col="saude"] { grid-area: saude; }
+  .row > [data-col="whatsapp"] { grid-area: zap; }
+  .row > [data-col="zoe"] { grid-area: zoe; }
+  .row > [data-col="plano"] { grid-area: plano; }
+}
+
+/* Wallet of each manager: a line with the split by tier. */
+.managers { display: grid; margin: 0; padding: 0; list-style: none; }
+.managers li + li { border-top: 1px solid var(--line-soft); }
+.managers a { display: grid; grid-template-columns: auto minmax(120px, 180px) minmax(80px, 1fr) auto; align-items: center; gap: 12px; padding: 10px 6px; border-radius: var(--r-md); color: inherit; text-decoration: none; }
+.managers a:hover, .managers a[aria-current] { background: var(--paper-hover); }
+.mName { display: grid; min-width: 0; }
+.mName b { overflow: hidden; color: var(--ink); font: var(--t-small-strong); text-overflow: ellipsis; white-space: nowrap; }
+.mName small { color: var(--muted); font: var(--t-caption); }
+.bar { display: flex; gap: 2px; height: 8px; overflow: hidden; border-radius: 999px; background: var(--paper-sunken, var(--g-50)); }
+.bar i { flex-basis: 0; min-width: 6px; }
+.bar i[data-tier="agir"] { background: var(--red-dot); }
+.bar i[data-tier="acompanhar"] { background: var(--amber-dot); }
+.bar i[data-tier="em_dia"] { background: var(--green-dot); }
+.mNums { color: var(--muted); font: var(--t-caption); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mNums b { color: var(--ink); font: var(--t-caption-strong); }
+@media (max-width: 720px) {
+  .managers a { grid-template-columns: auto minmax(0, 1fr); row-gap: 6px; }
+  .bar, .mNums { grid-column: 2; }
+}

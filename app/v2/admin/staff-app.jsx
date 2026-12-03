@@ -19,6 +19,7 @@ import {SecondFactor} from "./factor";
 import {Users} from "./users";
 import {Engine, Processing} from "./engine";
 import {Runs} from "./runs";
+import {Motor} from "./motor";
 
 /** The door of the team: the pattern of the sign in and the sign up, in one column, and its own page apart from the customers'. */
 function Door({onSession}) {
@@ -55,7 +56,7 @@ function Pages({session, route, onSession}) {
     case "geral": return here.id === "" ? <Overview session={session} route={route} /> : <NotFound />;
     case "contas": return <Accounts session={session} route={route} onSession={onSession} />;
     case "usuarios": return <Users session={session} route={route} />;
-    case "zoe": return here.id === "" ? <Engine session={session} route={route} /> : here.id === "processamentos" ? <Processing route={route} /> : <NotFound />;
+    case "zoe": return here.id === "" ? <Engine session={session} route={route} /> : here.id === "processamentos" ? <Processing route={route} /> : here.id === "motor" ? <Motor route={route} /> : <NotFound />;
     case "erros": return here.id === "" ? <Runs route={route} base="erros" attentionOnly /> : <NotFound />;
     case "ajustes": return <Settings session={session} route={route} />;
     // A screen of the V1's menu that the V2 does not have yet: only the preview lists it, and it says so.

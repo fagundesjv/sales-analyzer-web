@@ -4,6 +4,7 @@ import {createHmac, randomBytes, randomUUID} from "node:crypto";
 import {createUsers} from "./admin-users.mjs";
 import {createInbox} from "./admin-inbox.mjs";
 import {createPanels} from "./admin-panels.mjs";
+import {createMotor} from "./admin-motor.mjs";
 const ago = hours => new Date(Date.now() - hours * 3600000).toISOString(), day = days => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
 const token = () => randomBytes(32).toString("hex"), code = () => randomBytes(24).toString("hex");
 export const staffLogins = {
@@ -60,6 +61,7 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
     for (const line of other.lines) {if (line.members.some(m => m.id === was.id)) line.members = line.members.map(m => m.id === was.id ? {id:luisa.id, name:luisa.name} : m);if (line.responsible === was.name) line.responsible = luisa.name;if (line.name === "WhatsApp de " + was.name.split(" ")[0]) line.name = "WhatsApp de " + luisa.name.split(" ")[0];}}
   const aurora = [...companies.values()][0];
   aurora.invitations.push({id:randomUUID(), email:"novo.vendedor@auroracasa.test", role:"seller", expiresAt:ago(-30), delivered:true, byTeam:false}, {id:randomUUID(), email:"sem.entrega@auroracasa.test", role:"manager", expiresAt:ago(-12), delivered:false, byTeam:true});
+  let motor = null;
   const open = workspaceId => [...companies.values()].find(x => x.id === workspaceId);
   const view = c => ({id:c.id, name:c.name, situation:c.situation, state:stateOf[c.situation], version:c.version, exempt:c.situation === "exempt", paidDay:c.paidDay, trialLastDay:c.trialLastDay,
     daysLeft:c.daysLeft ?? (c.paidDay ? Math.round((Date.parse(c.paidDay) - Date.parse(day(0))) / 86400000) : null), access:c.access, inUse:c.inUse, reserved:c.reserved ?? 0, over:c.access !== null && c.inUse + (c.reserved ?? 0) > c.access,
@@ -366,6 +368,8 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
         waiting:pace ? {total:deskWaits(c).length, above:deskWaits(c).filter(w => w.waitMinutes > 30).length, within:deskWaits(c).filter(w => w.waitMinutes <= 30).length, insufficient:0} : null});
     }
     if (path === "engine" && method === "GET") return json(res, 200, engineOf());
+    if (path === "motor" && method === "GET") {const span = url.searchParams.get("span") ?? "1h";if (!["15m", "1h", "24h"].includes(span)) return error(res, 400, "invalid_request", "Consulta inválida.");return json(res, 200, (motor ??= createMotor(companies)).now(span, engineOf()));}
+    if (path === "motor/calls" && method === "GET") return json(res, 200, (motor ??= createMotor(companies)).log(url.searchParams));
     if (path === "attention" && method === "GET") return json(res, 200, {items:attention.filter(x => !url.searchParams.get("companyId") || x.companyId === url.searchParams.get("companyId")), nextCursor:null});
     const reset = path.match(/^team\/([^/]+)\/factor-reset$/);
     if (reset && method === "POST") {
