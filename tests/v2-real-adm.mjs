@@ -56,7 +56,7 @@ try {
     ["usuários: panorama", "usuarios", {name:"Usuários", level:1}, "Funil de ativação"], ["usuários: empresas", "usuarios/empresas", {name:"Usuários", level:1}, "Do risco ao ganho"], ["usuários: lista", "usuarios/lista", {name:"Usuários", level:1}, "Usuários dos clientes"],
     ["usuários: uso e foco", "usuarios/uso", {name:"Usuários", level:1}, "Uso por pessoa"], ["usuários: acessos", "usuarios/acessos", {name:"Usuários", level:1}, "Online agora"],
     ["zoe", "zoe", {name:"Zoe", level:1}, "Clientes da Zoe"], ["processamentos", "zoe/processamentos", {name:"Processamentos", level:1}, "Processamentos"], ["erros e alertas", "erros", {name:"Erros e alertas", level:1}, "Erros e alertas"],
-    ["propostas", "propostas", {name:"Propostas", level:1}, "Gerador de propostas"], ["playbook", "playbook", {name:"Playbook", level:1}, null], ["auditoria", "ajustes/auditoria", {name:"Auditoria", level:1}, null],
+    ["auditoria", "ajustes/auditoria", {name:"Auditoria", level:1}, null],
   ];
   for (const [name, hash, heading, region] of pages) await step("tela: " + name, async () => {
     const before = errors.length;await p.goto(web.origin + "/dashboard#" + hash);
@@ -97,7 +97,6 @@ try {
     const stale = await api("proposal-terms", "PUT", {adesaoCents:1, mensalidadeCents:null, mesesMensalidade:null, metaAdesaoCents:null, metaMensalidadeCents:null, version:first.data.version});assert.equal(stale.status, 409);assert.equal(stale.data.error.code, "stale_proposal_terms");
     const back = await api("proposal-terms", "PUT", {adesaoCents:first.data.adesaoCents, mensalidadeCents:first.data.mensalidadeCents, mesesMensalidade:first.data.mesesMensalidade, metaAdesaoCents:first.data.metaAdesaoCents, metaMensalidadeCents:first.data.metaMensalidadeCents, version:set.data.version});assert.equal(back.status, 200);
     const audit = await api("audit");assert.ok(audit.data.items.some(x => x.action === "proposal_terms") && !JSON.stringify(audit.data.items).includes("123450"), "a auditoria diz a versão e nunca os valores");
-    await p.goto(web.origin + "/dashboard#propostas");await p.getByRole("region", {name:"Gerador de propostas"}).waitFor();
     return "versão " + first.data.version + " → " + back.data.version + ", 409 na versão velha";
   });
   await step("processamentos: abrir uma execução e ler o registro", async () => {

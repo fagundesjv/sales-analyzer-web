@@ -1,5 +1,5 @@
 "use client";
-import {Banknote, Building2, Check, ChevronsUpDown, Columns3, FilePen, FileText, LayoutDashboard, Link2, ListChecks, LogOut, Moon, Package, BookOpen, Settings2, ShieldCheck, Sparkles, Sun, TriangleAlert, Users, UsersRound, UserRoundCheck, ChartColumn} from "lucide-react";
+import {Banknote, Building2, Check, ChevronsUpDown, FileText, LayoutDashboard, Link2, LogOut, Moon, Settings2, ShieldCheck, Sparkles, Sun, TriangleAlert, Users, ChartColumn} from "lucide-react";
 import {Avatar} from "@content-ventures/design-system/v3";
 import {Menu} from "../../../src/ui/os/menu";
 import {BarActions, BarTitle, OsShell, SheetPage} from "../../../src/ui/os/shell/os-shell";
@@ -11,18 +11,16 @@ import css from "./staff.module.css";
 import {ExampleDot, TextAction} from "./parts";
 
 const area = (id, label, icon) => ({id, label, icon, href:"#" + id});
-const titles = {geral:"Visão geral", erros:"Erros e alertas", contas:"Contas de clientes", usuarios:"Usuários", zoe:"Zoe", ajustes:"Ajustes", propostas:"Propostas", playbook:"Playbook"};
+const titles = {geral:"Visão geral", erros:"Erros e alertas", contas:"Contas de clientes", usuarios:"Usuários", zoe:"Zoe", ajustes:"Ajustes"};
 
 /**
- * The menu of the V1's Central, in its groups: the overview and the alerts first, then Gestão, Inteligência and Comercial.
+ * The menu of the V1's Central, in its groups: the overview and the alerts first, then Gestão and Inteligência. The V1's Comercial stays out of the V2 (owner, 2026-12-03).
  * `soon`: the screen is not in the V2 yet; the menu lists it only on the preview (where the V1's whole menu is shown), never in the product.
  */
 export const menu = [
   {id:"inicio", items:[{id:"geral", label:"Visão geral", icon:LayoutDashboard, href:"#geral"}, {id:"erros", label:"Erros e alertas", icon:TriangleAlert, href:"#erros"}]},
   {id:"gestao", label:"Gestão", items:[{id:"contas", label:"Contas de clientes", icon:Building2, href:"#contas"}, {id:"usuarios", label:"Usuários", icon:Users, href:"#usuarios"}, {id:"financeiro", label:"Financeiro", icon:Banknote, href:"#financeiro", soon:true}]},
-  {id:"inteligencia", label:"Inteligência", items:[{id:"relatorios", label:"Relatórios", icon:FileText, href:"#relatorios", soon:true}, {id:"zoe", label:"Zoe", icon:Sparkles, href:"#zoe"}, {id:"processamentos", label:"Processamentos", icon:ChartColumn, href:"#zoe/processamentos"}]},
-  {id:"comercial", label:"Comercial", items:[{id:"pipeline", label:"Pipeline", icon:Columns3, href:"#pipeline", soon:true}, {id:"playbook", label:"Playbook", icon:BookOpen, href:"#playbook"}, {id:"propostas", label:"Propostas", icon:FilePen, href:"#propostas"},
-    {id:"tarefas", label:"Tarefas", icon:ListChecks, href:"#tarefas", soon:true}, {id:"equipe", label:"Equipe", icon:UsersRound, href:"#equipe", soon:true}, {id:"produtos", label:"Produtos", icon:Package, href:"#produtos", soon:true}, {id:"exemplos", label:"Clientes de exemplo", icon:UserRoundCheck, href:"#exemplos", soon:true}]},
+  {id:"inteligencia", label:"Inteligência", items:[{id:"relatorios", label:"Relatórios", icon:FileText, href:"#relatorios", soon:true}, {id:"zoe", label:"Zoe", icon:Sparkles, href:"#zoe"}, {id:"processamentos", label:"Processamentos", icon:ChartColumn, href:"#zoe/processamentos"}]}
 ];
 /** The screens of the V1 that the V2 does not have yet, by the first part of their address. */
 export const soonTitles = Object.fromEntries(menu.flatMap(group => group.items).filter(item => item.soon).map(item => [item.id, item.label]));

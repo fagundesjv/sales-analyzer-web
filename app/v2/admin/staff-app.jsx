@@ -18,8 +18,6 @@ import {Settings} from "./settings";
 import {SecondFactor} from "./factor";
 import {Users} from "./users";
 import {Engine, Processing} from "./engine";
-import {Proposals} from "./proposals";
-import {Playbook} from "./playbook";
 import {Runs} from "./runs";
 
 /** The door of the team: the pattern of the sign in and the sign up, in one column, and its own page apart from the customers'. */
@@ -60,8 +58,6 @@ function Pages({session, route, onSession}) {
     case "zoe": return here.id === "" ? <Engine session={session} route={route} /> : here.id === "processamentos" ? <Processing route={route} /> : <NotFound />;
     case "erros": return here.id === "" ? <Runs route={route} base="erros" attentionOnly /> : <NotFound />;
     case "ajustes": return <Settings session={session} route={route} />;
-    case "propostas": return here.id === "" ? <Proposals session={session} /> : <NotFound />;
-    case "playbook": return here.id === "" ? <Playbook /> : <NotFound />;
     // A screen of the V1's menu that the V2 does not have yet: only the preview lists it, and it says so.
     default: return soonTitles[here.area] ? <div className={css.soonPage}><EmptyState icon={Hammer} size="page" title={soonTitles[here.area]} description="Esta tela da V1 ainda não tem dados na V2. Ela fica no menu só nesta prévia, para você ver onde vai entrar; no produto, só aparece quando a API trouxer os dados." /></div> : <NotFound />;
   }
