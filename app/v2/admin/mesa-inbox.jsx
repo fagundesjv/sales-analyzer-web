@@ -1,6 +1,6 @@
 "use client";
-import {useEffect, useState} from "react";
-import {Button, SearchField} from "@content-ventures/design-system/v3";
+import {useEffect, useRef, useState} from "react";
+import {Avatar, Button, SearchField} from "@content-ventures/design-system/v3";
 import {ArrowLeft, ChevronDown, ChevronRight, Eye, MessageCircle, ShieldAlert, Sparkles, Star} from "lucide-react";
 import {EmptyState} from "../../../src/ui/os/empty-state";
 import {ResponsiveDialog} from "../../../src/ui/os/responsive-dialog";
@@ -11,6 +11,7 @@ import {deskInitials, deskWait, fullMoney, nextActorWords, readingLabels, riskCa
 import {isNotCommercial, listTemperatures, replyView, saleWords, stageWords, stepKindWords, stepPriorityWords, temperatureWords} from "../../../lib/analysis-rules.mjs";
 import css from "./mesa.module.css";
 import {ExampleDot, Failed, Loading, MoreMenu} from "./parts";
+import {ConversationHistory, ConversationMessage} from "../conversation-chat";
 
 const hour = at => new Date(at).toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"});
 const stamp = at => new Date(at).toLocaleString("pt-BR", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"});
@@ -44,7 +45,17 @@ function Reading({detail, close}) {
 function Thread({id, row, canStar, suggestion, onStarred, onEnter, onBack}) {
   const detail = useStaffRead("desk/conversations/" + id), messages = useStaffRead("desk/conversations/" + id + "/messages"), [reading, setReading] = useState(false), [copied, setCopied] = useState(null);
   const [older, setOlder] = useState({items:[], cursor:undefined, loading:false, error:null}), [starring, setStarring] = useState(false), [starError, setStarError] = useState(null);
+  const log = useRef(null), opened = useRef(false), scrollAnchor = useRef(null);
   useEffect(() => setCopied(null), [id]);
+  useEffect(() => {
+    if (messages.data && log.current && !opened.current) {log.current.scrollTop = log.current.scrollHeight;opened.current = true;}
+  }, [messages.data, detail.data]);
+  useEffect(() => {
+    if (scrollAnchor.current && log.current) {
+      log.current.scrollTop = scrollAnchor.current.top + log.current.scrollHeight - scrollAnchor.current.height;
+      scrollAnchor.current = null;
+    }
+  }, [older.items]);
   if (detail.error && !detail.data) return <div className={css.gate}><button type="button" className={css.threadBack} aria-label="Voltar à lista de conversas" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" /></button><h3>Não foi possível abrir a conversa</h3><p>{detail.error.message}</p><Button size="sm" variant="secondary" onClick={detail.retry}>Tentar de novo</Button></div>;
   if (!detail.data) return <div className={css.gate}><p role="status">Carregando a conversa…</p></div>;
   const d = detail.data, conversation = d.conversation, name = conversation.contact, cursor = older.cursor === undefined ? messages.data?.older ?? null : older.cursor, shown = [...older.items, ...(messages.data?.items ?? [])];
@@ -52,9 +63,10 @@ function Thread({id, row, canStar, suggestion, onStarred, onEnter, onBack}) {
   const written = replyView({reply:d.reading.suggestion}), shownText = written.kind === "ready" ? written.text : suggestion, isExample = written.kind !== "ready" && !!suggestion;
   const copy = async () => {try {await navigator.clipboard.writeText(shownText);setCopied("Mensagem copiada.");} catch {setCopied("Não foi possível copiar agora.");}};
   async function loadOlder() {
+    if (log.current) scrollAnchor.current = {top:log.current.scrollTop, height:log.current.scrollHeight};
     setOlder(old => ({...old, loading:true, error:null}));
     try {const page = await staffRequest("desk/conversations/" + id + "/messages?before=" + encodeURIComponent(cursor));setOlder(old => ({items:[...page.items, ...old.items], cursor:page.older, loading:false, error:null}));}
-    catch (error) {setOlder(old => ({...old, loading:false, error}));}
+    catch (error) {scrollAnchor.current = null;setOlder(old => ({...old, loading:false, error}));}
   }
   async function toggleStar() {
     setStarring(true);setStarError(null);
@@ -66,7 +78,7 @@ function Thread({id, row, canStar, suggestion, onStarred, onEnter, onBack}) {
   return <article className={css.thread} aria-label={"Conversa com " + name}>
     <header className={css.threadHead}>
       <button type="button" className={css.threadBack} aria-label="Voltar à lista de conversas" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" /></button>
-      <span className={css.personFace} style={{"--face-lg":"36px"}} aria-hidden="true">{deskInitials(name)}</span>
+      <Avatar name={name} size="lg" decorative />
       <div className={css.threadWho}><h3>{name}</h3><small>{conversation.line + " · " + conversation.seller}</small></div>
       <div className={css.threadTools}>
         <IconAction type="button" className={css.barIcon} style={{border:0}} aria-label={conversation.favorite ? "Tirar dos favoritos" : "Marcar como favorita"} aria-pressed={conversation.favorite} disabled={!canStar || starring} title={canStar ? "A estrela é da equipe: todos veem" : "O seu papel só visualiza"} onClick={toggleStar}><Star size={16} fill={conversation.favorite ? "currentColor" : "none"} /></IconAction>
@@ -80,14 +92,16 @@ function Thread({id, row, canStar, suggestion, onStarred, onEnter, onBack}) {
     {risk && <div className={css.risk} role="status"><span><ShieldAlert size={14} aria-hidden="true" /><b>{value === null ? "Sem valor" : fullMoney(value) + " em risco"}</b> · {risk.cause ? riskCauseWords[risk.cause.id] ?? risk.cause.name : "sem causa"}. {risk.explanation}</span><button type="button" onClick={() => setReading(true)}>Como a Zoe validou</button></div>}
     {outcome && <div className={css.outcome} role="status" data-outcome={outcome.status}><b>{outcomeWords[outcome.status]}{outcome.amountCents !== null && outcome.status === "won" ? " · " + fullMoney(outcome.amountCents) : ""}</b>
       <span>{outcome.status === "won" ? "Registrada por " + (outcome.recordedBy ?? "a empresa") + " em " + stamp(outcome.recordedAt) + (outcome.confirmedAt ? ", confirmada por " + (outcome.confirmedBy ?? "a empresa") + "." : ", ainda sem confirmação.") : outcome.lossReason ? "Motivo: " + outcome.lossReason + "." : "Registrada em " + stamp(outcome.recordedAt) + "."}</span></div>}
-    <div className={css.log} role="region" aria-label="Mensagens da conversa">
+    <ConversationHistory logRef={log}>
       {messages.error && !messages.data ? <Failed error={messages.error} retry={messages.retry} /> : !messages.data ? <Loading label="Carregando as mensagens…" /> : <>
         {cursor && <div className={css.moreMessages}><Button size="sm" variant="secondary" loading={older.loading} onClick={loadOlder}>Carregar anteriores</Button>{older.error && <small role="alert">{older.error.message}</small>}</div>}
         {shown.length === 0 ? <p className={css.emptyNote}>Nada guardado desta conversa.</p> : shown.map(msg => {
           const out = msg.from === "company";
-          return <div key={msg.id} className={css.bubble} data-out={out} data-cited={msg.cited || undefined}><header><span>{out ? msg.author ?? conversation.seller : name}{msg.fromPortal && <em> · pelo portal</em>}</span><span>{hour(msg.at)}</span></header><p>{msg.text}</p>{msg.cited && <small>{msg.value ? "Sustenta o valor da leitura" : "Citada na leitura"}</small>}</div>;
+          return <ConversationMessage key={msg.id} message={msg} outbound={out}
+            meta={<>{out ? msg.author ?? conversation.seller : name} · {stamp(msg.at)}{msg.fromPortal && " · pelo portal"}</>}
+            citation={msg.cited ? msg.value ? "Sustenta o valor da leitura" : "Citada na leitura" : null} />;
         })}</>}
-    </div>
+    </ConversationHistory>
     {written.kind === "note" && !shownText && <p className={css.watch} role="status" aria-label="Mensagem sugerida pela Zoe">{written.text}</p>}
     {shownText && <section className={css.suggest} aria-label="Mensagem sugerida pela Zoe">
       <div className={css.suggestText}><strong>Mensagem sugerida pela Zoe{isExample && <ExampleDot />}</strong><small>Não enviada</small><small>Resposta de apoio. Revise antes de usar.</small><p>{shownText}</p></div>

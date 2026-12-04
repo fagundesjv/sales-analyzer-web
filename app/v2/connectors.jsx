@@ -75,6 +75,6 @@ function Market({data, manager}) {
 export function ConnectedConnectors({connections, manager, session, context}) {
   return <DetailPage icon={Plug} title="Conectores">
     <ReadState read={connections}>{data => <Market data={data} manager={manager} />}</ReadState>
-    {session?.capabilities?.memory === true && !session.support && <SourceCatalog context={context} session={session} />}
+    {session?.capabilities?.memory === true && (!session.support || session.support.manage === true) && <SourceCatalog context={context} session={session} />}
   </DetailPage>;
 }

@@ -1,6 +1,6 @@
 "use client";
 import {useEffect, useState} from "react";
-import {Alert, Field, Input, NumberField, Select} from "@content-ventures/design-system/v3";
+import {Alert, Badge, Field, Input, NumberField, Select} from "@content-ventures/design-system/v3";
 import {ResponsiveDialog} from "../../../src/ui/os/responsive-dialog";
 import {useStaffAction, useStaffRead} from "../../../lib/staff-client";
 import {can, placeAddress, plural, proposedLastDay, supportPlaces, supportReasons, today, whenAgo} from "../../../lib/staff-rules.mjs";
@@ -69,14 +69,16 @@ export function ManagerDialog({file, close, done}) {
 export function SupportDialog({file, role, close, preset = null}) {
   const conversation = preset?.conversation ?? null, remembered = recallReason(file.company.id);
   const people = file.people, [personId, setPersonId] = useState(people.find(x => x.role === "manager")?.id ?? people[0]?.id ?? "");
-  const person = people.find(x => x.id === personId), [mode, setMode] = useState("inspect"), [place, setPlace] = useState(preset?.place ?? "inicio");
+  const person = people.find(x => x.id === personId), [mode, setMode] = useState(can(role, "operate") ? "operate" : "inspect"), [place, setPlace] = useState(preset?.place ?? "inicio");
+  const [view, setView] = useState(people.find(x => x.id === personId)?.role ?? "manager");
+  const visiblePeople = people.filter(x => x.role === view), roleLabel = view === "manager" ? "Dono / gestor" : "Vendedor";
   const [reason, setReason] = useState(() => remembered ?? supportReasons[preset?.place ?? "inicio"]), [touched, setTouched] = useState(Boolean(remembered));
   const action = useStaffAction();
-  const why = !can(role, "operate") ? "O seu papel só permite olhar." : person?.role === "seller" ? "A visão do vendedor é só de leitura." : null;
+  const why = !can(role, "operate") ? "O seu papel só permite olhar." : person?.role === "seller" && role !== "owner" ? "A gestão pela visão do vendedor exige papel de dono na Central ADM." : null;
   const operating = !why && mode === "operate", places = supportPlaces.filter(x => x.value !== "conversa" || conversation);
   const ready = personId && reason.trim().length >= 5 && reason.trim().length <= 240;
   const choose = value => {setPlace(value);if (!touched) setReason(supportReasons[value]);};
-  return <ResponsiveDialog open size="sm" title={"Entrar como " + file.company.name} description="Você entra na conta como uma pessoa da empresa. Tudo o que fizer fica no histórico de suporte da conta, com o motivo." onClose={close}>
+  return <ResponsiveDialog open size="sm" title={"Abrir dashboard de " + file.company.name} description="Escolha a conta do dono ou de um vendedor. As alterações ficam registradas com seu acesso de suporte e o motivo." onClose={close}>
     <form className={css.dialog} onSubmit={event => {event.preventDefault();
       action.run("support", "POST", {companyId:file.company.id, personId, mode:operating ? "operate" : "inspect", reason:reason.trim(), destination:place, ...(place === "conversa" ? {conversationId:conversation.id} : {})}, made => {
         rememberReason(file.company.id, reason.trim());enterSupportTab("/dashboard#contas/" + file.company.id);window.location.assign(placeAddress(made.destination));});}}>
@@ -85,10 +87,15 @@ export function SupportDialog({file, role, close, preset = null}) {
       </div>
       <Why value={reason} onChange={value => {setReason(value);setTouched(true);}} min={5} max={240} id="sup-why" label="Motivo do atendimento" />
       <p className={css.muted}>{place === "conversa" && conversation ? "Abre direto na conversa com " + conversation.contact + "." : "Não inclua senha ou informação sensível."}</p>
-      <label>Ver como<Select label="Ver como" value={personId} options={people.map(x => ({value:x.id, label:x.name + " · " + (x.role === "manager" ? "gestor" : "vendedor")}))} onChange={setPersonId} /></label>
+      <div className={css.chips} role="group" aria-label="Visões da conta">
+        {[{role:"manager",label:"Dono / gestores"},{role:"seller",label:"Vendedores"}].map(item => <button key={item.role} type="button" className={css.chip}
+          disabled={!people.some(x => x.role === item.role)} aria-pressed={view === item.role} onClick={() => {setView(item.role);setPersonId(people.find(x => x.role === item.role)?.id ?? "");}}>{item.label}</button>)}
+      </div>
+      <label>Ver como<Select label="Ver como" value={personId} options={visiblePeople.map(x => ({value:x.id, label:x.name + " · " + roleLabel}))} onChange={setPersonId} /></label>
+      <p><Badge>{roleLabel}</Badge>{operating && role === "owner" && " · Gestão completa da empresa"}</p>
       <fieldset className={css.choices}><legend>Como entrar</legend>
         <label className={css.choice}><input type="radio" name="mode" checked={!operating} onChange={() => setMode("inspect")} /><span>Só olhar <small>Vê o que a pessoa vê, sem mudar nada.</small></span></label>
-        <label className={css.choice}><input type="radio" name="mode" checked={operating} disabled={!!why} onChange={() => setMode("operate")} /><span>Operar <small>{why ?? "Edita e atende como a pessoa."}</small></span></label>
+        <label className={css.choice}><input type="radio" name="mode" checked={operating} disabled={!!why} onChange={() => setMode("operate")} /><span>Operar <small>{why ?? (role === "owner" ? "Edita, atende e gerencia a empresa, inclusive na visão do vendedor." : "Edita e atende como a pessoa.")}</small></span></label>
       </fieldset>
       {action.error && <Alert tone="danger" role="alert" compact>{action.code === "not_found" && place === "conversa" ? "Essa conversa não está visível para essa pessoa." : action.error}</Alert>}
       <Buttons pending={action.pending} disabled={!ready} submit="Entrar" close={close} />

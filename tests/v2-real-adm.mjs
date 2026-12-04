@@ -52,7 +52,7 @@ try {
   await step("sessão aberta", async () => {await p.getByRole("heading", {name:"Visão geral", level:1}).waitFor();const session = await api("session");assert.equal(session.status, 200);assert.equal(session.data.secondFactor.state, "verified");return "papel " + session.data.staff.role;});
 
   const pages = [
-    ["visão geral", "geral", {name:"Visão geral", level:1}, "Saúde agora"], ["mesa de contas", "contas", null, null], ["resultados", "contas/resultados", null, null], ["carteiras", "contas/carteiras", null, null], ["cadastro", "contas/cadastro", null, null],
+    ["visão geral", "geral", {name:"Visão geral", level:1}, "Conexão das empresas"], ["mesa de contas", "contas", null, null], ["resultados", "contas/resultados", null, null], ["carteiras", "contas/carteiras", null, null], ["cadastro", "contas/cadastro", null, null],
     ["usuários: panorama", "usuarios", {name:"Usuários", level:1}, "Funil de ativação"], ["usuários: empresas", "usuarios/empresas", {name:"Usuários", level:1}, "Do risco ao ganho"], ["usuários: lista", "usuarios/lista", {name:"Usuários", level:1}, "Usuários dos clientes"],
     ["usuários: uso e foco", "usuarios/uso", {name:"Usuários", level:1}, "Uso por pessoa"], ["usuários: acessos", "usuarios/acessos", {name:"Usuários", level:1}, "Online agora"],
     ["zoe", "zoe", {name:"Zoe", level:1}, "Clientes da Zoe"], ["processamentos", "zoe/processamentos", {name:"Processamentos", level:1}, "Processamentos"], ["erros e alertas", "erros", {name:"Erros e alertas", level:1}, "Erros e alertas"],

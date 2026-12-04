@@ -1,6 +1,8 @@
 "use client";
+import {useEffect, useState} from "react";
 import {Activity, Gauge, Banknote, Building2, Check, ChevronsUpDown, FileText, LayoutDashboard, Link2, LogOut, Moon, Settings2, ShieldCheck, Sparkles, Sun, TriangleAlert, Users, ChartColumn} from "lucide-react";
 import {Avatar} from "@content-ventures/design-system/v3";
+import {Search} from "lucide-react";
 import {Menu} from "../../../src/ui/os/menu";
 import {BarActions, BarTitle, OsShell, SheetPage} from "../../../src/ui/os/shell/os-shell";
 import {AccountButton, AreaMenu, FairSwitch} from "../../../src/ui/os/shell/column";
@@ -9,6 +11,9 @@ import {useStaffRead} from "../../../lib/staff-client";
 import {clock, reserveWarning, roles, routeOf} from "../../../lib/staff-rules.mjs";
 import css from "./staff.module.css";
 import {ExampleDot, TextAction} from "./parts";
+import {AccountAccess} from "./account-access";
+import {ClientAccountSearch} from "./account-search";
+import {clientAccountSearch} from "../../../lib/client-account-search.mjs";
 
 const area = (id, label, icon) => ({id, label, icon, href:"#" + id});
 const titles = {geral:"Visão geral", erros:"Erros e alertas", contas:"Contas de clientes", usuarios:"Usuários", zoe:"Zoe", ajustes:"Ajustes"};
@@ -64,9 +69,20 @@ function AccountRow({session, dark, changeTheme, signOut}) {
  * groups and the person; put away, it becomes the rail of icons, with the same areas. Open on a wide window, put away on a narrower one.
  */
 export function StaffFrame({session, route, dark, changeTheme, signOut, onEndSupport, ending, children}) {
+  const [accessCompany, setAccessCompany] = useState(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => {
+    const open = () => setSearchOpen(true);
+    const shortcut = event => {
+      if (event.defaultPrevented || event.isComposing || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") return;
+      event.preventDefault();if (!document.querySelector("dialog[open]")) open();
+    };
+    window.addEventListener(clientAccountSearch, open);window.addEventListener("keydown", shortcut);
+    return () => {window.removeEventListener(clientAccountSearch, open);window.removeEventListener("keydown", shortcut);};
+  }, []);
   const here = routeOf(route), page = titles[here.area] ? here.area : soonTitles[here.area] ? here.area : "geral";
   const preview = useStaffRead("preview/desk"), examples = Boolean(preview.data?.examples), companies = useStaffRead("companies");
-  const search = () => {window.location.hash = "contas?buscar=1";};
+  const search = () => setSearchOpen(true);
   // The product lists only what has a screen; the preview lists the V1's whole menu, the missing ones with a quiet dot.
   const groups = menu.map(group => ({...group, items:group.items.filter(item => examples || !item.soon).map(item => ({id:item.id, label:item.label, icon:item.icon, href:item.href, example:item.soon}))})).filter(group => group.items.length);
   const icons = groups.flatMap(group => group.items).map(item => ({id:item.id, label:item.label, icon:item.icon, href:item.href, soon:item.example}));
@@ -78,11 +94,12 @@ export function StaffFrame({session, route, dark, changeTheme, signOut, onEndSup
   const strips = (session.support ? 1 : 0) + (reserveWarning(session) ? 1 : 0) + (examples ? 1 : 0), clients = (companies.data?.items ?? []).slice(0, 8);
   const spaces = [
     {label:"Espaços", items:[{label:"Central ADM · equipe interna", icon:Check, disabled:true}]},
-    {label:"Entrar na conta de um cliente", items:[...clients.map(company => ({label:company.name, onSelect:() => {window.location.hash = "contas/" + company.id;}})), {label:"Ver todas as contas", onSelect:() => {window.location.hash = "contas";}}]},
+    {label:"Abrir dashboard de um cliente", items:[{label:"Buscar dono ou vendedor", icon:Search, onSelect:search}, ...clients.map(company => ({label:company.name, icon:Building2, onSelect:() => setAccessCompany(company.id)})), {label:"Ver todas as contas", onSelect:() => {window.location.hash = "contas";}}]},
   ];
   const top = <div className={css.menuHead}>
     <a className={css.brand} href="#geral"><span className={css.brandMark}><svg viewBox="0 0 64 64" aria-hidden="true"><use href="/assets/sales-mark.svg#mark" /></svg></span><span>Sales Analyzer</span></a>
-    <FairSwitch side="bottom" name="Central ADM" detail="Sales Analyzer · Equipe interna" sections={spaces} />
+    <FairSwitch side="bottom" name="Central ADM" detail="Sales Analyzer · Equipe interna" sections={spaces}
+      mark={<span className={css.brandMark}><svg viewBox="0 0 64 64" aria-hidden="true"><use href="/assets/sales-mark.svg#mark" /></svg></span>} />
   </div>;
   return <OsShell product="Sales Analyzer" mark={<svg viewBox="0 0 64 64" aria-hidden="true"><use href="/assets/sales-mark.svg#mark" /></svg>} home="#geral"
     areas={icons} lower={lower} phoneAreas={phoneAreas} active={current === "ajustes" ? "ajustes" : current} location={route} foldRail wide
@@ -91,7 +108,7 @@ export function StaffFrame({session, route, dark, changeTheme, signOut, onEndSup
       {examples && <button type="button" className={css.footLink} disabled title="Exemplo da prévia: o link de vendas e o de cadastro ainda não têm API"><Link2 size={14} aria-hidden="true" />Meus links<ExampleDot /></button>}
       <AccountRow session={session} dark={dark} changeTheme={changeTheme} signOut={signOut} />
     </>}
-    onSearch={search} onBack={() => window.history.back()} onForward={() => window.history.forward()}
+    onSearch={search} searchLabel="Buscar contas dos clientes" onBack={() => window.history.back()} onForward={() => window.history.forward()}
     account={<AccountButton name={session.staff.name} sections={[
       {label:session.staff.name, items:[{label:roles[session.staff.role], icon:ShieldCheck, disabled:true}, {label:"Sair", icon:LogOut, onSelect:signOut}]},
       {label:"Aparência", items:[{label:dark ? "Usar tema claro" : "Usar tema escuro", icon:dark ? Sun : Moon, onSelect:changeTheme}]},
@@ -104,6 +121,8 @@ export function StaffFrame({session, route, dark, changeTheme, signOut, onEndSup
       <div style={{display:"contents", "--staff-strips":strips * 52 + "px"}}>
         <Strips session={session} onEnd={onEndSupport} ending={ending} examples={examples} />
         {children}
+        {accessCompany && <AccountAccess companyId={accessCompany} role={session.staff.role} close={() => setAccessCompany(null)} />}
+        {searchOpen && <ClientAccountSearch role={session.staff.role} close={() => setSearchOpen(false)} />}
       </div>
     </SheetPage>
   </OsShell>;

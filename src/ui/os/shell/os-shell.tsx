@@ -45,8 +45,10 @@ type Slots = {
   title: HTMLElement | null;
   actions: HTMLElement | null;
   setFocus: (on: boolean) => void;
+  closeNavigation: () => void;
 };
-const SlotContext = createContext<Slots>({ title: null, actions: null, setFocus: () => {} });
+const SlotContext = createContext<Slots>({ title: null, actions: null, setFocus: () => {}, closeNavigation: () => {} });
+export const useCloseNavigation = () => useContext(SlotContext).closeNavigation;
 
 /**
  * Asks the frame for room: while the open screen works on something wide, the column of the
@@ -111,6 +113,7 @@ type Props = {
   /** A screen reached from "Mais" (Ajustes): on a phone the bar starts with "‹ Mais", which opens the sheet again. */
   phoneBackToMore?: boolean;
   onSearch: () => void;
+  searchLabel?: string;
   onBack: () => void;
   onForward: () => void;
   children: ReactNode;
@@ -168,7 +171,8 @@ export function OsShell(props: Props) {
   const closeMore = useCallback(() => setMoreOpen(false), []);
   const [title, setTitle] = useState<HTMLElement | null>(null);
   const [actions, setActions] = useState<HTMLElement | null>(null);
-  const slots = useMemo(() => ({ title, actions, setFocus }), [title, actions, setFocus]);
+  const closeNavigation = useCallback(() => setNavOpen(false), []);
+  const slots = useMemo(() => ({ title, actions, setFocus, closeNavigation }), [title, actions, setFocus, closeNavigation]);
 
   const toggle = () => setChoice(!hidden);
 
@@ -319,12 +323,12 @@ export function OsShell(props: Props) {
             <IconAction
               type="button"
               className={styles.search}
-              aria-label="Pedir ou buscar"
-              title="Pedir ou buscar"
+              aria-label={props.searchLabel ?? "Pedir ou buscar"}
+              title={props.searchLabel ?? "Pedir ou buscar"}
               onClick={props.onSearch}
             >
               <Search aria-hidden="true" />
-              <span className={styles.searchLabel}>Buscar na operação</span>
+              <span className={styles.searchLabel}>{props.searchLabel ?? "Buscar na operação"}</span>
               <kbd>⌘K</kbd>
             </IconAction>
           </div>
@@ -351,7 +355,7 @@ export function OsShell(props: Props) {
         </nav>
         <div className={styles.sheet}>
           {column ? (
-            <aside className={styles.column} aria-label={props.columnLabel} onClick={(event) => { if ((event.target as Element).closest("a")) setNavOpen(false); }}>
+            <aside className={styles.column} data-ds-v3="" aria-label={props.columnLabel} onClick={(event) => { if ((event.target as Element).closest("a")) setNavOpen(false); }}>
               <div className={styles.columnBody}>{column}</div>
               {props.columnFoot ? (
                 <div className={styles.columnFoot}>{props.columnFoot}</div>

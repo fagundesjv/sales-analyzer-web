@@ -57,9 +57,9 @@ try {
     await t.close();}
 
   // Erros e alertas: only what needs a person, with its own page, its own place in the menu, and the way in from the overview.
-  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#geral");await p.getByRole("region", {name:"Saúde agora"}).waitFor();
+  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#geral");await p.getByRole("region", {name:"Conexão das empresas"}).waitFor();
     const attention = (await api(p, "runs?status=attention&days=30&limit=20")), menu = p.getByRole("navigation", {name:"Central ADM"});
-    await p.getByRole("list", {name:"Números do período"}).getByRole("link", {name:/Precisam de atenção/}).click();await p.getByRole("heading", {name:"Erros e alertas", level:1}).waitFor();assert.equal(await menu.getByRole("link", {name:/^Erros e alertas/}).getAttribute("aria-current"), "page");
+    await p.getByRole("link", {name:"Ver erros e alertas", exact:true}).click();await p.getByRole("heading", {name:"Erros e alertas", level:1}).waitFor();assert.equal(await menu.getByRole("link", {name:/^Erros e alertas/}).getAttribute("aria-current"), "page");
     assert.equal((await p.getByLabel("Caminho").innerText()).replace(/\s+/g, ""), "CentralADM›Errosealertas");await settle(p, async () => (await rowsOf(p).count()) === attention.total);assert.equal(await p.getByRole("combobox", {name:"Situação", exact:true}).count(), 0, "a página é só do que precisa de uma pessoa");
     assert.deepEqual(await names(p), attention.items.map(x => x.company));for (const text of await rowsOf(p).allInnerTexts()) assert.match(text, /Parada|Com falha/);assert.ok((await listOf(p).innerText()).includes(attention.items.find(x => x.error).error), "o erro aparece na linha");
     assert.equal(await tile(p, "Em andamento").count(), 0);assert.match(await tile(p, "Precisam de atenção").innerText(), new RegExp(String(attention.total)));

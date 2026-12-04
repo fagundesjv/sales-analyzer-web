@@ -151,8 +151,8 @@ try {
     const wait = await talks.getByRole("listitem").first().evaluate(item => item.querySelector("button").getAttribute("aria-label"));
     await talks.getByRole("button", {name:wait}).click();const dialog = p.getByRole("dialog");const places = dialog.getByRole("group", {name:"Para quê"});assert.equal(await places.getByRole("button", {pressed:true}).innerText(), "Ver esta conversa", "a conversa já vai como destino");
     assert.equal(await dialog.getByLabel("Motivo").inputValue(), "Acompanhar uma conversa esperando resposta", "cada lugar sugere o seu motivo, como na V1");assert.match(await dialog.innerText(), /Abre direto na conversa com /);
-    await places.getByRole("button", {name:"Ajudar no portal"}).click();assert.equal(await dialog.getByLabel("Motivo").inputValue(), "Ajudar o cliente no portal");await places.getByRole("button", {name:"Ver esta conversa"}).click();
-    assert.deepEqual(await places.getByRole("button").allInnerTexts(), ["Conectar WhatsApp", "Ativar ou ajustar a Zoe", "Ver esta conversa", "Ajudar no portal"], "os quatro da V1");
+    await places.getByRole("button", {name:"Dashboard do cliente"}).click();assert.equal(await dialog.getByLabel("Motivo").inputValue(), "Ajudar o cliente no portal");await places.getByRole("button", {name:"Ver esta conversa"}).click();
+    assert.deepEqual(await places.getByRole("button").allInnerTexts(), ["Conectar WhatsApp", "Ativar ou ajustar a Zoe", "Ver esta conversa", "Dashboard do cliente"], "os quatro da V1");
     await dialog.getByLabel("Motivo").fill("Cliente pediu para olhar esta conversa");await dialog.getByRole("button", {name:"Entrar"}).click();
     await p.getByRole("region", {name:"Modo suporte"}).waitFor();assert.match(p.url(), new RegExp("^" + web.origin.replace(/[.]/g, "\\.") + "/#entrada/todos/[0-9a-f-]{36}$"), "o endereço vem da resposta");
     const kept = web.adm.audit.find(x => x.action === "support_start");assert.deepEqual([kept.reason, kept.route, /^[0-9a-f-]{36}$/.test(kept.target)], ["Cliente pediu para olhar esta conversa", "conversa", true]);
@@ -165,6 +165,7 @@ try {
     // The conversation has to be visible to the person looked at: another seller's is not found.
     const talks = p.getByRole("list", {name:"Conversas que pedem atenção"});await talks.waitFor();const item = talks.getByRole("listitem").first(), owner = (await item.innerText()).match(/· ([^·\n]+?)(?: · |\n|$)/)?.[1]?.trim();
     await item.getByRole("button").click();const other = aurora.crew.find(x => x.role === "seller" && x.name !== owner);
+    await p.getByRole("dialog").getByRole("button", {name:"Vendedores",exact:true}).click();await p.getByRole("dialog").getByRole("radio", {name:/Só olhar/}).check();
     await p.getByRole("dialog").getByRole("combobox", {name:"Ver como"}).click();await p.getByRole("option", {name:new RegExp(other.name)}).click();await p.getByRole("dialog").getByLabel("Motivo").fill("Ver a conversa de outra pessoa");await p.getByRole("dialog").getByRole("button", {name:"Entrar"}).click();
     await p.getByRole("dialog").getByText("Essa conversa não está visível para essa pessoa.").waitFor();await t.close();}
 

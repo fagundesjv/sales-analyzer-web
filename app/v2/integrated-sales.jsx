@@ -120,9 +120,9 @@ function Company({session, context, onSwitch}) {
       <ButtonLink href="#convite" variant="secondary" size="sm">Aceitar convite de outra empresa</ButtonLink>
     </div></Section>
     {session.workspace.role === "manager" && <SupportHistory context={context} />}
-    {session.capabilities?.commercialEngine === true && session.capabilities?.readingSettings === true && !session.support && <ReadingSettings session={session} context={context} />}
-    {session.capabilities?.commercialEngine === true && !session.support && <CommercialSettings session={session} context={context} />}
-    {session.capabilities?.memory === true && !session.support && <MemoryContext session={session} context={context} />}
+    {session.capabilities?.commercialEngine === true && session.capabilities?.readingSettings === true && (!session.support || session.support.manage === true) && <ReadingSettings session={session} context={context} />}
+    {session.capabilities?.commercialEngine === true && (!session.support || session.support.manage === true) && <CommercialSettings session={session} context={context} />}
+    {session.capabilities?.memory === true && (!session.support || session.support.manage === true) && <MemoryContext session={session} context={context} />}
   </DetailPage>;
 }
 
