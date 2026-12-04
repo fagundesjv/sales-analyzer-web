@@ -6,6 +6,8 @@ import {CatalogItems, CatalogViewSwitch} from "../catalog-browser";
 import {AdaptiveButton} from "./adaptive-button";
 import {reaisFromCents, ReaisField} from "../operation-fields";
 import {DetailPage, DetailRows} from "../../src/ui/os/detail";
+import {ProductDemand, ProductDemandList, useProductDemand} from "./product-demand";
+import dm from "./product-demand.module.css";
 import {catalogFormats,ImportDialog} from "./import-items";
 import {Pills} from "../../src/ui/os/pills";
 import {ResponsiveDialog} from "../../src/ui/os/responsive-dialog";
@@ -114,6 +116,7 @@ function CatalogPage({page, kind, manager, view, open, filtered, clear, pending}
 }
 
 export function ConnectedCatalog({context,session}) {
+  const demand = useProductDemand(context);
   const manager = session.workspace.role === "manager";
   const formats=catalogFormats(session.capabilities?.settings);
   const canImport=manager && formats.length>0;
@@ -156,6 +159,15 @@ export function ConnectedCatalog({context,session}) {
   const browse = useListSurface(page,!!check,firstAccess);
   const importer = importing && <ImportDialog formats={formats} context={context} workspaceId={session.workspace.id} kind={kind}
     chooseKind={firstAccess} close={() => setImporting(false)} finish={imported => {setImporting(false);setKind(imported);reload();}} />;
+  // An empty catalog with demand in the conversations: what the customers asked for is the subject of the page (owner, 30/11).
+  if (firstAccess && demand.products.length) return <>
+    <DetailPage title="Produtos e serviços" icon={Package} actions={manager && <>
+      {canImport && <Button variant="secondary" icon={Upload} onClick={() => setImporting(true)}>Importar itens</Button>}
+      <Button variant="primary" icon={Plus} onClick={() => setEditor({item:null})}>Adicionar item</Button></>}>
+      <p className={dm.lead}>Seu catálogo ainda está vazio. Nos últimos 90 dias, os clientes perguntaram por estes produtos. Cadastre para a equipe consultar durante as conversas.</p>
+      <ProductDemandList products={demand.products} onAdd={manager ? () => setEditor({item:null}) : undefined} />
+    </DetailPage>
+    {importer}{dialog}</>;
   if (firstAccess) return <>
     <FirstAccess icon={Package} preview="catalog" title="Seu catálogo começa aqui" notice={notice}
       description={manager ? "Cadastre um produto ou serviço para sua equipe consultar durante as conversas." :
@@ -190,6 +202,7 @@ export function ConnectedCatalog({context,session}) {
       kind={kind} manager={manager} view={view} open={item => {setEditor({item});setNotice("");}}
       filtered={!!(q || status)} clear={clear} />}
     </section>
+    <ProductDemand context={context} onAdd={manager ? () => {setEditor({item:null});setNotice("");} : undefined} />
     {importer}{dialog}
   </DetailPage></div>;
 }

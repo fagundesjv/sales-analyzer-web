@@ -22,11 +22,12 @@ const settle = async (p, check, what = "a página não chegou lá") => {for (let
 const list = p => p.getByRole("region", {name:"Lista de atendimentos"});
 const row = (p, name) => list(p).getByRole("link").filter({hasText:name});
 // The conversation is the chat with the reading of the Zoe beside it; on a narrow container they are two panes with a switch. The card of the analysis is in the reading.
-const showReading = async p => {const pane = p.getByRole("button", {name:"Leitura da Zoe", exact:true});if (await pane.isVisible().catch(() => false)) await pane.click();};
+const showReading = async p => {const pane = p.getByRole("button", {name:"O que fazer", exact:true});if (await pane.isVisible().catch(() => false)) await pane.click();};
 const showChat = async p => {const pane = p.getByRole("button", {name:"Conversa", exact:true});if (await pane.isVisible().catch(() => false)) await pane.click();};
 const open = async (p, name) => {await row(p, name).click();await p.getByRole("article", {name:new RegExp("Atendimento de " + name)}).waitFor();await showReading(p);};
 const card = p => p.getByRole("region", {name:"Análise da Zoe"});
-const flat = async locator => (await locator.innerText()).replace(/\s+/g, " ");
+// The details of the analysis are folded under "Ver detalhes da análise": the reading opens them before it reads.
+const flat = async locator => {await locator.evaluateAll(els => els.forEach(el => el.querySelectorAll("details").forEach(d => {d.open = true;})));return (await locator.innerText()).replace(/\s+/g, " ");};
 const temperatures = ["Quente", "Morno", "Frio"];
 try {
   // The key is off: the field is not in the answers, and the page shows nothing of it.
@@ -37,7 +38,7 @@ try {
   // The reading from before: null is "not measured", never a zero and never a pill.
   {const c = await customer("leitura-anterior"), {p} = c;await p.goto(web.origin + "/#entrada");await row(p, "Marina Costa").waitFor();
     for (const word of temperatures) assert.equal(await list(p).getByText(word, {exact:true}).count(), 0);
-    await open(p, "Marina Costa");const text = await flat(card(p));assert.match(text, /Ainda não medida/);assert.doesNotMatch(text, /Quente|Morno|Frio|Sem risco|R\$ ?0/);await c.close();}
+    await open(p, "Marina Costa");const text = await flat(card(p));assert.match(text, /A análise completa chega na próxima mensagem/);assert.doesNotMatch(text, /Quente|Morno|Frio|Sem risco|R\$ ?0/);await c.close();}
 
   // The full reading: the pills of the list, and the card of each conversation by its own state.
   {const c = await customer("leitura-completa"), {p} = c, rounds = {sent:web.control.sent.length, attendance:web.control.attendance.length};
@@ -47,31 +48,32 @@ try {
 
     // Hot, with risk, step, quotes and a ready message.
     await open(p, "Marina Costa");const hot = await flat(card(p));
-    for (const piece of ["Quente", "O cliente perguntou das parcelas depois de ouvir o preço", "Sem resposta", "O cliente perguntou das parcelas e ninguém respondeu há 3 dias.", "Esperando há 72 h", "Responder sobre as parcelas", "Agora", "Diga em quantas vezes parcela",
-      "vcs parcelam em quantas vezes?", "R$ 3.890", "Preço informado", "Venda provável", "Só vira ganho quando uma pessoa registra o desfecho", "Compra provável"]) assert.ok(hot.includes(piece), piece + " em " + hot);
-    assert.doesNotMatch(hot, /Não comercial/, "comercial verdadeiro não vira \"não comercial\"");
+    // The side says what to do now and what the Zoe understood, with the facts in sight (owner, 30/11: nothing folded away).
+    for (const piece of ["Quente", "Pediu o orçamento e ficou sem resposta", "Sem resposta", "esperando há 72 h", "Responder sobre as parcelas", "Agora", "Diga em quantas vezes parcela",
+      "vcs parcelam em quantas vezes?", "R$ 3.890", "Venda provável"]) assert.ok(hot.includes(piece), piece + " em " + hot);
+    assert.doesNotMatch(hot, /Não é venda/, "comercial verdadeiro não vira \"não comercial\"");
     // The statements point at the messages: the link goes to the message and marks it.
     await card(p).getByRole("link", {name:"Ver o trecho citado"}).first().click();await showChat(p);await p.getByRole("group", {name:"Trecho citado pela Zoe"}).waitFor();await showReading(p);assert.match(p.url(), /\/evidencia\/m\d/);
     // The suggested message is a draft: nothing is sent when it is used, the attendance is confirmed first, the text is editable, and it leaves only when the person sends it.
-    const reply = card(p).getByRole("region", {name:"Mensagem sugerida"});assert.match(await flat(reply), /Oi! Parcelamos em até 10x sem juros/);assert.match(await flat(reply), /A Zoe nunca envia sozinha/);
-    await reply.getByRole("button", {name:"Usar na resposta"}).click();const dialog = p.getByRole("dialog", {name:"Confirmar atendimento"});await dialog.waitFor();assert.equal(web.control.sent.length, rounds.sent, "usar a mensagem não envia");
-    await dialog.getByRole("button", {name:"Confirmar e ativar"}).click();const box = p.getByRole("textbox", {name:"Mensagem de WhatsApp"});await box.waitFor();
-    assert.equal(await box.inputValue(), "Oi! Parcelamos em até 10x sem juros. Quer que eu mande a simulação?", "o texto sugerido está na caixa");assert.equal(web.control.sent.length, rounds.sent, "confirmar o atendimento não envia");
-    await box.fill("Oi! Parcelamos em até 10x sem juros. Mando a simulação agora?");await p.getByRole("button", {name:"Simular envio"}).click();await settle(p, async () => web.control.sent.length > rounds.sent, "o envio não saiu");
+    // The suggestion lives in the conversation, right above the reply.
+    await showChat(p);const reply = p.getByRole("region", {name:"Sugestão da Zoe"});assert.match(await flat(reply), /Oi! Parcelamos em até 10x sem juros/);assert.equal(await card(p).getByText(/Parcelamos em até 10x/).count(), 0, "a sugestão não fica na lateral");
+    await reply.getByRole("button", {name:"Usar na resposta"}).click();const box = p.getByRole("textbox", {name:"Mensagem de WhatsApp"});await box.waitFor();
+    assert.equal(await box.inputValue(), "Oi! Parcelamos em até 10x sem juros. Quer que eu mande a simulação?", "o texto sugerido já abre na caixa");assert.equal(web.control.sent.length, rounds.sent, "usar a mensagem não envia");
+    await box.fill("Oi! Parcelamos em até 10x sem juros. Mando a simulação agora?");await p.getByRole("button", {name:"Simular envio"}).click();
+    const dialog = p.getByRole("dialog", {name:"Confirmar envio"});await dialog.waitFor();assert.equal(web.control.sent.length, rounds.sent, "nada sai antes de confirmar o destino");
+    await dialog.getByRole("button", {name:"Confirmar e enviar"}).click();await settle(p, async () => web.control.sent.length > rounds.sent, "o envio não saiu");
     assert.deepEqual(web.control.sent.slice(rounds.sent).map(x => [x.text, x.ticket]), [["Oi! Parcelamos em até 10x sem juros. Mando a simulação agora?", true]], "sai o texto que a pessoa editou, com a autorização do atendimento");
 
     // Warm: no risk, a message still being written (a line, no button).
-    await open(p, "Rafael Nunes");const warm = await flat(card(p));assert.match(warm, /Morno/);assert.match(warm, /Sem risco agora\./);assert.match(warm, /Acompanhar a resposta do cliente/);assert.match(warm, /Escrevendo…/);
+    const dock = async () => {await showChat(p);const text = await flat(p.getByRole("region", {name:"Sugestão da Zoe"}));await showReading(p);return text;};
+    await open(p, "Rafael Nunes");const warm = await flat(card(p));assert.match(warm, /Morno/);assert.doesNotMatch(warm, /Risco/, "sem risco, a linha não aparece");assert.match(warm, /Acompanhar a resposta do cliente/);assert.match(await dock(), /A Zoe está escrevendo a sugestão desta conversa. Ela aparece aqui sozinha em instantes./);
     assert.equal(await p.getByRole("button", {name:"Usar na resposta"}).count(), 0);assert.doesNotMatch(warm, /Mensagem sugerida\s+Oi/);
     // Cold: the monthly limit is said, with no button.
-    await open(p, "Bianca Rocha");const cold = await flat(card(p));assert.match(cold, /Frio/);assert.match(cold, /Limite do mês atingido/);assert.equal(await p.getByRole("button", {name:"Usar na resposta"}).count(), 0);
+    await open(p, "Bianca Rocha");const cold = await flat(card(p));assert.match(cold, /Frio/);assert.match(await dock(), /Limite do mês atingido/);assert.equal(await p.getByRole("button", {name:"Usar na resposta"}).count(), 0);
     // Not commercial: said only because the reading says so; "not applicable" is the temperature; unavailable message is no card.
-    await open(p, "Paulo Siqueira");const other = await flat(card(p));assert.match(other, /Não comercial/);assert.match(other, /Não se aplica/);assert.equal(await card(p).getByRole("region", {name:"Mensagem sugerida"}).count(), 0);assert.equal(await card(p).getByText(/Escrevendo|Limite do mês/).count(), 0);
+    await open(p, "Paulo Siqueira");const other = await flat(card(p));assert.match(other, /Não é venda/);assert.doesNotMatch(other, /Não se aplica/, "um sinal só: não é venda");assert.equal(await card(p).getByRole("region", {name:"Mensagem sugerida"}).count(), 0);assert.equal(await card(p).getByText(/Escrevendo|Limite do mês/).count(), 0);
     await c.close();}
 
-  // The Radar carries the same pills.
-  {const c = await customer("leitura-completa"), {p} = c;await p.goto(web.origin + "/#radar");await p.getByRole("region", {name:"Fila de recuperação"}).waitFor();
-    const queue = p.getByRole("region", {name:"Fila de recuperação"});assert.ok((await queue.getByText(/^(Quente|Morno|Frio)$/).count()) >= 3, "a fila do Radar leva o selo de temperatura");await c.close();}
 
   // A phone: the card fits.
   {const c = await customer("leitura-completa", 390), {p} = c;await p.goto(web.origin + "/#entrada");await row(p, "Marina Costa").waitFor();await row(p, "Marina Costa").click();await p.getByRole("article", {name:/Atendimento de Marina Costa/}).waitFor();await showReading(p);await card(p).waitFor();

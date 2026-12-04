@@ -6,6 +6,7 @@ import { Menu } from "../menu";
 import { ChevronsUpDown, type LucideIcon, Plus } from "@content-ventures/design-system/v3/icons";
 import type { ReactNode } from "react";
 import styles from "./column.module.css";
+import {useCloseNavigation} from "./os-shell";
 
 /** One screen of an area, as its menu lists it. */
 export type AreaItem = {
@@ -143,24 +144,30 @@ export function ColumnPills({ children }: { children: ReactNode }) {
 export function FairSwitch({
   name,
   detail,
+  mark,
   sections,
   side = "top",
 }: {
   name: string;
   detail: string;
+  mark?: ReactNode;
   sections: MenuSection[];
   /** Where the menu opens: above when the switch is at the foot of the column, below when it is at the top. */
   side?: "top" | "bottom";
 }) {
+  const closeNavigation = useCloseNavigation();
+  const choices = sections.map(section => ({...section, items:section.items.map(item => ({...item,
+    onSelect:item.onSelect ? () => {closeNavigation();item.onSelect?.();} : undefined,
+  }))}));
   return (
     <Menu
       label="Opções da empresa"
       side={side}
       width={300}
-      sections={sections}
+      sections={choices}
       trigger={(trigger) => (
         <button type="button" className={styles.switch} {...trigger}>
-          <BrandMark name={name} size="sm" decorative />
+          {mark ?? <BrandMark name={name} size="sm" decorative />}
           <span className={styles.switchText}>
             <span className={styles.switchName}>{name}</span>
             <span className={styles.switchDetail}>{detail}</span>

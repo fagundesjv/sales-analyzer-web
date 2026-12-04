@@ -12,6 +12,7 @@ import {SupportDialog} from "./account-dialogs";
 import {RhythmPane} from "./account-panes";
 import {Ring, WavePanels} from "./waves";
 import {Inbox} from "./mesa-inbox";
+import {AccountAccess} from "./account-access";
 
 const icons = {risco:AlertTriangle, esperando:Clock3, mais30:Hourglass, intencao:Target};
 const tones = {risco:"danger", esperando:"warning", mais30:"warning", intencao:"warning"};
@@ -74,11 +75,7 @@ function Hero({row, numbers, waiting, examples, active, selectedId, onPick, onOp
 }
 
 /** "Entrar como cliente": the company is read when asked, then the dialog of the support session opens, with the place and the conversation already chosen. */
-function EnterDialog({id, role, preset, close}) {
-  const read = useStaffRead("companies/" + id);
-  if (read.data) return <SupportDialog key={preset?.place + (preset?.conversation?.id ?? "")} file={read.data} role={role} close={close} preset={preset} />;
-  return <ResponsiveDialog open size="sm" title="Entrar como cliente" onClose={close}>{read.error ? <Failed error={read.error} retry={read.retry} /> : <Loading label="Carregando a empresa…" />}</ResponsiveDialog>;
-}
+export const EnterDialog = ({id, ...props}) => <AccountAccess companyId={id} {...props} />;
 
 /**
  * One client: who they are and what is broken, their numbers as the wave with what explains each one under it, then the conversations in the room left on the screen.

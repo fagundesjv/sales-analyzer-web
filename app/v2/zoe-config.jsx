@@ -7,6 +7,10 @@ import {savedHours} from "../../lib/onboarding-hours";
 import {useReadingSettings} from "../../lib/reading-settings";
 import {v2Request, useV2Read} from "../../lib/v2-client";
 import {ReadState} from "./read-state";
+import {InternalNumbers} from "./onboarding/shared";
+import {ZoePause} from "./zoe-pause";
+import {ZoeVocabulary} from "./zoe-vocabulary";
+import {FocusRoutineSettings} from "./seller-work";
 import {useDiagnosticRun} from "./use-diagnostic-run";
 import {AnalysisScene, ReadingChoice, ReadingFacts} from "./reading-settings";
 import css from "./zoe-config.module.css";
@@ -16,6 +20,7 @@ export function ZoeConfig({session, context}) {
   const analysis = useReadingSettings(context), manager = session.workspace.role === "manager", {data, draft} = analysis;
   const profile = useV2Read(session.capabilities?.settings?.companyProfileRead === true ? "company/profile" : null, context);
   const [job, setJob] = useState(null), [starting, setStarting] = useState(false), [problem, setProblem] = useState("");
+  const [numbers, setNumbers] = useState(false), [numbersSaved, setNumbersSaved] = useState(false);
   const run = useDiagnosticRun(job, context), current = run.data ?? job?.job;
   const lines = (data?.lines ?? []).map(line => line.connectionId);
   const working = starting || ["queued", "running"].includes(current?.status);
@@ -58,6 +63,17 @@ export function ZoeConfig({session, context}) {
           </div>}
         </Section>
         <div className={css.picture}><AnalysisScene data={data} draft={draft} hours={profile.data ? savedHours({profile:profile.data}) : null} /></div>
+        <div className={css.more}>
+        {manager && <Section variant="panel" title="Números da equipe" description="Conversas entre os números da própria empresa ficam fora da leitura e dos resultados.">
+          <div className={css.actions}><Button variant="secondary" onClick={() => setNumbers(true)}>Editar números internos</Button>
+            {numbersSaved && <span role="status">Números salvos.</span>}</div>
+        </Section>}
+        <Section variant="panel" title="Lembrete do Foco" description="Uma vez por hora, a Zoe lembra você de atender quem espera. Ela nunca começa a rodada sozinha. Vale só para você.">
+          <FocusRoutineSettings context={context} /></Section>
+        <ZoeVocabulary context={context} manager={manager} />
+        <ZoePause context={context} manager={manager} />
+        </div>
+        {numbers && <InternalNumbers context={context} saved={() => setNumbersSaved(true)} close={() => setNumbers(false)} />}
       </div>}
   </DetailPage>;
 }

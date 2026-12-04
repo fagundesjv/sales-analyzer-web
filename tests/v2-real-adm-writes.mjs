@@ -30,7 +30,7 @@ let mine = null, existing = null;
 
 try {
   await step("entrar com o dono fictício", async () => {
-    await p.goto(web.origin + "/equipe");await p.locator("#staff-email").fill(owner.email);await p.locator("#staff-password").fill(owner.password);await p.getByRole("button", {name:"Entrar"}).click();
+    await p.goto(web.origin + "/dashboard");await p.locator("#staff-email").fill(owner.email);await p.locator("#staff-password").fill(owner.password);await p.getByRole("button", {name:"Entrar"}).click();
     await p.locator("#factor-code").waitFor();let at = Math.max(Math.floor(Date.now() / 30000), (factor.lastStep ?? 0) + 1);while (at > Math.floor(Date.now() / 30000) + 1) await p.waitForTimeout(2000);
     await p.locator("#factor-code").fill(totp(factor.secret, 0, at));await p.getByRole("button", {name:"Entrar"}).click();await writeFile(factorFile, JSON.stringify({...factor, lastStep:at}), {mode:0o600});await chmod(factorFile, 0o600);
     await p.getByRole("heading", {name:"Visão geral", level:1}).waitFor();
@@ -38,7 +38,7 @@ try {
 
   // A new client: the company opened by the team, the first manager invited by e-mail.
   await step("cliente novo: abrir a empresa e convidar o primeiro gestor", async () => {
-    await p.goto(web.origin + "/equipe#usuarios");await p.getByRole("button", {name:"Criar usuário"}).click();await p.getByRole("dialog").getByRole("button", {name:/^Cliente novo/}).click();
+    await p.goto(web.origin + "/dashboard#usuarios");await p.getByRole("button", {name:"Criar usuário"}).click();await p.getByRole("dialog").getByRole("button", {name:/^Cliente novo/}).click();
     await p.getByLabel("Nome da empresa").fill(companyName);await p.getByLabel("E-mail do primeiro gestor").fill(managerEmail);await p.getByRole("button", {name:"Abrir a empresa"}).click();
     await p.waitForURL(/#contas\/[0-9a-f-]{36}\/resumo/);mine = p.url().match(/contas\/([0-9a-f-]{36})/)[1];
     const file = await api("companies/" + mine), invites = await api("companies/" + mine + "/invitations");assert.equal(file.status, 200);assert.equal(file.data.company.name, companyName);assert.equal(invites.data.items.length, 1);assert.equal(invites.data.items[0].email, managerEmail);
@@ -83,11 +83,11 @@ try {
     existing = list[0];return existing.name + " (" + existing.situation + ")";
   });
   await step("entrar como cliente, só olhando", async () => {
-    await p.goto(web.origin + "/equipe#contas/" + existing.id);await p.getByRole("button", {name:"Entrar como cliente"}).click();const dialog = p.getByRole("dialog");
+    await p.goto(web.origin + "/dashboard#contas/" + existing.id);await p.getByRole("button", {name:"Entrar como cliente"}).click();const dialog = p.getByRole("dialog");
     await dialog.getByLabel("Motivo").fill("Conferir a conta na API local");await dialog.getByRole("button", {name:"Entrar"}).click();const bar = p.getByRole("region", {name:"Modo suporte"});await bar.waitFor();assert.match(await bar.innerText(), /Só olhando\./);
     const session = await p.evaluate(async () => {const r = await fetch("/api/v2/session", {headers:{"X-V2-Support":"1"}});return {status:r.status, data:await r.json().catch(() => null)};});assert.equal(session.status, 200);assert.equal(session.data.support.mode, "inspect");
     assert.equal(await p.evaluate(async () => (await fetch("/api/v2/session")).status), 401, "o suporte não é o login de ninguém");
-    await bar.getByRole("button", {name:"Sair do suporte"}).click();await p.waitForURL(/\/equipe#contas\//);
+    await bar.getByRole("button", {name:"Sair do suporte"}).click();await p.waitForURL(/\/dashboard#contas\//);
     assert.equal(await p.evaluate(async () => (await fetch("/api/v2/session", {headers:{"X-V2-Support":"1"}})).status), 401, "encerrado, o bilhete não vale");
   });
   await step("entrar como cliente, operando, com o motivo pedido", async () => {
@@ -95,13 +95,13 @@ try {
     await dialog.getByLabel("Motivo").fill("");assert.equal(await dialog.getByRole("button", {name:"Entrar"}).isDisabled(), true, "sem motivo não entra");await dialog.getByLabel("Motivo").fill("Operar na API local, teste");await dialog.getByRole("button", {name:"Entrar"}).click();
     const bar = p.getByRole("region", {name:"Modo suporte"});await bar.waitFor();assert.match(await bar.innerText(), /Operando\./);
     const session = await p.evaluate(async () => (await (await fetch("/api/v2/session", {headers:{"X-V2-Support":"1"}})).json()));assert.equal(session.support.mode, "operate");
-    await bar.getByRole("button", {name:"Sair do suporte"}).click();await p.waitForURL(/\/equipe#contas\//);
+    await bar.getByRole("button", {name:"Sair do suporte"}).click();await p.waitForURL(/\/dashboard#contas\//);
     const kinds = (await api("audit?companyId=" + existing.id)).data.items.map(x => x.action);assert.ok(kinds.includes("support_inspect") && kinds.includes("support_operate") && kinds.includes("support_ended"), "olhando, operando e encerrando ficam registrados (veio " + [...new Set(kinds)].join(", ") + ")");
   });
   // The role, by what the company has now: with two managers the change is made and undone (the one left alone is refused, and the other goes back where it was); with one, only the refusal is tried.
   const managersOf = async () => (await api("companies/" + existing.id)).data.people.filter(x => x.role === "manager");
   const changeRole = async (person, expectation) => {
-    await p.goto(web.origin + "/equipe#usuarios/" + person.id + "/empresas");const list = p.getByRole("list", {name:"Contas da pessoa"});await list.waitFor();
+    await p.goto(web.origin + "/dashboard#usuarios/" + person.id + "/empresas");const list = p.getByRole("list", {name:"Contas da pessoa"});await list.waitFor();
     await list.getByRole("button", {name:/^Mais ações de .* em /}).click();await p.getByRole("menuitem", {name:"Mudar papel"}).click();const dialog = p.getByRole("dialog");
     await dialog.getByLabel("Motivo").fill("Teste de papel, volta ao que era");await dialog.getByRole("combobox").waitFor();await dialog.getByRole("button", {name:"Mudar papel"}).click();
     if (expectation === "refused") {await dialog.getByText("É o único gestor da empresa que pode entrar. Convide outro antes.").waitFor();await p.keyboard.press("Escape");await dialog.waitFor({state:"detached"});}
@@ -118,7 +118,7 @@ try {
   });
   await step("linhas: tirar a pessoa de um número e devolver", async () => {
     const file = (await api("companies/" + existing.id)).data, line = file.lines.find(x => x.members.length > 0);assert.ok(line, "nenhuma linha com pessoa");const person = line.members[0];
-    await p.goto(web.origin + "/equipe#usuarios/" + person.id + "/empresas");await p.getByRole("list", {name:"Contas da pessoa"}).waitFor();
+    await p.goto(web.origin + "/dashboard#usuarios/" + person.id + "/empresas");await p.getByRole("list", {name:"Contas da pessoa"}).waitFor();
     await p.getByRole("list", {name:"Contas da pessoa"}).getByRole("button", {name:/^Mais ações de .* em /}).click();await p.getByRole("menuitem", {name:"Linhas"}).click();const dialog = p.getByRole("dialog");
     await dialog.getByRole("checkbox").first().waitFor();const box = dialog.getByLabel(new RegExp(line.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));await box.uncheck();await dialog.getByRole("button", {name:"Salvar"}).click();await dialog.waitFor({state:"detached"});
     assert.equal((await api("companies/" + existing.id)).data.lines.find(x => x.id === line.id).members.some(m => m.id === person.id), false, "saiu da linha");

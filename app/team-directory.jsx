@@ -28,7 +28,7 @@ export function ReadOnlyTeamDirectory({members}) {
     <div className={s.directoryScroll + " " + s.wholePage}>
       <DataTable label="Equipe comercial" stack={false} rows={members} rowKey={member => member.id}
         columns={[
-          {key:"person",header:"Pessoa",pinned:true,render:member => <MemberIdentity member={member}
+          {key:"person",header:"Pessoa",pinned:true,render:member => <MemberIdentity member={member} onEdit={() => {window.location.hash = "equipe/" + member.id;}}
             meta={member.assignedConnectionCount + (member.assignedConnectionCount === 1 ?
               " linha atribuída" : " linhas atribuídas")} />},
           {key:"role",header:"Papel",render:member => member.role === "manager" ? "Gestor" : "Vendedor"},

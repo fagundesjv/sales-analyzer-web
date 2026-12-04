@@ -1,0 +1,7 @@
+.banner { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 14px; border-radius: var(--r-md, 8px);
+  background: color-mix(in srgb, var(--cta, #b7e78e) 28%, var(--paper, #fff)); color: var(--ink, #151515); font: 400 14px/1.4 var(--font); }
+.banner span { flex: 1; min-width: 0; }
+.banner[data-tone="done"] { background: color-mix(in srgb, var(--cta, #b7e78e) 55%, var(--paper, #fff)); }
+.spin { animation: spin 1s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }

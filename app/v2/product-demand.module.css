@@ -1,0 +1,21 @@
+.panel { display: grid; gap: 12px; margin-top: 20px; padding: 18px 20px; border: 1px solid var(--line-soft); border-radius: 16px; background: var(--paper); }
+.panel header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.panel h2 { margin: 0; font: 600 16px/1.3 var(--font); }
+.panel header span, .lead { color: var(--muted); font: var(--t-small); }
+.lead { margin: 0 0 4px; }
+.list { display: grid; margin: 0; padding: 0; list-style: none; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 20px; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.row:first-child { border-top: 0; }
+.name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.name strong { font: 600 14px/1.3 var(--font); overflow-wrap: anywhere; }
+.numbers { color: var(--muted); font: var(--t-small); white-space: nowrap; }
+.numbers b { color: var(--ink); font-weight: 600; }
+.bar { height: 6px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.bar span { display: block; height: 100%; border-radius: inherit; background: #46a83a; }
+.list[data-bars] .row { grid-template-columns: minmax(0, 1.4fr) auto minmax(80px, .8fr) auto; }
+.row > button { justify-self: end; }
+.spacer { width: 0; }
+@media (max-width: 700px) {
+  .row { grid-template-columns: minmax(0, 1fr) auto; }
+  .bar { grid-column: 1 / -1; grid-row: 3; }
+}

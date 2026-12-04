@@ -123,7 +123,7 @@ export function ConversationOpportunities({conversationId, context, commercialEn
         <Button size="sm" variant="ghost" onClick={() => setModal("lost")}>Registrar perda</Button>
       </>}
       {commercialEngine && !item.legacy && <OpportunityWork key={item.id} item={item} conversation={conversation} context={context} revision={revision} />}
-      {session?.capabilities?.memory === true && !session.support && <MemoryContext key={"memory/"+item.id} session={session} context={context} conversationId={conversationId} opportunityId={item.legacy?undefined:item.id} />}
+      {session?.capabilities?.memory === true && (!session.support || session.support.manage === true) && <MemoryContext key={"memory/"+item.id} session={session} context={context} conversationId={conversationId} opportunityId={item.legacy?undefined:item.id} />}
     </section>}</ReadState>}
     <OpportunitySummary context={context} revision={revision} />
     {modal === "create" && <NewOpportunity path={path} context={context} close={() => setModal(null)} saved={saved} />}

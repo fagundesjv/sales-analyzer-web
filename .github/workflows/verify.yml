@@ -22,7 +22,7 @@ jobs:
       - run: npm install --global pnpm@10.33.0 --ignore-scripts --no-audit --no-fund
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - name: BFF boundaries and commercial contracts
-        run: node --test tests/v2-private-origin.mjs tests/v2-opportunities-bff.mjs tests/v2-suggestion-bff.mjs
+        run: node --test tests/v2-private-origin.mjs tests/v2-internal-rules.mjs tests/v2-client-directory-rules.mjs tests/v2-staff-rules.mjs tests/v2-staff-bff.mjs tests/v2-opportunities-bff.mjs tests/v2-suggestion-bff.mjs
       - name: Build the integrated production package
         env:
           NEXT_PUBLIC_SALES_ACCESS_MODE: public
@@ -36,6 +36,9 @@ jobs:
           node tests/v2-opportunities.mjs "$PACKAGE_DIR"
           node tests/v2-suggestion.mjs "$PACKAGE_DIR"
           node tests/v2-loading-states.mjs "$PACKAGE_DIR"
+          node tests/v2-internal-console.mjs "$PACKAGE_DIR"
+          node tests/v2-overview.mjs "$PACKAGE_DIR"
+          node tests/v2-mobile-adjustments.mjs "$PACKAGE_DIR"
           sha256sum .artifacts/*.tar.gz > .artifacts/SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

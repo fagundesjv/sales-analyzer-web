@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button, Popover, SearchField } from "@content-ventures/design-system/v3";
-import { Activity, Building2, Check, ChevronDown, Package, Plug, Smartphone, Sparkles, Users, Wallet } from "lucide-react";
+import { Bell, Activity, Building2, Check, ChevronDown, Package, Plug, Smartphone, Sparkles, Users, Wallet } from "lucide-react";
 import { foldText } from "../lib/conversation-queue";
 import { isShowroom } from "../lib/demo-workspace";
 import { portalEnabled } from "../lib/official-portal";
@@ -20,6 +20,8 @@ export const settingsSections = [
     terms: "whatsapp wpp aparelho telefone conectar escanear qr code conexão número pareamento" },
   { id: "conexao", title: "Conectores", icon: Plug, group: "Operação",
     terms: "integrar integrações plugins ferramentas fontes crm nowz helena datacrazy hubspot pipedrive meta anúncios webhook" },
+  { id: "alertas", title: "Alertas", icon: Bell, group: "Operação",
+    terms: "avisos alerta risco perda desconexão notificação e-mail" },
   { id: "catalogo", title: "Produtos e serviços", icon: Package, group: "Operação",
     terms: "catálogo preço estoque disponibilidade reposição cadastro" },
   { id: "uso", title: "Uso", icon: Activity, group: "Uso e cobrança",

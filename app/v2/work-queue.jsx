@@ -1,6 +1,6 @@
 "use client";
 import {useEffect, useState} from "react";
-import {Avatar, Badge, Button, ButtonLink, MeterList, SearchField} from "@content-ventures/design-system/v3";
+import {Avatar, Badge, Button, ButtonLink, SearchField} from "@content-ventures/design-system/v3";
 import {ArrowUpRight, ChartColumn, MessageCircle, Radar, ScanText, SearchX, TrendingUp, Trophy} from "lucide-react";
 import {money} from "../../lib/operation";
 import {canCreateWhatsApp,isWhatsAppLine} from "../../lib/v2-capabilities";
@@ -16,11 +16,12 @@ import {StatTiles} from "../../src/ui/os/stat-tiles";
 import {DetailPage, DetailRows, DetailSection, DetailText} from "../../src/ui/os/detail";
 import {EmptyState, FirstAccess} from "../../src/ui/os/empty-state";
 import {RadarEmpty, useRadarEmpty} from "./radar-empty";
-import {RadarBrief} from "../radar-reading";
 import {CursorNav, ReadState} from "./read-state";
 import {CutPointCard, PaceMark, hasCutPoint, passedInUrl, rememberPassed} from "./cut-point";
 import {TemperaturePill} from "./analysis-card";
 import r from "../radar.module.css";
+import a from "./radar-action.module.css";
+import {ActionList, urgencyOrder} from "./radar-action";
 import d from "../commercial-dashboard.module.css";
 import q from "./queue.module.css";
 
@@ -40,6 +41,18 @@ function Queue({items, title = "Fila de recuperação", pageCount = false, empty
     {!items.length && empty}
     {items.length > limit && <Button variant="ghost" size="sm" onClick={() => setLimit(x => x + 10)}>Mostrar mais</Button>}
   </section>;
+}
+/** The Dashboard does not repeat the Radar: it says how many people need the company and sends to the first of them. */
+function NextUp({items}) {
+  const open = items.filter(x => !x.outcome), first = urgencyOrder(open)[0];
+  if (!first) return <section className={a.nextUp} aria-label="Próximo passo"><div><h2>Ninguém esperando por você agora</h2>
+    <p>Quando um cliente ficar sem resposta ou esfriar, ele aparece primeiro em Conversas.</p></div>
+    <ButtonLink href="#entrada" variant="secondary">Abrir conversas</ButtonLink></section>;
+  return <section className={a.nextUp} aria-label="Próximo passo"><div>
+    <h2>{open.length === 1 ? "1 cliente precisa de você" : open.length + " clientes precisam de você"}</h2>
+    <p>Comece por {contactName(first)}: {first.analysis?.step?.title || first.summary}</p></div>
+    <span className={a.nextActions}><ButtonLink href={inboxHref(first.id)} variant="primary">Responder {contactName(first).split(" ")[0]}</ButtonLink>
+      {open.length > 1 && <ButtonLink href="#entrada" variant="ghost">Ver todos em Conversas</ButtonLink>}</span></section>;
 }
 const brlInteger = new Intl.NumberFormat("pt-BR", {style:"currency",currency:"BRL",maximumFractionDigits:0});
 export function exactReais(cents) {
@@ -61,17 +74,18 @@ export function ConnectedDashboard({radar, context, session, gains}) {
       title={gains ? "Ganhos aparecerão aqui" : "Sua próxima oportunidade começa com uma análise"}
       description={gains ? "Registre a venda na conversa. O valor entra nos ganhos confirmados após a revisão do gestor." :
         manager ? "Confira o WhatsApp da equipe para iniciar a primeira análise." : "Confira a linha atribuída à sua conta para começar."}
-      action={<ButtonLink variant="primary" href={gains ? "#radar" : "#whatsapps"}>
-        {gains ? "Abrir Radar" : "Ver WhatsApps"}</ButtonLink>} />;
-  return <DetailPage title={gains ? "Ganhos" : "Panorama comercial"} icon={gains ? Trophy : ChartColumn}><div className={d.dashboard}>
+      action={<ButtonLink variant="primary" href={gains ? "#entrada" : "#whatsapps"}>
+        {gains ? "Abrir conversas" : "Ver WhatsApps"}</ButtonLink>} />;
+  return <DetailPage title={gains ? "Ganhos" : "Visão geral"} icon={gains ? Trophy : ChartColumn}><div className={d.dashboard}>
+    {!gains && <ReadState retain read={list}>{({items}) => <NextUp items={items} />}</ReadState>}
     <ReadState read={summary}>{data => <StatTiles label="Operação comercial" columns={4} items={[
         {id:"all",label:"Conversas",value:data.conversations,href:"#entrada"},
-        {id:"radar", label:"Oportunidades", value:data.opportunities, href:"#radar"},
+        {id:"radar", label:"Oportunidades", value:data.opportunities, href:"#entrada?filtro=precisam"},
         {id:"pending", label:"A confirmar", value:exactReais(data.pendingWins.amountCents), caption:data.pendingWins.count + (data.pendingWins.count === 1 ? " venda" : " vendas"),href:"#resultados"},
         {id:"amount", label:"Valor confirmado", value:exactReais(data.confirmedWins.amountCents), caption:data.confirmedWins.count + (data.confirmedWins.count === 1 ? " venda" : " vendas")},
     ]} />}</ReadState>
     {!gains && hasCutPoint(session) && <CutPointCard context={context} />}
-    <ReadState retain read={list}>{({items}) => <Queue items={items}
+    {gains && <ReadState retain read={list}>{({items}) => <Queue items={items}
       title={gains ? "Vendas ganhas" : "Oportunidades no Radar"}
       empty={!gains && !list.previous && !summary.data ? null : <EmptyState icon={gains ? Trophy : Radar} preview={list.previous ? undefined : gains ? "gains" : "dashboard"}
         title={list.previous ? "Esta página está vazia" : gains ? "Ganhos aparecerão aqui" :
@@ -82,16 +96,16 @@ export function ConnectedDashboard({radar, context, session, gains}) {
           manager ? "Confira a conexão do WhatsApp da equipe para fazer a primeira análise." :
           "Confira suas linhas de WhatsApp. Se faltar uma atribuição, peça ao gestor."}
         action={list.previous ? <Button size="sm" variant="secondary" onClick={list.previous}>Página anterior</Button> :
-          gains ? <ButtonLink href="#radar" size="sm" variant="secondary">Abrir Radar</ButtonLink> :
+          gains ? <ButtonLink href="#entrada" size="sm" variant="secondary">Abrir conversas</ButtonLink> :
           firstAnalysis ? <ButtonLink href="#whatsapps" size="sm" variant="secondary">Ver WhatsApps</ButtonLink> :
-          <ButtonLink href="#entrada" size="sm" variant="secondary">Abrir conversas</ButtonLink>} />} />}</ReadState>
-    <CursorNav page={list} label="Páginas de negociações" />
+          <ButtonLink href="#entrada" size="sm" variant="secondary">Abrir conversas</ButtonLink>} />} />}</ReadState>}
+    {gains && <CursorNav page={list} label="Páginas de negociações" />}
   </div></DetailPage>;
 }
 const radarChoices = [{value:"all",label:"Todas"},{value:"open",label:"Em aberto"},{value:"won",label:"Ganhas"},
   {value:"lost",label:"Perdidas"},{value:"resolved",label:"Resolvidas"}];
 
-function RadarResults({radar, priorities, clearFilters, pending}) {
+function RadarResults({radar, clearFilters, pending}) {
   return <ReadState retain read={radar} pending={pending}>{({items}) => {
       if (!items.length) return <EmptyState icon={SearchX}
         title={radar.previous ? "Esta página está vazia" : "Nenhuma oportunidade neste recorte"}
@@ -99,28 +113,19 @@ function RadarResults({radar, priorities, clearFilters, pending}) {
           "Tente outro contato ou situação para encontrar a negociação."}
         action={<Button variant="secondary" size="sm" onClick={radar.previous || clearFilters}>
           {radar.previous ? "Página anterior" : "Limpar filtros"}</Button>} />;
-      const open = items.filter(x => !x.outcome);
-      const counts = radarChoices.slice(1).map(({value,label},i) => {
-        const n = items.filter(x => (x.outcome?.status || "open") === value).length;
-        return {key:value,label,value:n,share:100*n/(items.length || 1),color:["amber","green","red","teal"][i]};
-      });
-      return <div className="flow">{priorities && <div className={r.board}>
-        <section className={r.exposure}><header className={r.cardHead}><h2>Situação das negociações</h2>
-          <small>{items.length} nesta página</small></header><MeterList label="Conversas por situação nesta página"
-            items={counts} format={String} shares={false} /></section>
-        <RadarBrief sourceLabel="Sinal da leitura nesta página" queue={open.map(x => ({
-          thread:{id:x.id},contact:{name:contactName(x)},headline:contactName(x),quote:x.summary,reason:"Alta prioridade",
-        }))} />
-      </div>}<Queue key={radar.number} items={items} pageCount /><CursorNav page={radar} label="Páginas do Radar" /></div>;
+      return <div className="flow"><Queue key={radar.number} items={items} pageCount /><CursorNav page={radar} label="Páginas do Radar" /></div>;
   }}</ReadState>;
 }
 
+// The Radar opens on who needs the company now (open negotiations); what is closed is one choice away.
+const actionChoices = [{value:"open",label:"Precisam de você"},{value:"won",label:"Ganhas"},{value:"lost",label:"Perdidas"},{value:"resolved",label:"Resolvidas"},{value:"all",label:"Todas"}];
 export function ConnectedRadar({context,session,title}) {
   const [text,setText] = useState("");
   const [q,setQ] = useState("");
+  const priorities = title === "Radar", start = priorities ? "open" : "all";
   // "Passou do tempo" is one more choice of the row, with the same address as in Conversas.
   const cutOn = hasCutPoint(session);
-  const [filter,setFilterNow] = useState(() => cutOn && passedInUrl() ? "passed" : "all");
+  const [filter,setFilterNow] = useState(() => cutOn && passedInUrl() ? "passed" : start);
   const setFilter = value => {setFilterNow(value);if (cutOn) rememberPassed(value === "passed");};
   const term = text.trim();
   const pending = term !== q;
@@ -136,22 +141,28 @@ export function ConnectedRadar({context,session,title}) {
   const path = params.size ? "radar?" + params.toString() : "radar";
   const radar = useV2Page(path,context);
   function clearFilters() {
-    setText(""); setQ(""); setFilter("all");
+    setText(""); setQ(""); setFilter(start);
   }
-  const priorities = title === "Radar";
-  const baselineEmpty = !pending && !params.size && !radar.previous && radar.data?.items.length === 0;
+  const baselineEmpty = !pending && !q && filter === start && !radar.previous && radar.data?.items.length === 0;
   const empty = useRadarEmpty(baselineEmpty,session,context,priorities ? "radar" : "deals");
   if (!radar.confirmed) return <ReadState read={radar} />;
   if (baselineEmpty && !empty.data) return <ReadState read={empty} />;
   if (baselineEmpty) return <RadarEmpty kind={priorities ? "radar" : "deals"} step={empty.data.step} />;
-  return <div className={r.radar} data-stable-phone-tabs><DetailPage
-    title={priorities ? "Radar de recuperação" : title} icon={priorities ? Radar : TrendingUp}
+  if (priorities) return <div className={r.radar} data-stable-phone-tabs><DetailPage title="Clientes que você pode perder" icon={Radar}>
+    <div className="flow">
+      <p className={a.lead}>Quem está sem resposta ou esfriando, do mais urgente para o menos. Comece pelo primeiro.</p>
+      <Pills label="Situação da negociação" items={cutOn ? [actionChoices[0],{value:"passed",label:"Passou do tempo"},...actionChoices.slice(1)] : actionChoices} value={filter} onChange={setFilter} />
+      <SearchField label="Buscar oportunidade" placeholder="Buscar cliente…" value={text} onValueChange={setText} maxLength={80} enterKeyHint="search" />
+      <ReadState retain read={radar} pending={pending}>{({items}) => <ActionList items={items} closedView={!["open","passed"].includes(filter) || !!q} searching={!!q} clearFilters={clearFilters} />}</ReadState>
+      <CursorNav page={radar} label="Páginas do Radar" />
+    </div></DetailPage></div>;
+  return <div className={r.radar} data-stable-phone-tabs><DetailPage title={title} icon={TrendingUp}
     actions={<ButtonLink variant="secondary" href="#entrada">Abrir conversas</ButtonLink>}>
     <div className="flow">
       <SearchField label="Buscar oportunidade" placeholder="Buscar contato ou sinal…" value={text} onValueChange={setText}
         maxLength={80} enterKeyHint="search" />
       <Pills label="Situação da negociação" items={cutOn ? [...radarChoices,{value:"passed",label:"Passou do tempo"}] : radarChoices} value={filter} onChange={setFilter} />
-      <RadarResults radar={radar} priorities={priorities} pending={pending} clearFilters={clearFilters} />
+      <RadarResults radar={radar} pending={pending} clearFilters={clearFilters} />
     </div></DetailPage></div>;
 }
 
@@ -217,7 +228,7 @@ function DiagnosticResult({job, tracking = false}) {
     {report.inconclusive > 0 && <DetailText>O total de conversas inclui as leituras que ficaram sem conclusão.</DetailText>}
     {discarded.length > 0 && <DetailText>As respostas descartadas ficam fora do relatório comercial.</DetailText>}
     {report.opportunities === 0 ? <DetailText>Nenhuma oportunidade identificada nesta leitura.</DetailText> :
-      tracking && <ButtonLink href="#radar">Ver oportunidades no Radar</ButtonLink>}
+      tracking && <ButtonLink href="#entrada">Ver quem precisa de você</ButtonLink>}
   </>;
 }
 export function Diagnostics({connections, context, initialId, manager}) {

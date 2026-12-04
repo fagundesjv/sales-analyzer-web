@@ -1,0 +1,37 @@
+/* The card of one person of the team. */
+.sheet { display: grid; gap: 16px; }
+.back { display: inline-flex; align-items: center; gap: 6px; width: fit-content; color: var(--muted); font: var(--t-small); text-decoration: none; }
+.back:hover { color: var(--ink); }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 20px 22px; border: 1px solid var(--line-soft); border-radius: 16px; background: var(--paper); }
+.head > div { display: grid; gap: 4px; flex: 1 1 260px; min-width: 0; }
+.head h1 { margin: 0; font: 650 22px/1.2 var(--font); letter-spacing: -.02em; }
+.head h1 small { color: var(--muted); font: var(--t-small); }
+.head p { margin: 0; color: var(--muted); font: var(--t-small); overflow-wrap: anywhere; }
+.lines { display: grid; margin: 0; padding: 0; list-style: none; }
+.lines li { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: 12px 20px; padding: 12px 0; border-top: 1px solid var(--line-soft); }
+.lines li:first-child { border-top: 0; }
+.lines li > span:first-child { display: grid; gap: 4px; }
+.lines a { color: var(--ink); font: var(--t-small); }
+.tags { display: flex; gap: 6px; }
+.stats { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font: var(--t-small); }
+.stats span { display: inline-flex; align-items: center; gap: 5px; }
+.stats [data-tone="red"] { color: #c8353c; }
+.stats [data-tone="green"] { color: #2f8a25; }
+@media (max-width: 700px) { .lines li { grid-template-columns: minmax(0, 1fr); } }
+.mark { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: color-mix(in srgb, #25d366 14%, transparent); }
+.convo a { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--ink); text-decoration: none; grid-column: 1 / -1; }
+.convo a > span { display: grid; min-width: 0; }
+.convo small { overflow: hidden; color: var(--muted); font: var(--t-caption); white-space: nowrap; text-overflow: ellipsis; }
+.lines li.convo, .lines li.run { grid-template-columns: minmax(0, 1fr) auto; }
+.run > span:first-child { display: grid; gap: 2px; }
+.run small { color: var(--muted); font: var(--t-caption); }
+.name { color: inherit; text-decoration: none; }
+.name:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.note { color: var(--muted); font: var(--t-small); }
+.form { display: grid; gap: 12px; }
+.form label { display: grid; gap: 6px; font: var(--t-small); }
+.form small { color: var(--muted); font: var(--t-caption); }
+.role { display: inline-flex; align-items: center; gap: 6px; font: var(--t-small); }
+.role span { color: var(--muted); }
+.role select { height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r-md, 8px); background: var(--paper); color: var(--ink); font: var(--t-small); }

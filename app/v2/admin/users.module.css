@@ -15,7 +15,8 @@
 }
 :global([data-color-scheme="dark"]) .users { --desk-danger: var(--staff-red); --desk-warning: var(--staff-amber); --desk-green: var(--staff-green); }
 .users label { display: grid; gap: 6px; min-width: 0; color: var(--muted); font: var(--t-small); }
-.tabs { padding: 0 0 var(--s-1); min-width: 0; overflow-x: auto; }
+.tabs { padding: 0 0 var(--s-1); min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
 .back { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 var(--s-2); color: var(--muted); font: var(--t-small); text-decoration: none; }
 .back:hover { color: var(--ink); }
 .refresh { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; }

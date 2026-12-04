@@ -20,7 +20,7 @@ async function page(web, {width = 1440, height = 1100} = {}) {
   return {p, ctx, async close() {assert.deepEqual(errors, []);await ctx.close();}};
 }
 async function signIn(t, web, who) {
-  const {p} = t;await p.goto(web.origin + "/equipe");await p.locator("#staff-email").fill(staffLogins[who].email);await p.locator("#staff-password").fill(staffLogins[who].password);await p.getByRole("button", {name:"Entrar"}).click();
+  const {p} = t;await p.goto(web.origin + "/dashboard");await p.locator("#staff-email").fill(staffLogins[who].email);await p.locator("#staff-password").fill(staffLogins[who].password);await p.getByRole("button", {name:"Entrar"}).click();
   await p.locator("#factor-code").fill(web.adm.codeFor(staffLogins[who].email));await p.getByRole("button", {name:"Entrar"}).click();await p.getByRole("heading", {name:"Visão geral", level:1}).waitFor();
 }
 const ratioOf = locator => locator.first().evaluate(el => {
@@ -40,10 +40,10 @@ const settle = async (p, check) => {for (let i = 0; i < 60; i++) {if (await chec
 const web = await startOnboarding(bundle, {host, admin:true}), product = await startOnboarding(bundle, {host:"onboarding-produto.localhost", admin:true, examples:false});
 try {
   // The frame: the V1's menu in its groups, the path in the bar, the screens that are not in the V2 yet listed as such (only on the preview).
-  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#contas");await mark(p).waitFor();
+  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#contas");await mark(p).waitFor();
     const menu = p.getByRole("navigation", {name:"Central ADM"});
-    assert.match(await menu.innerText(), /Visão geral[\s\S]*Erros e alertas[\s\S]*GESTÃO[\s\S]*Contas de clientes[\s\S]*Usuários[\s\S]*Financeiro[\s\S]*INTELIGÊNCIA[\s\S]*Relatórios[\s\S]*Zoe[\s\S]*Processamentos[\s\S]*COMERCIAL[\s\S]*Pipeline[\s\S]*Playbook[\s\S]*Propostas[\s\S]*Tarefas[\s\S]*Equipe[\s\S]*Produtos[\s\S]*Clientes de exemplo/);
-    assert.equal(await menu.getByRole("link", {name:/^Contas de clientes/}).getAttribute("aria-current"), "page");assert.equal(await menu.getByRole("img", {name:"Exemplo da prévia"}).count(), 7, "o que a V2 ainda não tem leva um ponto discreto, sem palavra em cada linha");assert.equal(await menu.getByText("em breve").count(), 0);
+    assert.match(await menu.innerText(), /Visão geral[\s\S]*Erros e alertas[\s\S]*GESTÃO[\s\S]*Contas de clientes[\s\S]*Usuários[\s\S]*Financeiro[\s\S]*INTELIGÊNCIA[\s\S]*Relatórios[\s\S]*Zoe[\s\S]*Processamentos[\s\S]*Motor da Zoe$/);
+    assert.equal(await menu.getByRole("link", {name:/^Contas de clientes/}).getAttribute("aria-current"), "page");assert.equal(await menu.getByRole("img", {name:"Exemplo da prévia"}).count(), 2, "o que a V2 ainda não tem leva um ponto discreto, sem palavra em cada linha");assert.equal(await menu.getByText("em breve").count(), 0);
     assert.match(await p.getByRole("note").innerText(), /Prévia com dados de exemplo/, "um aviso só, no topo da prévia");assert.equal(await p.getByRole("note").count(), 1);
     assert.equal((await p.getByLabel("Caminho").innerText()).replace(/\s+/g, ""), "Gestão›Contasdeclientes");
     await menu.getByRole("link", {name:/^Financeiro/}).click();await p.getByText(/Esta tela da V1 ainda não tem dados na V2/).waitFor();assert.equal((await p.getByLabel("Caminho").innerText()).replace(/\s+/g, ""), "Gestão›Financeiro");
@@ -52,22 +52,22 @@ try {
     await t.close();}
 
   // The product: only what has a screen; no example anywhere.
-  {const t = await page(product), {p} = t;await signIn(t, product, "owner");await p.goto(product.origin + "/equipe#contas");await mark(p).waitFor();
+  {const t = await page(product), {p} = t;await signIn(t, product, "owner");await p.goto(product.origin + "/dashboard#contas");await mark(p).waitFor();
     const menu = p.getByRole("navigation", {name:"Central ADM"});assert.equal(await menu.getByRole("img", {name:/exemplo/i}).count(), 0);assert.equal(await p.getByRole("note").count(), 0, "o produto não tem o aviso da prévia");
-    assert.deepEqual((await menu.getByRole("link").allInnerTexts()).map(x => x.trim()), ["Visão geral", "Erros e alertas", "Contas de clientes", "Usuários", "Zoe", "Processamentos", "Playbook", "Propostas"], "o produto lista só o que tem tela");
+    assert.deepEqual((await menu.getByRole("link").allInnerTexts()).map(x => x.trim()), ["Visão geral", "Erros e alertas", "Painel das contas", "Contas de clientes", "Usuários", "Zoe", "Processamentos", "Motor da Zoe"], "o produto lista só o que tem tela");
     assert.equal(await p.getByRole("img", {name:/exemplo/i}).count(), 0, "nenhum dado de exemplo no produto");assert.equal(await p.getByText(/exemplo/i).count(), 0);assert.equal(await p.getByRole("button", {name:/Meus links/}).count(), 0);
     assert.match(await p.getByRole("button", {name:/^Com intenção de compra: /}).getAttribute("aria-label"), /\d+ conversas?/, "o que a API conta aparece com o número");
     assert.equal(await p.getByRole("button", {name:/^Quentes/}).count(), 0, "a V2 não separa quente de morno: não há onda de quentes");
     await t.close();}
 
   // The desk: the scopes, the faces with their numbers, the totals, the search, the keys.
-  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#contas");await mark(p).waitFor();
+  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#contas");await mark(p).waitFor();
     const data = await desk(p, "equipe"), online = data.items.filter(x => x.online);
     assert.deepEqual(await faces(p).evaluateAll(list => list.map(x => x.getAttribute("aria-label"))), tierOrder.flatMap(tier => online.filter(x => x.tier === tier)).map(summaryOf), "os rostos são as contas com WhatsApp, por quanto pedem, na ordem da mesa");
     assert.deepEqual(await faces(p).evaluateAll(list => list.map(x => x.querySelector("span:last-child").textContent)), tierOrder.flatMap(tier => online.filter(x => x.tier === tier)).map(x => badgeOf(x).text), "o número sob o rosto");
     assert.equal(await faces(p).first().getAttribute("aria-current"), "page", "abre na primeira, a que mais precisa");
     const bar = p.getByRole("navigation", {name:"Clientes"});assert.match(await bar.innerText(), new RegExp(data.totals.leadsEmRisco + "\\s*em risco\\s*" + data.totals.esperando + "\\s*esperando"));
-    assert.deepEqual(await p.getByRole("group", {name:"Quais clientes"}).getByRole("button").allInnerTexts(), ["Helena · " + data.scopes.minha, "Equipe · " + data.scopes.equipe + " clientes", "Em operação · " + data.scopes.operacao, "Resultados", "Carteiras"]);
+    assert.deepEqual(await p.getByRole("group", {name:"Quais clientes"}).getByRole("button").allInnerTexts(), ["Helena · " + data.scopes.minha, "Equipe · " + data.scopes.equipe + " clientes", "Em operação · " + data.scopes.operacao, "Pendências · " + data.totals.contasComPendencia, "Resultados", "Carteiras"]);
     // The keys: "]" and "[" walk the faces, "/" opens the search that leads to a client.
     const first = p.url();await p.keyboard.press("]");await p.waitForFunction(old => location.href !== old && document.querySelectorAll('nav[aria-label="Clientes"] [role="list"] button')[1]?.getAttribute("aria-current") === "page", first);
     await p.keyboard.press("[");await p.waitForFunction(() => document.querySelector('nav[aria-label="Clientes"] [role="list"] button').getAttribute("aria-current") === "page");
@@ -81,7 +81,7 @@ try {
     await t.close();}
 
   // One client: the facts, the four waves with their words, the ring, the notch and what its filters do.
-  {const t = await page(web), {p} = t, aurora = company(web, "Aurora Casa");await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#contas/" + aurora.id);await p.getByRole("region", {name:"Atenção em Aurora Casa"}).waitFor();
+  {const t = await page(web), {p} = t, aurora = company(web, "Aurora Casa");await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#contas/" + aurora.id);await p.getByRole("region", {name:"Atenção em Aurora Casa"}).waitFor();
     const row = (await desk(p, "equipe")).items.find(x => x.account.id === aurora.id), n = row.account.numbers, hero = p.getByRole("region", {name:"Atenção em Aurora Casa"});
     const head = p.getByRole("region", {name:"Aurora Casa", exact:true});assert.match(await head.innerText(), /Aurora Casa\s*Acompanhar/);assert.match(await head.innerText(), /Ana Prado\s*\+55 11 9\d{4}-\d{4}\s*entrou há/);
     const risk = hero.getByRole("button", {name:/^Em risco: /});assert.equal(await risk.getAttribute("aria-pressed"), "true", "a página abre no risco");
@@ -109,7 +109,7 @@ try {
   // The conversation whole, read inside the desk with no entrance into the account: no reason asked, the notice of the record, the risk with its cause, the messages (sixty, older on request), the reading, the star and the filters with the API's counts.
   {const t = await page(web), {p} = t, aurora = company(web, "Aurora Casa"), seen = [];p.on("request", request => {if (/\/api\/admin\/(companies\/[^/]+\/conversations|desk\/conversations\/)/.test(request.url())) seen.push(request.method() + " " + new URL(request.url()).pathname.replace("/api/admin/", "") + new URL(request.url()).search);});
     const inbox = (query = "") => p.evaluate(async path => (await fetch("/api/admin/" + path)).json(), "companies/" + aurora.id + "/conversations?" + query);
-    await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#contas/" + aurora.id);await p.getByRole("region", {name:"Atenção em Aurora Casa"}).waitFor();
+    await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#contas/" + aurora.id);await p.getByRole("region", {name:"Atenção em Aurora Casa"}).waitFor();
     const log = p.getByRole("region", {name:"Mensagens da conversa"});await log.waitFor();
     assert.equal(await p.getByLabel("Motivo").count(), 0, "ler a conversa não pede motivo nem entra na conta");assert.equal(await p.getByRole("button", {name:"Ver só olhando"}).count(), 0);assert.equal(await p.getByRole("button", {name:"Encerrar suporte"}).count(), 0, "sem entrar, nada a encerrar");
     assert.match(await p.locator("body").innerText(), /Você está vendo sem entrar\. Fica registrado quem viu\./);assert.ok(await log.locator("p").count() >= 5, "as mensagens guardadas");
@@ -156,46 +156,46 @@ try {
     // Who saw is recorded, each way once an hour, and the audit of the company says it without saying what was read.
     const reads = await p.evaluate(async id => (await (await fetch("/api/admin/audit?companyId=" + id + "&reads=true")).json()).items, aurora.id);assert.ok(reads.length > 3 && reads.every(x => x.action === "desk_read"));assert.deepEqual([...new Set(reads.map(x => x.route))].sort((a, b) => String(a).localeCompare(String(b))), ["conversa", "mensagens", null], "a última fala, a conversa e as mensagens, cada jeito de ver com o seu registro");
     const changes = await p.evaluate(async id => (await (await fetch("/api/admin/audit?companyId=" + id)).json()).items, aurora.id);assert.equal(changes.some(x => x.action === "desk_read"), false, "as leituras não se misturam com as mudanças");
-    await p.goto(web.origin + "/equipe#contas/" + aurora.id + "/historico");await p.getByRole("heading", {name:"Auditoria"}).waitFor();await p.getByRole("button", {name:"Quem viu conversas"}).click();await p.getByText(/viu uma conversa na mesa/).first().waitFor();
+    await p.goto(web.origin + "/dashboard#contas/" + aurora.id + "/historico");await p.getByRole("heading", {name:"Auditoria"}).waitFor();await p.getByRole("button", {name:"Quem viu conversas"}).click();await p.getByText(/viu uma conversa na mesa/).first().waitFor();
     assert.equal(JSON.stringify(reads).includes("Oi, ainda tem"), false, "a auditoria nunca guarda o que a conversa dizia");
     await t.close();}
   // Who only sees reads the conversation too, and the star is not theirs.
-  {const t = await page(web), {p} = t, aurora = company(web, "Aurora Casa");await signIn(t, web, "viewer");await p.goto(web.origin + "/equipe#contas/" + aurora.id);await p.getByRole("region", {name:"Mensagens da conversa"}).waitFor();
+  {const t = await page(web), {p} = t, aurora = company(web, "Aurora Casa");await signIn(t, web, "viewer");await p.goto(web.origin + "/dashboard#contas/" + aurora.id);await p.getByRole("region", {name:"Mensagens da conversa"}).waitFor();
     const star = p.getByRole("button", {name:"Marcar como favorita"});assert.equal(await star.isDisabled(), true, "a estrela é de quem cuida das contas");assert.equal(await p.getByRole("button", {name:"Entrar como cliente"}).count(), 1, "quem só vê ainda lê");await t.close();}
 
   // The pending of a client is a line with its action; "Perfil de atendimento" and "Cadastro" are where the V1 has them.
-  {const t = await page(web), {p} = t, brisa = company(web, "Brisa Decor");await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#contas/" + brisa.id);await p.getByRole("region", {name:"Atenção em Brisa Decor"}).waitFor();
+  {const t = await page(web), {p} = t, brisa = company(web, "Brisa Decor");await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#contas/" + brisa.id);await p.getByRole("region", {name:"Atenção em Brisa Decor"}).waitFor();
     const issues = p.getByRole("list", {name:"Pendências"});assert.match(await issues.innerText(), /WhatsApp .* desconectado\s*Entrar e reconectar/);
     await issues.getByRole("button", {name:"Entrar e reconectar"}).click();await p.getByRole("dialog").getByText(/Conectar WhatsApp/).first().waitFor();await p.keyboard.press("Escape");
     // The request and the expired plan are high, and lead to the file of the account where it is released; who has no manager leads to the wallets. Each is the contract's destination, never a guess.
     assert.match(await issues.innerText(), /Pediu a liberação de 6 acessos\s*Ver o pedido e liberar/);assert.match(await issues.innerText(), /Plano vencido\s*Liberar um novo período/);
     assert.ok((await issues.locator("li").evaluateAll(items => items.map(item => item.dataset.severity))).every(severity => severity === "alta"), "o pedido e o plano vencido são altos, como o WhatsApp caído e a leitura falhando");
-    await issues.getByRole("button", {name:"Ver o pedido e liberar"}).click();await p.waitForFunction(() => /#contas\/[0-9a-f-]{36}\/resumo$/.test(location.hash));await p.goto(web.origin + "/equipe#contas/" + brisa.id);await p.getByRole("region", {name:"Atenção em Brisa Decor"}).waitFor();
-    const verde = company(web, "Casa Verde Móveis");await p.goto(web.origin + "/equipe#contas/" + verde.id);await p.getByRole("list", {name:"Pendências"}).getByRole("button", {name:"Atribuir gerente"}).click();await p.waitForFunction(() => location.hash === "#contas/carteiras");await p.getByRole("region", {name:"Carteiras da equipe"}).waitFor();
-    await p.goto(web.origin + "/equipe#contas/" + brisa.id);await p.getByRole("region", {name:"Atenção em Brisa Decor"}).waitFor();
+    await issues.getByRole("button", {name:"Ver o pedido e liberar"}).click();await p.waitForFunction(() => /#contas\/[0-9a-f-]{36}\/resumo$/.test(location.hash));await p.goto(web.origin + "/dashboard#contas/" + brisa.id);await p.getByRole("region", {name:"Atenção em Brisa Decor"}).waitFor();
+    const verde = company(web, "Casa Verde Móveis");await p.goto(web.origin + "/dashboard#contas/" + verde.id);await p.getByRole("list", {name:"Pendências"}).getByRole("button", {name:"Atribuir gerente"}).click();await p.waitForFunction(() => location.hash === "#contas/carteiras");await p.getByRole("region", {name:"Carteiras da equipe"}).waitFor();
+    await p.goto(web.origin + "/dashboard#contas/" + brisa.id);await p.getByRole("region", {name:"Atenção em Brisa Decor"}).waitFor();
     await p.getByRole("button", {name:"Perfil de atendimento"}).click();await p.getByRole("dialog", {name:"Perfil de atendimento"}).getByText("Ritmo da loja").waitFor();await p.keyboard.press("Escape");
     await p.getByRole("button", {name:"Cadastro", exact:true}).click();await p.getByRole("heading", {name:"Brisa Decor", level:1}).waitFor();assert.match(p.url(), /#contas\/[0-9a-f-]{36}\/resumo$/);
     await t.close();}
 
   // The words of the desk are readable, in the light and in the dark.
   for (const dark of [false, true]) {const t = await page(web), {p} = t, brisa = company(web, "Brisa Decor");
-    await p.addInitScript(on => localStorage.setItem("sales-v2-integrated-theme", on ? "dark" : "light"), dark);await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#contas/" + brisa.id);await p.getByRole("list", {name:"Pendências"}).waitFor();
+    await p.addInitScript(on => localStorage.setItem("sales-v2-integrated-theme", on ? "dark" : "light"), dark);await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#contas/" + brisa.id);await p.getByRole("list", {name:"Pendências"}).waitFor();
     const hero = p.getByRole("region", {name:"Atenção em Brisa Decor"}), notch = p.getByRole("group", {name:"Filtrar as conversas"});
     for (const [what, locator] of [["a figura", hero.locator('[data-id="esperando"] span span').first()], ["o mais antigo", hero.getByText(/^Mais antigo/)], ["o aviso", p.getByRole("list", {name:"Pendências"}).getByText(/desconectado/)],
       ["o filtro", notch.getByRole("button", {name:/^Esperando/})], ["o filtro marcado", notch.getByRole("button", {name:/^Em risco/})], ["o total", p.getByRole("region", {name:"Conversas"}).getByText(/conversas em risco/)],
       ["a prévia da lista", p.getByRole("region", {name:"Conversas"}).locator("small").first()], ["os fatos do cliente", p.getByRole("region", {name:"Brisa Decor", exact:true}).getByText(/entrou há/)]])
       assert.ok(await ratioOf(locator) >= 4.5, what + " é legível" + (dark ? " no escuro" : ""));
     // Resultados and Carteiras too.
-    await p.goto(web.origin + "/equipe#contas/resultados");await p.getByRole("table", {name:"Resultados por empresa"}).waitFor();
+    await p.goto(web.origin + "/dashboard#contas/resultados");await p.getByRole("table", {name:"Resultados por empresa"}).waitFor();
     for (const [what, locator] of [["a descrição", p.getByText(/Priorize pelo risco/)], ["a última leitura", p.getByText("Última leitura").first()], ["o ainda não medido", p.getByText("ainda não medido").first()], ["a nota", p.getByText(/Os ganhos são vendas registradas/)], ["o risco", p.getByRole("table").getByText(/R\$ [\d.]+,00/).first()]])
       assert.ok(await ratioOf(locator) >= 4.5, what + " dos resultados é legível" + (dark ? " no escuro" : ""));
-    await p.goto(web.origin + "/equipe#contas/carteiras");await p.getByRole("region", {name:"Carteiras da equipe"}).waitFor();
+    await p.goto(web.origin + "/dashboard#contas/carteiras");await p.getByRole("region", {name:"Carteiras da equipe"}).waitFor();
     for (const [what, locator] of [["o resumo da pessoa", p.getByRole("navigation", {name:"Pessoas da equipe"}).locator("small").first()], ["o cabeçalho da carteira", p.getByText(/clientes · \d+ em risco/).first()], ["a linha do cliente", p.getByRole("region", {name:"Adicionar clientes"}).locator("small").first()]])
       assert.ok(await ratioOf(locator) >= 4.5, what + " das carteiras é legível" + (dark ? " no escuro" : ""));
     await t.close();}
 
   // On a phone and in the dark nothing breaks, and one column of the conversation shows at a time.
-  for (const [width, height] of [[390, 844], [1024, 1100]]) {const t = await page(web, {width, height}), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#contas");await mark(p).waitFor();await p.waitForTimeout(300);
+  for (const [width, height] of [[390, 844], [1024, 1100]]) {const t = await page(web, {width, height}), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#contas");await mark(p).waitFor();await p.waitForTimeout(300);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "ultrapassa " + width);
     if (width === 390) {
       const list = p.getByRole("region", {name:"Conversas"});assert.equal(await list.isVisible(), true, "no celular a lista é a primeira tela");
@@ -206,7 +206,7 @@ try {
   // The full reading on (the key of the package leitura): the temperature counts come filled and are chosen as filters, the rows and the reading carry the temperature, and the suggested message is the reading's own, with no mark of example.
   {web.adm.control.fullReading = true;const t = await page(web), {p} = t, aurora = company(web, "Aurora Casa");
     const inbox = (query = "") => p.evaluate(async path => (await fetch("/api/admin/" + path)).json(), "companies/" + aurora.id + "/conversations?" + query);
-    await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#contas/" + aurora.id);await p.getByRole("region", {name:"Atenção em Aurora Casa"}).waitFor();
+    await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#contas/" + aurora.id);await p.getByRole("region", {name:"Atenção em Aurora Casa"}).waitFor();
     const notch = p.getByRole("group", {name:"Filtrar as conversas"}), c = (await inbox("filter=todas")).counts, keys = [["Quentes esperando", "quentes_esperando"], ["Quentes", "quentes"], ["Mornos", "mornos"], ["Frios", "frios"], ["Sem temperatura", "sem_temperatura"]];
     for (const [, key] of keys) assert.ok(Number.isInteger(c[key]), key + " vem contado com a leitura completa");assert.ok(c.quentes > 0, "há conversas quentes na prévia");
     await notch.getByRole("button", {name:/^Mais filtros/}).click();const items = (await p.getByRole("menuitem").allInnerTexts()).map(x => x.replace(/\s+/g, " ").trim());
@@ -216,7 +216,7 @@ try {
     let got = -1;for (let i = 0; i < 40 && got !== c.quentes; i++) {got = await rows.count();if (got !== c.quentes) await p.waitForTimeout(150);}assert.equal(got, c.quentes, "as conversas da lista quente: " + got + " de " + c.quentes + " (filtro " + (await notch.innerText()).replace(/\s+/g, " ").slice(0, 160) + ")");
     assert.equal(await list.getByText("Quente", {exact:true}).count(), c.quentes, "cada conversa quente leva o selo");
     assert.deepEqual((await inbox("filter=quentes")).items.map(x => x.temperature), Array(c.quentes).fill("quente"), "o filtro é da API e só traz quentes");
-    await p.getByRole("button", {name:"Leitura da Zoe"}).click();const dialog = p.getByRole("dialog", {name:"Leitura da Zoe"});const said = (await dialog.innerText()).replace(/\s+/g, " ");
+    await p.getByRole("button", {name:"O que fazer"}).click();const dialog = p.getByRole("dialog", {name:"Leitura da Zoe"});const said = (await dialog.innerText()).replace(/\s+/g, " ");
     for (const piece of ["Temperatura: Quente", "Etapa: Compra provável", "O cliente disse:", "Próximo passo:"]) assert.ok(said.includes(piece), piece + " em " + said);await p.keyboard.press("Escape");
     const written = p.getByRole("region", {name:"Mensagem sugerida pela Zoe"});assert.match(await written.innerText(), /Posso te ajudar a fechar hoje/);assert.equal(await written.getByRole("img", {name:"Exemplo da prévia"}).count(), 0, "a mensagem da leitura não é exemplo");
     await t.close();web.adm.control.fullReading = false;}

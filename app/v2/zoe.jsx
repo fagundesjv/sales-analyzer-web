@@ -135,7 +135,7 @@ function Result({turn}) {
   if (!result.items.length) return null;
   return <div className={s.links}>{result.items.map(item => <a key={item.conversationId}
     href={inboxHref(item.conversationId)}>{personName(item.title)}</a>)}
-    {result.hasMore && <a href="#radar">Ver fila completa</a>}</div>;
+    {result.hasMore && <a href="#entrada">Ver todos em Conversas</a>}</div>;
 }
 
 function Chat({settings, turn, origin, source, session, context, onSaved}) {

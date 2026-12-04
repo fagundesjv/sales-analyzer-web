@@ -255,3 +255,13 @@ test("a wrong code of the second factor does not end the session", async () => {
   reset(() => [401, {}]);
   assert.equal((await ask("/api/admin/companies", {headers:{Cookie:staffCookie}})).headers["set-cookie"].length, 2, "qualquer outro 401 ainda encerra");
 });
+test('CRM and finance use only the internal cookie, explicit routes and validated filters',async()=>{
+ for(const path of ['crm?q=teste&page=1','finance?from=2026-10&to=2026-12']){
+  reset(()=>[200,{ok:true}]);const r=await ask('/api/admin/'+path,{headers:{Cookie:staffCookie}});assert.equal(r.status,200);assert.equal(last().headers.authorization,'Bearer '+token);assert.equal(last().url,'/v1/admin/'+path);
+ }
+ for(const path of ['crm?page=0','crm?stage=owner','finance?to=2026-13','finance?from=2026-12&from=2026-11']){
+  reset();assert.equal((await ask('/api/admin/'+path,{headers:{Cookie:staffCookie}})).status,400);assert.equal(upstream.calls.length,0);
+ }
+ reset(()=>[200,{version:2}]);await ask('/api/admin/crm/'+uuid,{method:'PUT',headers:{Cookie:staffCookie},body:{version:1}});assert.equal(last().method,'PUT');
+ reset();assert.equal((await ask('/api/admin/finance/settings',{method:'PUT',headers:{Cookie:staffCookie},body:{version:0},origin:'https://untrusted.example.test'})).status,403);assert.equal(upstream.calls.length,0);
+});

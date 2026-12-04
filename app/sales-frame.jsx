@@ -22,8 +22,11 @@ import {
   Sparkles,
   Sun,
   Target,
+  Trophy,
   Wallet,
   Users,
+  LogOut,
+  Menu as MenuIcon,
 } from "lucide-react";
 import {
   OsShell,
@@ -49,25 +52,25 @@ import { historyOf, primaryThread, threadsOf, channels, inboxHref } from "../lib
 import { contactsOf, destinations } from "../lib/operation";
 
 const item = (id, label, icon) => ({ id, label, icon, href: "#" + id });
+// Conversas is the product: it comes first and is where the company lands. The rest helps around it.
+// The Radar is now the "Precisam de você" filter of Conversas (owner, 30/11); the Dashboard is Resultados.
 const sections = [
-  item("dashboard", "Dashboard", ChartColumn),
-  item("radar", "Radar", Radar),
   item("entrada", "Conversas", MessageCircle),
   item("tarefas", "Retornos", CalendarCheck),
+  item("dashboard", "Resultados", ChartColumn),
 ];
 const assistant = item("chat", "Chat da Zoe", Sparkles);
+// On a phone the app has a tab bar (owner, 03/12: "estilo app mobile nativo"): the Zoe is a tab, the rest lives in "Mais".
+const phoneZoe = { ...assistant, label: "Zoe" };
 const settings = {...item("conexao", "Ajustes", Settings2), href:"#empresa"};
 const families = {
-  radar: [
-    item("radar", "Prioridades", Radar),
-    item("oportunidades", "Negociações", Layers),
-    item("alertas", "Alertas", Bell),
-  ],
   tarefas: [item("tarefas", "Agenda", CalendarCheck)],
+  // Uso lives in Ajustes › Uso e cobrança: a tab here that leads away from the Dashboard confuses.
   dashboard: [
-    item("dashboard", "Panorama", ChartColumn),
-    item("uso", "Uso", Activity),
-    item("resultados", "Ganhos", ChartColumn),
+    item("dashboard", "Visão geral", ChartColumn),
+    item("resultados", "Ganhos", Trophy),
+    item("oportunidades", "Negociações", Layers),
+    item("performance", "Performance", Activity),
   ],
   conexao: settingsSections,
 };
@@ -164,6 +167,13 @@ export function SalesFrame({
   children,
 }) {
   const [searching, setSearching] = useState(false);
+  // On a phone the strip of sections scrolls sideways: the open one is always in sight.
+  useEffect(() => {
+    if (!window.matchMedia("(max-width: 600px)").matches) return;
+    const active = document.querySelector(".sales-context-nav a[aria-current]");
+    const strip = active?.parentElement;
+    if (strip) strip.scrollLeft = active.offsetLeft - strip.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2;
+  }, [route]);
   useEffect(() => {
     const shortcut = (event) => {
       if (event.defaultPrevented || event.isComposing) return;
@@ -185,7 +195,9 @@ export function SalesFrame({
     : path === "entrada" ? threadId : null;
   const zoeHref = originatingThread ? "#chat/origem/" + originatingThread : "#chat/" + path;
   const selected =
-    path === "crm" || path === "conversa"
+    path === "conversa"
+      ? "entrada"
+      : path === "crm"
       ? "oportunidades"
       : path === "operacao"
         ? "radar"
@@ -264,6 +276,33 @@ export function SalesFrame({
         onSelect: () => go("zoe/" + key),
       })),
   ] : [];
+  // A conversation open on a phone is a pushed screen: its own bar, no tab bar.
+  const phoneThread = path === "conversa" || (path === "entrada" && (!!threadId || contactId === "rodada"));
+  const accountName = live ? live.session.user.name : ops.profile.name;
+  const phoneMore = {
+    label: "Mais",
+    icon: MenuIcon,
+    title: accountName || "Minha conta",
+    subtitle: live?.session.workspace.name || undefined,
+    owns: ["conexao"],
+    groups: [
+      ...[...new Set(settingsSections.map((x) => x.group))].map((group) => ({
+        id: group,
+        label: group,
+        items: settingsSections
+          .filter((x) => x.group === group)
+          .map((x) => ({ id: x.id, label: x.title, icon: x.icon, href: x.id === "uso" ? "#uso/ajustes" : "#" + x.id })),
+      })),
+      {
+        id: "conta",
+        label: "Conta",
+        items: [
+          { id: "tema", label: "Tema escuro", icon: dark ? Moon : Sun, detail: dark ? "Ligado" : "Desligado", onSelect: changeTheme },
+          ...(live ? [{ id: "sair", label: "Sair da conta", icon: LogOut, onSelect: live.logout, danger: true }] : []),
+        ],
+      },
+    ],
+  };
   return (
     <>
       <OsShell
@@ -273,10 +312,12 @@ export function SalesFrame({
             <use href="/assets/sales-mark.svg#mark" />
           </svg>
         }
-        home="#dashboard"
+        home="#entrada"
         areas={sections}
-        phoneAreas={(!isChat && path !== "conversa"
-          && (path !== "entrada" || (!threadId && contactId !== "rodada"))) ? [...sections, settings] : undefined}
+        phoneAreas={!phoneThread ? [...sections, phoneZoe] : undefined}
+        phoneMore={phoneMore}
+        phoneBarHidden={phoneThread}
+        phoneBackToMore={family === "conexao" && path !== "conversa"}
         lower={[assistant, settings]}
         active={family}
         location={route}

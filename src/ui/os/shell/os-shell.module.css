@@ -639,6 +639,7 @@
 }
 
 .phoneTabs { display: none; }
+.phoneBack { display: none; }
 @media (max-width: 600px) and (min-height: 425px) {
   /* Keep actions in place between pointer-down and click when their editor loses focus. */
   .shell[data-phone-tabs]:is(:has([data-settings-screen], [data-stable-phone-tabs]), :not(:has(:is(input, textarea, [contenteditable="true"]):focus))) {
@@ -660,4 +661,59 @@
   .phoneTabs a[aria-current] svg { stroke-width: 2.2; background: var(--g-100); }
   .phoneTabs a:active { background: var(--paper-hover); }
   .phoneTabs a:focus-visible { outline: 2px solid var(--focus-color); outline-offset: -2px; }
+}
+
+/* ——— Phone app (a frame with phoneMore): native bars, tab bar with "Mais", no drawer menu ——— */
+@media (max-width: 600px) {
+  .shell[data-app] {
+    --os-bar: calc(50px + env(safe-area-inset-top, 0px));
+    -webkit-tap-highlight-color: transparent;
+  }
+  .shell[data-app] .rail { display: none; }
+  .shell[data-app] .menuButton { display: none; }
+  .shell[data-app]:is([data-column="open"], [data-column="closed"]) .menuButton { display: inline-flex; }
+  .shell[data-app] .column.column { left: 0; width: min(320px, 86vw); }
+  .shell[data-app] .bar {
+    position: relative; z-index: 2;
+    grid-template-columns: minmax(48px, 1fr) auto minmax(48px, 1fr);
+    padding: env(safe-area-inset-top, 0px) max(6px, env(safe-area-inset-right)) 0 max(6px, env(safe-area-inset-left));
+    border-bottom: .5px solid var(--line);
+    background: color-mix(in srgb, var(--paper) 86%, transparent);
+    -webkit-backdrop-filter: saturate(1.8) blur(20px);
+    backdrop-filter: saturate(1.8) blur(20px);
+  }
+  .shell[data-app] .barCenter { justify-content: center; font: 600 16px/1.2 var(--font); letter-spacing: -.01em; }
+  .shell[data-app] .barCenter :is(h1, h2, span) { font: inherit; }
+  .shell[data-app] .notice { display: none; }
+  .shell[data-app] .sheet { border-width: 0; }
+  /* A screen with its own bar (a conversation) takes the whole height. */
+  .shell[data-app][data-phone-bar="hidden"] { --os-bar: 0px; }
+  .shell[data-app][data-phone-bar="hidden"] .bar { height: 0; padding: 0; overflow: hidden; visibility: hidden; border: 0; }
+  .shell[data-app] .phoneTabs {
+    border-top: .5px solid var(--line);
+    background: color-mix(in srgb, var(--paper) 88%, transparent);
+    -webkit-backdrop-filter: saturate(1.8) blur(20px);
+    backdrop-filter: saturate(1.8) blur(20px);
+  }
+  .shell[data-app] .phoneTabs > :is(a, button) {
+    min-height: 50px; min-width: 0; display: grid; justify-items: center; align-content: center; gap: 2px;
+    padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--muted);
+    font: 500 11px/1.2 var(--font); text-decoration: none; cursor: pointer; touch-action: manipulation;
+    user-select: none; -webkit-user-select: none;
+  }
+  .shell[data-app] .phoneTabs > :is(a, button):active { background: transparent; }
+  .shell[data-app] .phoneTabs > :is(a, button) svg {
+    width: 22px; height: 22px; box-sizing: content-box; padding: 3px 16px; border-radius: 999px; stroke-width: 1.8;
+    transition: transform .16s cubic-bezier(.2, .8, .2, 1), background-color .2s ease;
+  }
+  .shell[data-app] .phoneTabs > :is(a, button):active svg { transform: scale(.88); }
+  .shell[data-app] .phoneTabs > [aria-current] { color: var(--ink); font-weight: 600; }
+  .shell[data-app] .phoneTabs > [aria-current] svg { stroke-width: 2.2; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+  .shell[data-app] .phoneTabs > :is(a, button):focus-visible { outline: 2px solid var(--focus-color); outline-offset: -4px; }
+  .shell[data-app] .phoneBack {
+    display: inline-flex; align-items: center; gap: 0; min-height: 44px; padding: 0 6px 0 0; border: 0; background: none;
+    color: var(--ink); font: 400 16px/1 var(--font); cursor: pointer; touch-action: manipulation;
+  }
+  .shell[data-app] .phoneBack svg { width: 24px; height: 24px; stroke-width: 2; }
+  .shell[data-app] .phoneBack:active { opacity: .5; }
 }

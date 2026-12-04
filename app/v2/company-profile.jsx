@@ -81,10 +81,18 @@ function Times({day, from, to, names, update, invalid}) {
   </div>;
 }
 
-function Week({value, change, issue, night}) {
+const hourText = time => time ? time.replace(/^0/, "").replace(":00", "h").replace(/:(\d\d)$/, "h$1") : "";
+const daySummary = day => !day.open ? "Fechado" : isWholeDay(day) ? "Dia todo" :
+  hourText(day.start) + " às " + hourText(day.end) + (day.pause ? ", intervalo " + hourText(day.pauseStart) + " às " + hourText(day.pauseEnd) : "");
+function Week({value, change, issue, night, compact}) {
   const update = (index,patch) => change("days",value.map((day,i) => i === index ? {...day,...patch} : day));
+  // One day at a time (owner, 01/12/2026: changing only Saturday opened every day): each day is a line with its hours and "Editar".
+  const [editing,setEditing] = useState(() => issue ? dayKeys.indexOf(issue.field) : -1);
   return <div className={css.week}>{value.map((day,i) => {
     const invalid = issue?.field === dayKeys[i];
+    if (compact && editing !== i && !invalid) return <div key={dayKeys[i]} role="group" aria-label={weekdays[i]} className={css.dayLine}>
+      <strong>{weekdays[i]}</strong><span>{daySummary(day)}</span>
+      <Button size="sm" variant="ghost" aria-label={"Editar " + weekdays[i]} onClick={() => setEditing(i)}>Editar</Button></div>;
     return <div key={dayKeys[i]} role="group" aria-label={weekdays[i]} className={css.day}>
       <Switch id={fieldId("hours",dayKeys[i])} size="sm" label={weekdays[i]} checked={day.open}
         onCheckedChange={open => update(i,{open,start:day.start || "08:00",end:day.end || "18:00"})} />
@@ -99,18 +107,19 @@ function Week({value, change, issue, night}) {
             invalid={invalid} update={patch => update(i,patch)} />}
         </div>
       </> : <span className={css.closed}>Fechado</span>}
+      {compact && <Button size="sm" variant="secondary" onClick={() => setEditing(-1)}>Pronto</Button>}
     </div>;
   })}</div>;
 }
 
-export function HoursForm({draft, change, start, issue, night}) {
+export function HoursForm({draft, change, start, issue, night, compact}) {
   if (!draft) return <div className={css.unset}><p>Horário ainda não informado.</p>
     <Button size="sm" variant="secondary" onClick={start}>Configurar expediente</Button></div>;
   const id = fieldId("hours","timezone");
   const options = (zones.some(([zone]) => zone === draft.timezone) ? zones : [...zones,[draft.timezone,draft.timezone]])
     .map(([value,label]) => ({value,label}));
   return <div className={css.hours}>
-    <Week value={draft.days} change={change} issue={issue} night={night} />
+    <Week value={draft.days} change={change} issue={issue} night={night} compact={compact} />
     <Field id={id} label="Fuso horário" className={css.zone} error={issue?.field === "timezone" ? issue.message : undefined}>
       {({describedBy, invalid}) => <Select id={id} value={draft.timezone} options={options} invalid={invalid}
         describedBy={describedBy} onChange={value => change("timezone",value)} />}

@@ -8,6 +8,8 @@ import {ResponsiveDialog} from "../../src/ui/os/responsive-dialog";
 import {EmptyState} from "../../src/ui/os/empty-state";
 import {useV2Action, useV2Page, useV2Read} from "../../lib/v2-client";
 import {personName} from "../../lib/contact-name.mjs";
+import {parseMoney} from "../../lib/operation";
+import {ReaisField} from "../operation-fields";
 import {RadarEmpty, useRadarEmpty} from "./radar-empty";
 import {CursorNav, ReadState} from "./read-state";
 import s from "./alerts.module.css";
@@ -24,26 +26,50 @@ const readingFilters = [
 ];
 const showDate = new Intl.DateTimeFormat("pt-BR",{dateStyle:"short",timeStyle:"short"});
 
+const minuteChoices = [15, 30, 60, 120, 240];
+const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+/** The V1's rules (backend migration 099): what to notice, the value floor and hot-only for risk, the "sem resposta" minutes, the lines. */
 function RuleForm({value,context,saved,reload}) {
   const action=useV2Action(context);
-  const keys=Object.keys(settingsLabels);
-  const [selected,setSelected]=useState(() => Object.fromEntries(keys.map(key=>[key,value[key]])));
-  const changes=Object.fromEntries(keys.filter(key=>selected[key]!==value[key]).map(key=>[key,selected[key]]));
-  const changed=Object.keys(changes).length>0;
+  const lines=useV2Read("connections?limit=100",context);
+  const keys=["risk","loss","disconnected","noReply","noReplyMinutes","minValueCents","onlyHot","connectionIds"];
+  const [selected,setSelected]=useState(() => Object.fromEntries(keys.map(key=>[key,value[key] ?? null])));
+  const [floor,setFloor]=useState(value.minValueCents ? String(value.minValueCents/100).replace(".",",") : "");
+  const floorCents=floor.trim() ? parseMoney(floor) : null;
+  const next={...selected,minValueCents:floorCents};
+  const changes=Object.fromEntries(keys.filter(key=>!same(next[key],value[key] ?? null)).map(key=>[key,next[key]]));
+  const changed=Object.keys(changes).length>0 && (floor.trim()==="" || floorCents!==null);
   const conflict=action.errorCode==="alert_settings_conflict";
+  const set=(key,val)=>setSelected(old=>({...old,[key]:val}));
+  const list=(lines.data?.items ?? []).filter(x=>x.status!=="archived");
+  const chosen=selected.connectionIds;
   return <form className={s.rules} onSubmit={event => {
     event.preventDefault();
     if (!changed || conflict || action.pending) return;
     action.run("alerts/settings","PATCH",{...changes,version:value.version},saved);
   }}>
     <fieldset disabled={action.pending} className={s.fields}>
-      <legend>Estas regras valem para toda a empresa.</legend>
-      {keys.map(key => <label className="check-row" key={key}>
-        <input type="checkbox" checked={selected[key]}
-          onChange={event=>setSelected(old=>({...old,[key]:event.target.checked}))} />
-        {settingsLabels[key]}
-      </label>)}
+      <legend>O que avisar</legend>
+      {Object.keys(settingsLabels).map(key => <label className="check-row" key={key}>
+        <input type="checkbox" checked={selected[key]} onChange={event=>set(key,event.target.checked)} />{settingsLabels[key]}</label>)}
+      <label className="check-row"><input type="checkbox" checked={selected.noReply} onChange={event=>set("noReply",event.target.checked)} />
+        Cliente sem resposta há mais de
+        <select aria-label="Minutos sem resposta" value={selected.noReplyMinutes} disabled={!selected.noReply} onChange={event=>set("noReplyMinutes",Number(event.target.value))}>
+          {minuteChoices.map(m=><option key={m} value={m}>{m < 60 ? m + " min" : m / 60 + " h"}</option>)}</select></label>
     </fieldset>
+    <fieldset disabled={action.pending || !selected.risk} className={s.fields}>
+      <legend>Venda em risco</legend>
+      <label>Só a partir de (opcional)<ReaisField aria-label="Valor mínimo da venda em risco" value={floor} onValueChange={setFloor} placeholder="Qualquer valor" /></label>
+      {floor.trim() && floorCents===null && <small role="alert">Escreva um valor em reais.</small>}
+      <label className="check-row"><input type="checkbox" checked={selected.onlyHot} onChange={event=>set("onlyHot",event.target.checked)} />Só conversas quentes</label>
+    </fieldset>
+    {list.length > 1 && <fieldset disabled={action.pending} className={s.fields}>
+      <legend>WhatsApps</legend>
+      <label className="check-row"><input type="radio" name="alert-lines" checked={!chosen} onChange={()=>set("connectionIds",null)} />Todos os WhatsApps</label>
+      <label className="check-row"><input type="radio" name="alert-lines" checked={!!chosen} onChange={()=>set("connectionIds",[list[0].id])} />Só os escolhidos</label>
+      {chosen && list.map(line=><label className="check-row" key={line.id}><input type="checkbox" checked={chosen.includes(line.id)}
+        onChange={event=>{const ids=event.target.checked ? [...chosen,line.id] : chosen.filter(id=>id!==line.id);set("connectionIds",ids.length ? ids : null);}} />{line.name || "WhatsApp"}</label>)}
+    </fieldset>}
     {action.error && <div role="alert">
       <p>{action.error}</p>
       {conflict && <Button type="button" variant="secondary" onClick={reload}>Recarregar regras</Button>}
@@ -52,6 +78,19 @@ function RuleForm({value,context,saved,reload}) {
       {action.pending ? "Salvando…" : "Salvar regras"}
     </Button>
   </form>;
+}
+/** "Sem resposta há mais de X min": who waits longer than the company's rule, straight into Conversas. */
+function NoReply({context}) {
+  const rules=useV2Read("alerts/settings",context);
+  const waiting=useV2Read("conversations?filter=esperando&limit=100",context);
+  if (!rules.data?.noReply || !waiting.data) return null;
+  const minutes=rules.data.noReplyMinutes, now=Date.now();
+  const late=waiting.data.items.filter(x=>x.waitingSince && now-Date.parse(x.waitingSince)>minutes*60000);
+  return <DetailSection title={"Sem resposta há mais de " + (minutes < 60 ? minutes + " min" : minutes / 60 + " h")}>
+    {late.length ? <List label="Clientes sem resposta">{late.slice(0,8).map(x=><ListItem key={x.id} title={x.displayName || personName(x.title)}
+      description={x.summary} href={"#entrada/todos/"+x.id} />)}</List> : <p className={s.calm}>Ninguém esperando além do limite agora.</p>}
+    {late.length > 8 && <a href="#entrada?filtro=esperando">Ver os {late.length} em Conversas</a>}
+  </DetailSection>;
 }
 function Rules({context,close,saved}) {
   const [revision,setRevision]=useState(0);
@@ -109,6 +148,7 @@ export function ConnectedAlerts({session,context}) {
     actions={manager &&
       <Button variant="secondary" onClick={openRules}>Regras de alerta</Button>}>
     {notice && <p role="status">{notice}</p>}
+    <NoReply context={context} />
     <DetailSection title="Alertas ativos">
       <div className={s.toolbar}>
         <Pills label="Filtrar por leitura" items={readingFilters} value={readFilter}

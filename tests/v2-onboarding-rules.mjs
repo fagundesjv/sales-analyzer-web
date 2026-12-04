@@ -129,7 +129,7 @@ test("a reading only counts what came with a total", () => {
   assert.equal(reading({stage:"reading"}).progress,null);assert.equal(reading({stage:"reading",read:5}).progress,null);assert.equal(reading({stage:"reading",read:5,total:0}).progress,null);
   assert.equal(reading({stage:"reading",read:9,total:5}).progress,null);assert.equal(reading({stage:"reading",read:52,total:148}).progress.label,"52 de 148 conversas");assert.equal(reading({stage:"history",read:5,total:9}).progress,null,"Só em leitura");
   assert.equal(readingView({reading:null}).kind,"queued");assert.equal(reading({stage:"waiting"}).kind,"queued");assert.equal(reading({stage:"history"}).kind,"running");
-  assert.deepEqual(reading({stage:"reading"}).trail.map(item => [item.label,item.state]),[["Buscar o histórico","done"],["Ler as conversas","current"]]);assert.equal(reading({stage:"radar",report:{conversations:1}}).text,"1 conversa lida.");
+  assert.deepEqual(reading({stage:"reading"}).trail.map(item => [item.label,item.state]),[["Receber o histórico do celular","done"],["Ler as conversas","current"]]);assert.equal(reading({stage:"radar",report:{conversations:1}}).text,"1 conversa lida.");
   for (const stage of ["waiting","history","reading"]) assert.doesNotMatch(JSON.stringify(reading({stage})),/e.mail/i,"A API não manda e-mail de leitura pronta");
 });
 test("a stop says what the API says and only offers what it allows", () => {

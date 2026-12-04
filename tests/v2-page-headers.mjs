@@ -33,7 +33,7 @@ try {
     await context.route("**/api/v2/conversations?*",route => route.fulfill({json:emptyPage}));
     await context.route(/\/api\/v2\/alerts(?:\?.*)?$/,route => route.fulfill({json:{items:[{id:"alerta-1",title:"Venda em risco",kind:"risk",fromHistory:true}],nextCursor:null}}));
     try {
-      for (const [hash,title] of [["dashboard","Panorama comercial"],["resultados","Ganhos"],
+      for (const [hash,title] of [["dashboard","Visão geral"],["resultados","Ganhos"],
         ["uso","Uso"],
         ["radar","Radar de recuperação"],["oportunidades","Negociações"],["alertas","Alertas"]]) {
         await page.goto(origin + "/#" + hash);

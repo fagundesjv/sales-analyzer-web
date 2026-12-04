@@ -2,12 +2,17 @@
 import {useEffect, useState} from "react";
 import dynamic from "next/dynamic";
 import {Alert, Button, ButtonLink, Field, Input, PasswordField, Section, Select, ThemeV3} from "@content-ventures/design-system/v3";
-import {Building2, Users} from "lucide-react";
+import {Building2, ChartColumn, Users} from "lucide-react";
 import {SalesFrame} from "../sales-frame";
 import {settingsSections} from "../settings-home";
 import {DetailPage, DetailRows, DetailText} from "../../src/ui/os/detail";
 import {EmptyState, FirstAccess} from "../../src/ui/os/empty-state";
 import {useV2Action, useV2Page, useV2Read} from "../../lib/v2-client";
+import {OverviewDashboard} from "./overview-dashboard";
+import {CutPointCard, hasCutPoint} from "./cut-point";
+import {PerformanceView} from "./performance-view";
+import {MemberSheet} from "./member-sheet";
+import {LineSheet} from "./line-sheet";
 import skin from "../../src/ui/os/os-theme.module.css";
 import gate from "../portal.module.css";
 import forms from "./settings-forms.module.css";
@@ -29,7 +34,7 @@ import {ConnectedAlerts} from "./alerts";
 import {ConnectedCredits} from "./credits";
 import {PasswordRecovery} from "./password-recovery";
 import {isSignupPath} from "../../lib/onboarding-experience";
-import {isStaffPath, supportTab} from "../../lib/support-mode";
+import {isStaffPath, staffAddress, supportTab} from "../../lib/support-mode";
 import {SupportBar, SupportEnded, leaveSupport} from "./support-bar";
 import {SupportHistory} from "./support-history";
 import {AccessPage} from "./onboarding/access-page";
@@ -51,6 +56,7 @@ import {CentralAi} from "./central-ai";
 import {CommercialSettings} from "./commercial-settings";
 import {ReadingSettings} from "./reading-settings-panel";
 import {MemoryContext} from "./memory-context";
+import {ReadingBanner} from "./reading-banner";
 import {CommercialInbox} from "./commercial-inbox";
 import {CommercialReport} from "./commercial-report";
 import {CommercialSales} from "./commercial-sales";
@@ -58,7 +64,7 @@ import {CommercialSales} from "./commercial-sales";
 // The team's pages are another app: they are only fetched where the team's address is opened.
 const StaffApp = dynamic(() => import("./admin/staff-app").then(m => m.StaffApp), {ssr:false});
 const titles = Object.fromEntries(settingsSections.map(x => [x.id, x.title]));
-Object.assign(titles, {dashboard:"Dashboard", radar:"Radar", oportunidades:"Negociações",
+Object.assign(titles, {performance:"Performance", dashboard:"Resultados", radar:"Radar", oportunidades:"Negociações",
   entrada:"Conversas", conversa:"Conversa", tarefas:"Retornos", chat:"Chat da Zoe", zoe:"Chat da Zoe",
   resultados:"Ganhos", diagnosticos:"Configuração da Zoe", crm:"Pipeline comercial", alertas:"Alertas","raio-x":"Raio-X comercial",tv:"TV da operação"});
 const jump = where => { window.location.hash = where; };
@@ -114,9 +120,9 @@ function Company({session, context, onSwitch}) {
       <ButtonLink href="#convite" variant="secondary" size="sm">Aceitar convite de outra empresa</ButtonLink>
     </div></Section>
     {session.workspace.role === "manager" && <SupportHistory context={context} />}
-    {session.capabilities?.commercialEngine === true && session.capabilities?.readingSettings === true && !session.support && <ReadingSettings session={session} context={context} />}
-    {session.capabilities?.commercialEngine === true && !session.support && <CommercialSettings session={session} context={context} />}
-    {session.capabilities?.memory === true && !session.support && <MemoryContext session={session} context={context} />}
+    {session.capabilities?.commercialEngine === true && session.capabilities?.readingSettings === true && (!session.support || session.support.manage === true) && <ReadingSettings session={session} context={context} />}
+    {session.capabilities?.commercialEngine === true && (!session.support || session.support.manage === true) && <CommercialSettings session={session} context={context} />}
+    {session.capabilities?.memory === true && (!session.support || session.support.manage === true) && <MemoryContext session={session} context={context} />}
   </DetailPage>;
 }
 
@@ -190,7 +196,7 @@ function Pages({session, onSession, route, dark, changeTheme, context, account, 
     content = page === "resultados" ? <CommercialSales route={route} context={context} session={session} /> : <CommercialReport route={route} context={context} session={session} tv={page === "tv"} dashboard={page === "dashboard"} />;
   else if (page === "dashboard" || page === "resultados")
     content = page === "resultados" ? <ConnectedDashboard radar={radar} context={context} session={session} gains /> :
-      <><AccountNotice account={account.data} manager={isManager} /><SetupPending onboarding={onboarding} account={account.data} session={session} lines={mine}><ConnectedDashboard radar={radar} context={context} session={session} gains={false} /></SetupPending></>;
+      <><AccountNotice account={account.data} manager={isManager} /><SetupPending onboarding={onboarding} account={account.data} session={session} lines={mine}><OverviewWithLines context={context} radar={radar} session={session} /></SetupPending></>;
   else if (isRadar) content = <ConnectedRadar key={page} context={context} session={session} title={title} />;
   else if (isChat) content = <ConnectedZoe route={route} session={session} context={context} history={chatHistory} />;
   else if (isInbox) {const Inbox=session.capabilities?.commercialViews===true?CommercialInbox:ConnectedInbox;content = <Inbox route={route} revision={revision} id={detailId}
@@ -199,6 +205,7 @@ function Pages({session, onSession, route, dark, changeTheme, context, account, 
     evidence={section === "evidencia" ? evidence : undefined} />;}
   else if (page === "tarefas") content = <ConnectedReturns context={context} />;
   else if (page === "conexao") content = <ConnectedConnectors connections={connections} manager={session.workspace.role === "manager"} session={session} context={context} />;
+  else if (page === "whatsapps" && uuid.test(detail || "")) content = <LineSheet id={detail} context={context} session={session} />;
   else if (page === "whatsapps" && session.capabilities?.lines === true) content = <ConnectedLines key={page} session={session} context={context} />;
   else if (page === "whatsapps") content = <ConnectedChannels key={page}
     session={session} context={context} connections={connections} />;
@@ -206,31 +213,45 @@ function Pages({session, onSession, route, dark, changeTheme, context, account, 
     onSwitch={value => {announceSessionChange(); jump("empresa"); onSession(value);}} />;
   else if ((page === "config-zoe" || page === "diagnosticos") && session.capabilities?.readingSettings === true) content = <ZoeConfig session={session} context={context} />;
   else if (page === "uso") content = <BudgetUsage session={session} context={context} />;
-  else if (page === "equipe") content = <ConnectedTeam session={session} context={context} />;
+  else if (page === "performance") content = <DetailPage title="Performance"><PerformanceView context={context} /></DetailPage>;
+  else if (page === "equipe") content = isManager && uuid.test(detail || "") ? <MemberSheet id={detail} context={context} /> : <ConnectedTeam session={session} context={context} />;
   else if (page === "crm") content = <ConnectedPipeline session={session} context={context} />;
   else if (page === "alertas") content = <ConnectedAlerts session={session} context={context} />;
   else if (page === "catalogo") content = <ConnectedCatalog session={session} context={context} />;
   else if (page === "plano") content = <ConnectedCredits session={session} context={context} />;
   else content = <DetailPage title={title}><DetailText>Esta área ainda não está disponível.</DetailText>
-    <a href="#radar">Abrir Radar</a></DetailPage>;
+    <ButtonLink href="#entrada">Abrir conversas</ButtonLink></DetailPage>;
   return <SalesFrame route={routePath} area={area} title={title} live={{session, logout:signOut}} threads={{}}
     chatHistory={isChat && <ZoeHistory history={chatHistory} route={route} />}
     dark={dark} changeTheme={changeTheme} ask={() => jump("chat")}>
     <title>{title + " · Sales Analyzer"}</title>
-    {logout.error && <p role="alert">{logout.error}</p>}{content}
+    {logout.error && <p role="alert">{logout.error}</p>}<ReadingBanner context={context} page={page} />{content}
     <ResultTour page={page} context={context} />
   </SalesFrame>;
 }
 
+/** Resultados › Visão geral with the company's WhatsApp lines for its choice. */
+function OverviewWithLines({context, radar, session}) {
+  const lines = useV2Read("connections?limit=100", context), summary = useV2Read("summary", context);
+  // Before the first reading there is nothing to measure: the page says how to start, as it always did.
+  if (!summary.data) return <ReadState read={summary} />;
+  if (summary.data.conversations === 0) return <ConnectedDashboard radar={radar} context={context} session={session} gains={false} />;
+  return <DetailPage title="Visão geral" icon={ChartColumn}>{hasCutPoint(session) && <CutPointCard context={context} />}<OverviewDashboard context={context} lines={(lines.data?.items ?? []).filter(x => x.status !== "archived").map(x => ({id:x.id, name:x.name || "WhatsApp"}))} /></DetailPage>;
+}
 function CustomerSales() {
   const [epoch, setEpoch] = useState(0);
   const [session, setSession] = useState(undefined);
-  const [route, setRoute] = useState("dashboard");
+  const [route, setRoute] = useState("entrada");
   const [dark, setDark] = useState(false);
   const [signingUp, setSigningUp] = useState(false);
   const initial = useV2Read(session === undefined ? "session" : null, undefined, epoch);
   useEffect(() => {
-    function changeRoute() {setRoute(window.location.hash.slice(1) || "dashboard");}
+    function changeRoute() {
+      const hash = window.location.hash.slice(1);
+      // The Radar became the "Precisam de você" filter of Conversas: old links land there.
+      if (/^radar(?:[?/]|$)/.test(hash)) {window.location.replace("#entrada");return;}
+      setRoute(hash || "entrada");
+    }
     function resync() {setSession(undefined); setEpoch(v => v + 1);}
     changeRoute();
     const signing = isSignupPath(window.location.pathname);
@@ -254,7 +275,7 @@ function CustomerSales() {
       {route === "central-ia" ? <CentralAi /> : signingUp && session !== undefined ? <SignUp session={session} onCreated={() => {
           announceSessionChange();window.location.replace("/#configurar");
         }} /> : route === "convite" && session !== undefined ? <AcceptInvitation session={session} key={session?.user.id || "guest"}
-        onSwitch={value => {announceSessionChange();setSession(value);jump("dashboard");}}
+        onSwitch={value => {announceSessionChange();setSession(value);jump("entrada");}}
         showCompanies={() => {setSession(undefined);setEpoch(v => v + 1);jump("empresa");}} /> :
         session ? (() => {
           const workspace = <Workspace key={[session.user.id,session.workspace.id,session.workspace.role].join("/")} session={session} onSession={setSession}
@@ -271,7 +292,11 @@ function CustomerSales() {
 export function IntegratedSales() {
   // Which app opens is decided by the address, once, in the browser.
   const [staff, setStaff] = useState(null);
-  useEffect(() => setStaff(isStaffPath(window.location.pathname)), []);
+  useEffect(() => {
+    const moved = staffAddress(window.location);
+    if (moved) window.history.replaceState(window.history.state, "", moved);
+    setStaff(isStaffPath(window.location.pathname));
+  }, []);
   if (staff === null) return <div className={gate.gate} data-sales-mode="integrated"><LoadingSurface full /></div>;
   return staff ? <StaffApp /> : <CustomerSales />;
 }

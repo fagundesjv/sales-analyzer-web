@@ -7,6 +7,8 @@ import {createRequire} from "node:module";
 import {json,startFixtureWeb} from "../web-bff.mjs";
 import {createAdmin, staffLogins, totp} from "./admin.mjs";
 import {previewLogin} from "./preview-login.mjs";
+import {filterConversations} from "../conversation-filters.mjs";
+import {overview} from "../overview.mjs";
 const qr=createRequire(import.meta.url)("qrcode-generator");
 
 const crcTable=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
@@ -241,8 +243,8 @@ export async function startOnboarding(bundle,{port=0,host="onboarding.localhost"
   const roundOf=r=>({id:r.id,status:r.status,startedAt:r.startedAt,finishedAt:r.finishedAt,activeMs:r.activeMs+(r.status==="running"?Date.now()-r.since:0),conversationId:r.conversationId,openedCount:r.openedCount,version:r.version});
   // The team's side: only when the preview is asked for it, with a key of its own.
   const adminKey=admin?randomBytes(32).toString("hex"):null;
-  function openSupport({company,person,mode,staffName,until,waits=[]}){
-    const a=account("suporte",{role:person.role,name:person.name,email:person.email,company:company.name,support:{mode,staffName,until}});
+  function openSupport({company,person,mode,staffName,until,waits=[],manage=false}){
+    const a=account("suporte",{role:manage ? "manager" : person.role,name:person.name,email:person.email,company:company.name,support:{mode,staffName,until,...(manage ? {manage:true,viewedRole:person.role} : {})}});
     // The conversations the team saw waiting on the desk are the same ones the customer's routes have, with the same ids; two more were answered by the team.
     if(waits.length){
       const seen=waits.filter(w=>person.role==="manager" || w.sellerId===person.id),followed=["Helena Prado","Otávio Reis"];
@@ -258,7 +260,7 @@ export async function startOnboarding(bundle,{port=0,host="onboarding.localhost"
   const endSupport=token=>accounts.delete(token);
   const adm=admin?createAdmin({adminKey,json,body:req=>body(req),error,openSupport,endSupport}):null;
   const manages=a=>a.workspace.role==="manager";
-  const session=a=>({...(a.termsPending && control.termsVersion?{terms:{pending:true,version:control.termsVersion,canAccept:a.workspace.role==="manager" && !a.scenario.support}}:{}),user:a.user,workspace:a.workspace,workspaces:[a.workspace],expiresAt:a.scenario.support?new Date(a.scenario.support.until).toISOString():new Date(Date.now()+8*3600000).toISOString(),...(a.scenario.support?{support:{name:"Suporte Sales Analyzer",mode:a.scenario.support.mode,staffName:a.scenario.support.staffName}}:{}),capabilities:{onboarding:true,...(a.account?{account:true}:{}),...(a.scenario.team?{teamAccess:true}:{}),...(a.scenario.lines?{lines:true}:{}),...a.scenario.claims,
+  const session=a=>({...(a.termsPending && control.termsVersion?{terms:{pending:true,version:control.termsVersion,canAccept:a.workspace.role==="manager" && !a.scenario.support}}:{}),user:a.user,workspace:a.workspace,workspaces:[a.workspace],expiresAt:a.scenario.support?new Date(a.scenario.support.until).toISOString():new Date(Date.now()+8*3600000).toISOString(),...(a.scenario.support?{support:{name:"Suporte Sales Analyzer",mode:a.scenario.support.mode,staffName:a.scenario.support.staffName,...(a.scenario.support.manage?{manage:true,viewedRole:a.scenario.support.viewedRole}:{})}}:{}),capabilities:{onboarding:true,...(a.account?{account:true}:{}),...(a.scenario.team?{teamAccess:true}:{}),...(a.scenario.lines?{lines:true}:{}),...a.scenario.claims,
     settings:{companyProfileRead:true,companyProfileWrite:manages(a),catalogImport:manages(a),sellerUsage:false}}});
   // What a reading started by this preview does by itself: waits, fetches, reads and ends.
   function moving(a){
@@ -617,6 +619,51 @@ export async function startOnboarding(bundle,{port=0,host="onboarding.localhost"
       return json(res,200,{...item,evidence,...(a.scenario.claims?.cutPoint?{paceCutoff:paceOf(index),cutPoint:cutOf(index,a.scenario.credit ?? false)}:{})});
     }
     if(path==="cut-point" && a.scenario.claims?.cutPoint){const days=Number(url.searchParams.get("days") || 7);if(a.scenario.slowCut && days!==7)await new Promise(ok=>setTimeout(ok,900));return json(res,200,cutCard(a,a.scenario.cutCard,days));}
+    // The card of one person (backend team.mjs memberCard).
+    {const who=path.match(/^team\/([0-9a-f-]{36})$/);if(who){const p=a.crew.find(x=>x.id===who[1]);if(!p)return error(res,404,"not_found","Não encontrado.");
+      if(req.method==="PATCH"){const data=await body(req);if(data.name)p.name=data.name;if(Object.hasOwn(data,"phone"))p.phone=data.phone||null;if(Object.hasOwn(data,"paused"))p.pausedAt=data.paused?new Date().toISOString():null;if(["manager","seller"].includes(data.role))p.role=data.role;}
+      return json(res,200,{id:p.id,name:p.name,phone:p.phone ?? null,pausedAt:p.pausedAt ?? null,email:p.name.toLowerCase().normalize("NFD").replace(/[^a-z]+/g,".")+"@loja.test",role:p.role,me:p.id===a.user?.id,
+        lines:a.lines.filter(l=>l.members.includes(p.id)).map(l=>({id:l.id,name:l.name,attends:true,responsible:true}))});}}
+    // The Focus routine (backend migration 102), in memory.
+    if(path==="focus/routine"){a.routine ??= {enabled:false,minute:0};if(req.method==="PUT"){const data=await body(req);a.routine={...a.routine,...data};}return json(res,200,a.routine);}
+    // The company's vocabulary (backend migration 100), in memory.
+    if(path==="zoe/vocabulary"){a.vocabulary ??= {salePhrases:["pix enviado"],lossPhrases:["comprei em outro lugar"],standardMessages:[{title:"Formas de pagamento",text:"Aceitamos Pix, cartão em até 10x sem juros e boleto."}],version:1};
+      if(req.method==="PUT"){const data=await body(req);if(data.version!==a.vocabulary.version)return error(res,409,"vocabulary_changed","Alguém mudou o vocabulário agora. Recarregue antes de salvar.");
+        a.vocabulary={salePhrases:data.salePhrases,lossPhrases:data.lossPhrases,standardMessages:data.standardMessages,version:a.vocabulary.version+1};}
+      return json(res,200,a.vocabulary);}
+    // Pausar a Zoe (backend zoe-chat-operation.mjs), in memory.
+    if(path==="zoe/operation"){a.operation ??= {paused:false,version:0,changedAt:null};
+      if(req.method==="PUT"){const data=await body(req);a.operation={paused:data.paused===true,version:a.operation.version+1,changedAt:new Date().toISOString()};}
+      return json(res,200,a.operation);}
+    // The alert rules (backend migration 099), in memory.
+    if(path==="alerts/settings"){
+      a.alertRules ??= {risk:true,loss:true,disconnected:true,minValueCents:null,onlyHot:false,noReply:true,noReplyMinutes:30,connectionIds:null,version:0};
+      if(req.method==="PATCH"){const data=await body(req);if(data.version!==a.alertRules.version)return error(res,409,"alert_settings_conflict","As regras mudaram. Recarregue antes de salvar.");
+        const {version:_,...rest}=data;a.alertRules={...a.alertRules,...rest,version:a.alertRules.version+1};}
+      return json(res,200,a.alertRules);
+    }
+    // Resultados › Performance (backend migration 098): made-up minutes per person and day.
+    if(path==="performance"){
+      const days=Number(url.searchParams.get("days") ?? 7),today=new Date();
+      const dayList=Array.from({length:days},(_,i)=>new Date(today.getTime()-(days-1-i)*86400000).toISOString().slice(0,10));
+      const person=(p,k,me)=>({userId:p.id,name:p.name,role:me?"manager":"seller",me,days:dayList.map((day,i)=>({day,activeMs:((i*7+k*13)%9)*600000+300000,focusMs:((i*5+k*3)%5)*300000,handled:(i+k)%4,wins:(i+k)%5===0?1:0,winsCents:(i+k)%5===0?42000:0}))});
+      return json(res,200,{since:new Date(Date.now()-40*86400000).toISOString(),from:dayList[0],through:dayList.at(-1),people:[person(people[0],1,true),person(people[1],2,false),person(people[2],3,false)]});
+    }
+    // Resultados › Visão geral (backend overview.mjs) over the preview's conversations, with a made-up timeline and products.
+    if(path==="overview"){
+      const names=["Poltrona verde","Sofá retrátil","Mesa de jantar","Cadeira de escritório"];
+      const rowsOf=a.items.map((x,i)=>({...x,lastAt:new Date(Date.now()-(i*31+5)*3600000).toISOString(),waitingSince:x.waitingSince ?? (i<2?new Date(Date.now()-(i?50:4300)*60000).toISOString():null),
+        timeline:[["inbound",new Date(Date.now()-(i*31+6)*3600000).toISOString()],["outbound",new Date(Date.now()-(i*31+6)*3600000+(8+i*7)*60000).toISOString()]],products:[names[i%4]]}));
+      return json(res,200,overview(rowsOf,{days:Number(url.searchParams.get("days") ?? 7),lines:[{id:people[0].id,name:"WhatsApp da loja",owner:"Caio Santos"}]}));
+    }
+    // The filters of Conversas (backend conversation-filters.mjs): the same rules over the preview's conversations, with their counts.
+    if(path==="conversations" && (url.searchParams.has("filter") || url.searchParams.has("period"))){
+      const q=(url.searchParams.get("q") ?? "").toLowerCase(), line=url.searchParams.get("connectionId");
+      const base=a.items.filter(x=>!q || (x.displayName ?? x.title).toLowerCase().includes(q)).filter(x=>url.searchParams.get("favorite")!=="true" || x.favorite).filter(x=>!line || x.connectionId===line)
+        .map((x,i)=>({...x,passedCut:Boolean(x.paceCutoff),lastAt:x.lastAt ?? new Date(Date.now()-(i+1)*3600000).toISOString(),firstAt:x.firstAt ?? new Date(Date.now()-(i+2)*86400000).toISOString()}));
+      const {items,...rest}=filterConversations(base,{filter:url.searchParams.get("filter") ?? "todas",period:url.searchParams.get("period"),offset:Number(url.searchParams.get("cursor") ?? 0),limit:Number(url.searchParams.get("limit") || 50)});
+      return json(res,200,{...rest,items:items.map(({lastAt:_a,firstAt:_b,passedCut:_c,...item})=>item)});
+    }
     if(["radar","conversations"].includes(path)){const all=(url.searchParams.get("outcome")==="won"?[]:a.items).filter(x=>url.searchParams.get("passedStorePace")!=="true" || x.paceCutoff).filter(x=>!url.searchParams.get("q") || (x.displayName ?? x.title).toLowerCase().includes(url.searchParams.get("q").toLowerCase()) || x.summary.toLowerCase().includes(url.searchParams.get("q").toLowerCase())).filter(x=>path!=="conversations" || url.searchParams.get("favorite")!=="true" || x.favorite);
       return json(res,200,{items:all.slice(0,Number(url.searchParams.get("limit") || 25)),nextCursor:null});}
     // The personal round of focus (contract `Focus`, `FocusRound`): one at a time, its version goes up at each change, and the active time runs only while it is running. It is the person's, never a support session's.
@@ -660,7 +707,7 @@ export function startPreview(web,{port=51432,quiet=false}={}){
     <li><a href="/cadastro/fechar">Fechar o cadastro nesta prévia</a> · <a href="/cadastro/abrir">Abrir de novo</a></li></ul>
     <h2>Setup, leitura, resultado e Dashboard</h2>${models.length>1?"<p>O nome abre no modelo padrão. Ao lado, o mesmo estado nos outros dois.</p>":""}<ul>${links}</ul><p><a href="/eventos">Eventos medidos nesta prévia</a></p></html>`;
   // The Central ADM of the preview: the e-mails and passwords of the team (test values), and the code the app would show now, because there is no app on this preview.
-  const team=()=>`<h2>Central ADM</h2><p><b>Usuário de teste:</b> entra em <a href="${web.origin}/equipe">/equipe</a> com <code>${previewLogin.email}</code> e a senha <code>${previewLogin.password}</code>, sem pedir o código (só nesta prévia; papel dono).</p><p><b>Entrar direto, já dentro:</b> <a href="/abrir/adm">Dono</a> · <a href="/abrir/adm/gerente">Gerente de contas</a> · <a href="/abrir/adm/leitura">Só ver</a>. Valem só nesta prévia.</p><p>Para ver a entrada de verdade: <a href="${web.origin}/equipe">abrir a entrada da equipe</a> (${web.origin}/equipe). A equipe entra com e-mail, senha e o código do aplicativo; aqui não há aplicativo, então o código de agora aparece abaixo (muda a cada 30 segundos).</p>
+  const team=()=>`<h2>Central ADM</h2><p><b>Usuário de teste:</b> entra em <a href="${web.origin}/dashboard">/dashboard</a> com <code>${previewLogin.email}</code> e a senha <code>${previewLogin.password}</code>, sem pedir o código (só nesta prévia; papel dono).</p><p><b>Entrar direto, já dentro:</b> <a href="/abrir/adm">Dono</a> · <a href="/abrir/adm/gerente">Gerente de contas</a> · <a href="/abrir/adm/leitura">Só ver</a>. Valem só nesta prévia.</p><p>Para ver a entrada de verdade: <a href="${web.origin}/dashboard">abrir a entrada da equipe</a> (${web.origin}/dashboard). A equipe entra com e-mail, senha e o código do aplicativo; aqui não há aplicativo, então o código de agora aparece abaixo (muda a cada 30 segundos).</p>
     <table cellpadding="6"><tr><th align="left">Papel</th><th align="left">E-mail</th><th align="left">Senha</th><th align="left">Código agora</th></tr>${Object.values(staffLogins).map(x=>`<tr><td>${x.role==="owner"?"Dono":x.role==="account_manager"?"Gerente de contas":"Só ver"}</td><td><code>${x.email}</code></td><td><code>${x.password}</code></td><td><code>${web.adm.codeFor(x.email)}</code></td></tr>`).join("")}</table>
     <p>Pessoa sem segundo fator, para ver o cadastro com QR: <code>nina@equipe.test</code>, código de ativação <code>${web.adm.staff.find(x=>x.email==="nina@equipe.test").code ?? "(já ativada)"}</code> em “Tenho um código” (senha nova de 12 caracteres ou mais).</p>
     <p>Empresa de teste que pede liberação: <a href="/abrir/pay-venceu">Paywall com “Pedir liberação”</a>. Entrar como suporte: abra uma empresa na Central e use “Entrar como suporte”.</p>`;
@@ -669,7 +716,7 @@ export function startPreview(web,{port=51432,quiet=false}={}){
   const server=createServer((req,res)=>{
     const entry=req.url.match(/^\/abrir\/adm(?:\/(dono|gerente|leitura))?$/);
     if(entry){const token=web.adm.enter(roles[entry[1] ?? "adm"]);if(!token){res.writeHead(404,{"Content-Type":"text/plain; charset=utf-8"});return res.end("Esse papel não existe nesta prévia.");}
-      res.writeHead(302,{Location:web.origin+"/equipe","Set-Cookie":staffCookie(token),"Cache-Control":"no-store"});return res.end();}
+      res.writeHead(302,{Location:web.origin+"/dashboard","Set-Cookie":staffCookie(token),"Cache-Control":"no-store"});return res.end();}
     const [,model,id]=req.url.match(/^\/abrir\/(?:(padrao|conversa|frase)\/)?([a-z0-9-]+)$/) ?? [];
     if(id && scenarios[id]){res.writeHead(302,{Location:web.origin+scenarios[id].go,"Set-Cookie":cookie(web.open(id,{experience:model || "padrao"}).token),"Cache-Control":"no-store"});return res.end();}
     const look=req.url.match(/^\/novo\/(padrao|conversa|frase)$/)?.[1];
