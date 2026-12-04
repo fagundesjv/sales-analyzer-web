@@ -24,7 +24,8 @@ import {CutRule, PaceLine, PaceMark, PaceSummary, hasCutPoint, passedInUrl, reme
 import {paceMarks, spansDays, threadRows} from "../../lib/cut-point.mjs";
 import cut from "./cut-point.module.css";
 import view from "./conversation.module.css";
-import {AnalysisCard, ReplyDock, TemperaturePill} from "./analysis-card";
+import {AnalysisCard, TemperaturePill} from "./analysis-card";
+import {ConversationReply} from "./conversation-reply";
 import {InboxFilters, filterWords, inboxPath, startFilter} from "./inbox-filters";
 import {ConversationHistory, ConversationMessage} from "./conversation-chat";
 
@@ -80,7 +81,7 @@ function dayLabel(at) {
   if (date.toDateString() === yesterday.toDateString()) return "Ontem";
   return date.toLocaleDateString("pt-BR",{day:"numeric",month:"long",...(date.getFullYear() === today.getFullYear() ? {} : {year:"numeric"})});
 }
-function Thread({item, context, session, refresh, focus, evidence, initialOpportunityId, backHref="#entrada"}) {
+function Thread({item, line, context, session, refresh, focus, evidence, initialOpportunityId, backHref="#entrada"}) {
   const cited = useRef(null);
   const log = useRef(null);
   const path = "conversations/"+item.id+"/attendance";
@@ -160,7 +161,7 @@ function Thread({item, context, session, refresh, focus, evidence, initialOpport
       }) : <EmptyState size="compact" icon={MessageCircle} preview="inbox" title="Sem mensagens nesta leitura"
         description="Os trechos de conversa disponíveis aparecerão aqui após a análise." />}
     </ConversationHistory>
-    {!item.previousNumber && <ReplyDock item={commercialEngine ? {...item,analysis:item.analysis && {...item.analysis,reply:null}} : item} refresh={refresh} context={context}
+    {!item.previousNumber && <ConversationReply item={commercialEngine ? {...item,analysis:item.analysis && {...item.analysis,reply:null}} : item} line={line} session={session} refresh={refresh} context={context}
       onUseReply={useText} onWrite={useText ? () => useText("") : undefined} />}
     {item.previousNumber ? <div className={first.previous}><Alert tone="info" role="status" compact>Esta conversa é do número anterior e não aceita resposta.</Alert></div> : attendance.error ? <div role="status">Atendimento de texto indisponível. <Button variant="ghost" size="sm"
       onClick={attendance.retry}>Atualizar atendimento</Button></div> : info && <AttendanceComposer
@@ -168,7 +169,7 @@ function Thread({item, context, session, refresh, focus, evidence, initialOpport
       path={path} context={context} info={info} refreshing={attendance.refreshing} reload={attendance.retry}
       received={msg => setPosted(previous => [...previous.filter(old => old.id !== msg.id),msg])} suggestion={suggestion} channelLabel={item.source === "nowz" ? "Nowz" : "WhatsApp"} />}
     </div><aside className={view.side} aria-label="Leitura da Zoe">
-      <PaceSummary cutPoint={item.cutPoint} now={now} />{item.pendingRevision && <small>A Zoe está relendo esta conversa. Abaixo, a última leitura.</small>}
+      <PaceSummary cutPoint={item.cutPoint} now={now} />{item.pendingRevision && <small>Há uma leitura mais recente pendente. Abaixo, a última análise disponível.</small>}
       <AnalysisCard item={item} summary={item.summary} />
       {opportunities && <ConversationOpportunities conversationId={item.id} context={context} commercialEngine={commercialEngine} conversation={item} session={session} initialOpportunityId={initialOpportunityId} />}
       {!opportunities && outcome && <section className={css.brief} aria-label="Desfecho registrado"><h3>{outcomes[outcome.status]}</h3>
@@ -277,7 +278,7 @@ export function ConnectedInbox({revision: listRevision, id, validId, context, se
       !validId ? <p>Conversa inválida. <a href="#entrada">Voltar à lista</a></p> :
       <ReadState read={detail} notFound={<EmptyState size="compact" icon={MessageCircle} title="Conversa indisponível"
         description="Consulte as conversas disponíveis para sua conta."
-        action={<ButtonLink href="#entrada" size="sm">Voltar às conversas</ButtonLink>} />}>{item => <Thread key={item.id} evidence={evidence} initialOpportunityId={initialOpportunityId} backHref={commercialView?.href()} focus={mobileThread ? bar : null} item={item} context={context} session={session} refresh={value => {
+        action={<ButtonLink href="#entrada" size="sm">Voltar às conversas</ButtonLink>} />}>{item => <Thread key={item.id} line={lineList.data?.items?.find(line=>line.id===item.connectionId)} evidence={evidence} initialOpportunityId={initialOpportunityId} backHref={commercialView?.href()} focus={mobileThread ? bar : null} item={item} context={context} session={session} refresh={value => {
         setRevision(n => n + 1); refresh();
         if (value && !value.confirmedAt && ["won","resolved"].includes(value.status))
           setCelebrate({status:value.status,at:value.recordedAt});

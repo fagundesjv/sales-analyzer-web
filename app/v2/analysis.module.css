@@ -30,7 +30,7 @@
 .dockCard p { margin: 8px 0 0; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .dockCard > small { display: block; margin-top: 6px; }
 .dockActions { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-width: 0; }
-.dockActions > button { width: 100%; min-width: max-content; white-space: nowrap; }
+.dockActions > :is(button,a) { width: 100%; min-width: max-content; white-space: nowrap; }
 .dockActions > small { text-align: center; }
 .dockQuick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .quick { display: contents; }
@@ -40,7 +40,7 @@
 @container reply-dock (max-width: 560px) {
   .dockLayout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .dockActions { flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .dockActions > button { flex: 1 0 auto; width: auto; }
+  .dockActions > :is(button,a) { flex: 1 0 auto; width: auto; }
 }
 @media (max-width: 900px) { .dock { padding: 10px; } }
 .dockActions[data-alone] { flex-direction: row; justify-content: flex-end; }
@@ -51,5 +51,5 @@
   .dockCard { padding: 10px 12px; border-radius: 14px; }
   .dockCard p { margin-top: 4px; font-size: 14px; line-height: 1.45; }
   .dockActions { justify-content: flex-end; }
-  .dockActions > button { flex: 0 0 auto; min-height: 32px; border-radius: 999px; }
+  .dockActions > :is(button,a) { flex: 0 0 auto; min-height: 32px; border-radius: 999px; }
 }

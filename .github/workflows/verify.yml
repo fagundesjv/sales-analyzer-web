@@ -37,6 +37,7 @@ jobs:
           node tests/v2-conversation-originals.mjs "$PACKAGE_DIR"
           node tests/v2-opportunities.mjs "$PACKAGE_DIR"
           node tests/v2-suggestion.mjs "$PACKAGE_DIR"
+          node tests/v2-reply-refresh.mjs "$PACKAGE_DIR"
           node tests/v2-loading-states.mjs "$PACKAGE_DIR"
           node tests/v2-internal-console.mjs "$PACKAGE_DIR"
           node tests/v2-overview.mjs "$PACKAGE_DIR"
