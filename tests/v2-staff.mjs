@@ -72,7 +72,7 @@ try {
     assert.equal(await p.getByRole("button", {name:"Continuar"}).isDisabled(), true, "só continua quem diz que guardou");await p.getByRole("checkbox").check();await p.getByRole("button", {name:"Continuar"}).click();
     await rail(p).waitFor();
     // Who only looks: the nav has no page of the owner, and those addresses are not found.
-    assert.deepEqual((await rail(p).getByRole("link").allInnerTexts()).filter(x => !/início/.test(x)), ["Visão geral", "Erros e alertas", "Painel das contas", "Contas de clientes", "Usuários", "Financeiro", "Relatórios", "Zoe", "Processamentos", "Motor da Zoe"]);
+    assert.deepEqual((await rail(p).getByRole("link").allInnerTexts()).filter(x => !/início/.test(x)), ["Visão geral", "Painel das contas", "Contas de clientes", "Usuários", "CRM compartilhado"]);
     await p.goto(web.origin + "/dashboard#nada");await p.getByRole("heading", {name:"Página não encontrada"}).waitFor();
     await p.goto(web.origin + "/dashboard#ajustes/dashboard");await p.getByRole("heading", {name:"Sem permissão"}).waitFor();
     await p.goto(web.origin + "/dashboard#ajustes/auditoria");await p.getByRole("heading", {name:"Sem permissão"}).waitFor();
@@ -237,8 +237,8 @@ try {
     const shown = p.getByRole("dialog");await shown.getByText("Copie agora.").waitFor();assert.match(await shown.innerText(), /Ele vale 24 horas e não aparece de novo\./);
     const code = await shown.getByLabel("Código").innerText();assert.match(code, /^[a-f0-9]{48}$/);await shown.getByRole("button", {name:"Pronto"}).click();
     await p.getByText("Aguardando o código").first().waitFor();assert.equal((await p.locator("body").innerText()).includes(code), false, "o código não aparece de novo");
-    await person("Otávio Reis").getByRole("button", {name:"Mudar papel"}).click();await p.getByRole("dialog").getByRole("combobox").click();await p.getByRole("option", {name:"Gerente de contas"}).click();await p.getByRole("dialog").getByRole("button", {name:"Salvar"}).click();
-    await person("Otávio Reis").getByText("Gerente de contas").waitFor();
+    await person("Otávio Reis").getByRole("button", {name:"Mudar papel"}).click();await p.getByRole("dialog").getByRole("combobox").click();await p.getByRole("option", {name:"Vendedor interno"}).click();await p.getByRole("dialog").getByRole("button", {name:"Salvar"}).click();
+    await person("Otávio Reis").getByText("Vendedor interno").waitFor();
     await person("Otávio Reis").getByRole("button", {name:/^Mais ações de/}).click();await p.getByRole("menuitem", {name:"Tirar"}).click();await p.getByRole("dialog").getByRole("button", {name:"Tirar da equipe"}).click();
     await person("Otávio Reis").getByText("Sem acesso").waitFor();await person("Otávio Reis").getByRole("button", {name:/^Mais ações de/}).click();await p.getByRole("menuitem", {name:"Devolver"}).waitFor();await p.keyboard.press("Escape");await p.getByRole("menu").waitFor({state:"detached"});
     // The audit of everything, for the owner.

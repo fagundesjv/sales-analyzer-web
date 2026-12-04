@@ -13,9 +13,9 @@ test("a person retains each company and its own role without duplicate access ta
   assert.deepEqual(clientAccessRows([person]).map(row => [row.person.id,row.company.id,row.company.role]), [[person.id,"a","manager"],[person.id,"b","seller"]]);
   assert.deepEqual(clientAccessRows([person], "seller").map(row => row.company.id), ["b"]);
 });
-test("only the owner operates customer seller accounts; other roles retain their boundaries", () => {
+test("owner and internal sellers operate both customer roles; viewers retain read-only access", () => {
   assert.equal(clientAccessMode("owner", "seller"), "operate");assert.equal(clientAccessMode("owner", "manager"), "operate");
-  assert.equal(clientAccessMode("account_manager", "seller"), "inspect");assert.equal(clientAccessMode("account_manager", "manager"), "operate");
+  assert.equal(clientAccessMode("account_manager", "seller"), "operate");assert.equal(clientAccessMode("account_manager", "manager"), "operate");
   assert.equal(clientAccessMode("viewer", "manager"), "inspect");
 });
 test("graphs retain measured zeros, period values and disjoint company totals", () => {

@@ -23,7 +23,7 @@ try {
     if(process.env.SA_TEST_DARK==="1") await ctx.addInitScript(()=>localStorage.setItem("sales-v2-integrated-theme","dark"));
     p.setDefaultTimeout(12000);p.on("pageerror",error=>errors.push(error.message));p.on("request",request=>seen.push(request.url()));
     try {
-      const who=width===768?"viewer":"owner";
+      const who="owner";
       await p.goto(web.origin+"/dashboard");await p.locator("#staff-email").fill(staffLogins[who].email);await p.locator("#staff-password").fill(staffLogins[who].password);await p.getByRole("button",{name:"Entrar",exact:true}).click();
       await p.locator("#factor-code").fill(web.adm.codeFor(staffLogins[who].email));await p.getByRole("button",{name:"Entrar",exact:true}).click();
       const volume=p.getByRole("region",{name:"Volume processado",exact:true}), health=p.getByRole("region",{name:"Conexão das empresas"}), runs=p.getByRole("region",{name:"Análises concluídas",exact:true}), ongoing=p.getByRole("region",{name:"Em andamento agora"});

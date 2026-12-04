@@ -10,7 +10,7 @@ import {Hammer} from "lucide-react";
 import {AccessPage} from "../onboarding/access-page";
 import access from "../onboarding/access.module.css";
 import css from "./staff.module.css";
-import {Failed, Loading, NotFound, TextAction} from "./parts";
+import {Failed, Loading, NoPermission, NotFound, TextAction} from "./parts";
 import {StaffFrame, soonTitles} from "./frame";
 import {Overview} from "./overview";
 import {Accounts} from "./accounts";
@@ -19,6 +19,9 @@ import {SecondFactor} from "./factor";
 import {Users} from "./users";
 import {Engine, Processing} from "./engine";
 import {Runs} from "./runs";
+import {InternalCrm} from "./internal-crm";
+import {InternalFinance} from "./internal-finance";
+import {internalAreaAllowed} from "../../../lib/staff-rules.mjs";
 import {Motor} from "./motor";
 
 /** The door of the team: the pattern of the sign in and the sign up, in one column, and its own page apart from the customers'. */
@@ -52,8 +55,11 @@ function Door({onSession}) {
 /** Where each address leads: the overview with its results, the accounts in two columns, the users, the Zoe's engine and the settings. */
 function Pages({session, route, onSession}) {
   const here = routeOf(route);
+  if (!internalAreaAllowed(session.staff.role, here.area)) return <NoPermission what="Esta área interna da Sales Analyzer" />;
   switch (here.area) {
     case "geral": return here.id === "" ? <Overview session={session} route={route} /> : <NotFound />;
+    case "crm": return <InternalCrm session={session} />;
+    case "financeiro": return <InternalFinance />;
     case "contas": return <Accounts session={session} route={route} onSession={onSession} />;
     case "usuarios": return <Users session={session} route={route} />;
     case "zoe": return here.id === "" ? <Engine session={session} route={route} /> : here.id === "processamentos" ? <Processing route={route} /> : here.id === "motor" ? <Motor route={route} /> : <NotFound />;

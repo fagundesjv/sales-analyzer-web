@@ -8,6 +8,8 @@ import {can, dollars, needsByAccount, plural, whenAgo} from "../../../lib/staff-
 import css from "./staff.module.css";
 import {Failed, Loading} from "./parts";
 import {QuickRelease} from "./accounts";
+import {CommercialDashboard} from "./commercial-dashboard";
+import {OwnerFinanceSummary} from "./internal-finance";
 import {OverviewPanels} from "./overview-panels";
 import {portfolioChartData} from "../../../lib/admin-dashboard.mjs";
 import {clientAccountSearch} from "../../../lib/client-account-search.mjs";
@@ -61,9 +63,9 @@ function Panorama({session}) {
 
 /** Graphs describe the operation; account issues retain their direct resolution actions. */
 export function Overview({session, route = ""}) {
-  return <DetailPage icon={LayoutDashboard} title="Visão geral" description="Acompanhe o volume da Zoe, a saúde das conexões e a carteira de clientes."
+  return <DetailPage icon={LayoutDashboard} title="Visão geral" description={session.staff.role === "owner" ? "Resultados da empresa, financeiro, CRM e operação da Zoe." : "Sua central de gestão de clientes e do CRM compartilhado da equipe."}
     actions={<Button icon={Search} variant="secondary" onClick={() => window.dispatchEvent(new Event(clientAccountSearch))}>Acessar conta de um cliente</Button>}>
-    <OverviewPanels route={route} />
-    <Panorama session={session} />
+    <CommercialDashboard />
+    {session.staff.role === "owner" && <><OwnerFinanceSummary /><OverviewPanels route={route} /><Panorama session={session} /></>}
   </DetailPage>;
 }

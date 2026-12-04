@@ -1,5 +1,6 @@
 // The team's side of the API, in memory, in the shape of the package's contract (openapi-adm.json): staff and roles, companies,
 // the invoiced flow, the support session, the team and the audit. Values here are test values and mean nothing outside this file.
+import {createInternalConsole} from "./internal-console.mjs";
 import {createHmac, randomBytes, randomUUID} from "node:crypto";
 import {createUsers} from "./admin-users.mjs";
 import {createInbox} from "./admin-inbox.mjs";
@@ -141,6 +142,7 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
   const sessionOf = who => ({staff:{id:who.staff.id, name:who.staff.name, email:who.staff.email, role:who.staff.role}, expiresAt:new Date(Date.now() + 2 * 3600000).toISOString(), support:who.support ? {workspaceId:who.support.workspaceId, mode:who.support.mode, expiresAt:who.support.expiresAt} : null, secondFactor:{state:!who.staff.factor?.confirmed ? "enroll" : who.verified ? "verified" : "required", reserveLeft:who.staff.factor?.confirmed ? who.staff.factor.reserve.length : null}});
   const stale = (res, c, data) => data.version !== c.version ? (error(res, 409, "stale_account", "A conta mudou enquanto você olhava."), true) : false;
   const dropStaff = row => {for (const [key, one] of sessions) if (one.staff.id === row.id) {if (one.support) endSupport(one.support.token);sessions.delete(key);}};
+  const internalConsole = createInternalConsole({json,body,error,staff,companies});
   async function handle(req, res, path, url) {
     if (req.headers["x-admin-key"] !== adminKey) return error(res, 404, "not_found", "Operação indisponível.");
     const method = req.method;
@@ -163,6 +165,8 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
     const who = one.staff;
     // Without the second factor the login opens the session and the two routes of the factor, and nothing else.
     if (!one.verified && !["session", "factor/secret", "factor"].includes(path)) return error(res, 403, "second_factor_required", "Falta o segundo fator.");
+    if (/^(crm|finance)(\/|$)/.test(path) && await internalConsole(req,res,path,url,who)) return;
+    if (/^(?:ai\/|engine$|motor(?:\/|$)|overview$|runs(?:\/|$)|attention$|zoe$|audit$)/.test(path) && who.role !== "owner") return refuse(res);
     if (path === "factor/secret" && method === "POST") {
       if (who.factor?.confirmed) return error(res, 409, "factor_exists", "Já existe um segundo fator.");
       const secret = Array.from({length:32}, () => alphabet[randomBytes(1)[0] % 32]).join("");
@@ -200,13 +204,13 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
       if (mode === "operate" && !(typeof data.reason === "string" && data.reason.length >= 5 && data.reason.length <= 240)) return error(res, 400, "invalid_request", "Conte o motivo, de 5 a 240 caracteres.");
       const target = data.personId ? c.crew.find(x => x.id === data.personId) : c.crew.find(x => x.role === "manager");
       if (!target) return error(res, 404, "not_found", "Pessoa não encontrada.");
-      if (mode === "operate" && target.role === "seller" && who.role !== "owner") return error(res, 409, "support_read_only", "A gestão pela visão do vendedor exige dono da ADM.");
+      if (mode === "operate" && target.role === "seller" && !["owner","account_manager"].includes(who.role)) return error(res, 409, "support_read_only", "A gestão pela visão do vendedor exige dono da ADM.");
       // Where the team goes is part of the request, and the conversation has to be of this company and visible to the person looked at.
       if (data.destination !== undefined && !["inicio", "whatsapps", "zoe", "conversa"].includes(data.destination)) return error(res, 400, "invalid_request", "Destino inválido.");
       if ((data.destination === "conversa") !== (data.conversationId !== undefined)) return error(res, 400, "invalid_request", "A conversa vai junto do destino \"conversa\".");
       if (data.conversationId !== undefined && !deskWaits(c).some(w => w.id === data.conversationId && (target.role === "manager" || w.sellerId === target.id))) return error(res, 404, "not_found", "Conversa não encontrada.");
       if (one.support) endSupport(one.support.token);
-      const until = Date.now() + (/^rápido/i.test(data.reason ?? "") ? 4 * 60000 : 2 * 3600000), made = openSupport({company:c, person:target, mode, staffName:who.name, until, waits:deskWaits(c),manage:mode === "operate" && who.role === "owner"});
+      const until = Date.now() + (/^rápido/i.test(data.reason ?? "") ? 4 * 60000 : 2 * 3600000), made = openSupport({company:c, person:target, mode, staffName:who.name, until, waits:deskWaits(c),manage:mode === "operate" && ["owner","account_manager"].includes(who.role)});
       one.support = {token:made.token, workspaceId:c.id, mode, expiresAt:new Date(until).toISOString(), viewed:{id:target.id, role:target.role}};
       note(who, c.id, "support_start", {viewed:one.support.viewed, reason:data.reason ?? null, route:data.destination ?? "inicio", target:data.conversationId ?? null});
       return json(res, 201, {token:made.token, workspace:{id:c.id, name:c.name}, person:{id:target.id, name:target.name, role:target.role}, mode, context:target.id + "/" + c.id, expiresAt:one.support.expiresAt, destination:{place:data.destination ?? "inicio", conversationId:data.conversationId ?? null}});

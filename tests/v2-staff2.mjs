@@ -209,7 +209,7 @@ try {
     assert.match(text, /Saiu da empresa|Linha reconectada/, "o motivo aparece");await t.close();}
   {const t = await page(web), {p} = t;
     await signIn(t, web, "viewer");
-    await p.goto(web.origin + "/dashboard#zoe");await p.getByLabel("Números do motor").waitFor();await p.getByRole("list", {name:"Atenção"}).waitFor();assert.equal(await p.getByRole("button", {name:"Ler de novo"}).count(), 0);
+    await p.goto(web.origin + "/dashboard#zoe");await p.getByRole("heading", {name:"Sem permissão",level:1}).waitFor();assert.equal(await p.evaluate(async ()=>(await fetch("/api/admin/engine")).status),403);
     await p.goto(web.origin + "/dashboard#contas/" + auroraId + "/resumo");await p.getByRole("heading", {name:/Aurora Casa/, level:1}).waitFor();await p.getByRole("tab", {name:"Pessoas"}).click();await p.getByRole("heading", {name:"Convites", level:2}).waitFor();assert.equal(await p.getByRole("button", {name:"Convidar"}).count(), 0);await t.close();}
   // The keyboard: "/" goes to the search, the arrows go down the list, Enter opens the account in focus; the bar's search leads here too.
   {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#contas/cadastro");await p.getByRole("navigation", {name:"Contas"}).getByRole("link").first().waitFor();

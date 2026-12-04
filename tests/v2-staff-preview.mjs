@@ -11,7 +11,7 @@ import {previewLogin} from "./fixtures/onboarding/preview-login.mjs";
 const bundle = resolve(process.argv[2]), host = "onboarding-teste.localhost", browser = await chromium.launch({channel:"chrome"});
 const web = await startOnboarding(bundle, {host, admin:true}), preview = await startPreview(web, {port:0, quiet:true});
 try {
-  for (const [path, who, role] of [["/abrir/adm", "owner", "Dono"], ["/abrir/adm/dono", "owner", "Dono"], ["/abrir/adm/gerente", "manager", "Gerente de contas"], ["/abrir/adm/leitura", "viewer", "Só ver"]]) {
+  for (const [path, who, role] of [["/abrir/adm", "owner", "Dono"], ["/abrir/adm/dono", "owner", "Dono"], ["/abrir/adm/gerente", "manager", "Vendedor interno"], ["/abrir/adm/leitura", "viewer", "Só ver"]]) {
     const ctx = await browser.newContext({viewport:{width:1440, height:900}, locale:"pt-BR", reducedMotion:"reduce"}), p = await ctx.newPage();p.setDefaultTimeout(15000);
     await p.goto(preview.origin + path);
     await p.getByRole("button", {name:"Conta de " + staffLogins[who].name}).waitFor();
@@ -20,7 +20,7 @@ try {
     // The cookie of the team is the same the door of the Central gives: out of the reach of the page.
     assert.equal(await p.evaluate(() => document.cookie.includes("sa2_staff")), false, "o cookie da equipe não é lido pela página");
     const cookie = (await ctx.cookies()).find(x => x.name === "sa2_staff");assert.ok(cookie && cookie.httpOnly && cookie.path === "/api/admin" && cookie.sameSite === "Strict", "mesmo cookie da entrada de verdade");
-    const session = await p.evaluate(async () => (await fetch("/api/admin/session")).json());assert.equal(session.staff.role, {Dono:"owner", "Gerente de contas":"account_manager", "Só ver":"viewer"}[role], role);
+    const session = await p.evaluate(async () => (await fetch("/api/admin/session")).json());assert.equal(session.staff.role, {Dono:"owner", "Vendedor interno":"account_manager", "Só ver":"viewer"}[role], role);
     await ctx.close();
   }
   // The script lists them, and a role that does not exist is not opened.
