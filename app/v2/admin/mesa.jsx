@@ -182,7 +182,7 @@ export function Mesa({session, here, onSession}) {
     <Rail title={scopeTitle[scope]} scopes={scopes} rows={rows} offline={offline} totals={data?.totals} selectedId={scopePages.includes(scope) ? null : currentId} onSelect={open}
       records={() => {window.location.hash = "contas/cadastro";}} asked={here.params.get("buscar") === "1" && !scopePages.includes(scope)}
       onAsked={() => window.history.replaceState(null, "", "#" + accountsHash({id:chosen ?? "", view}, role))} />
-    {scope === "pendencias" ? <Pendencias session={session} /> : scope === "resultados" ? <Results /> : scope === "carteiras" ? <Wallets session={session} /> :
+    {scope === "pendencias" ? <Pendencias session={session} /> : scope === "resultados" ? <Results session={session} /> : scope === "carteiras" ? <Wallets session={session} /> :
       read.error && !data ? <div className={css.inboxEmpty}><Failed error={read.error} retry={read.retry} /></div> : !data ? <div className={css.inboxEmpty}><Loading label="Carregando as contas…" /></div> :
       chosen && !current ? (lookup.data || lookup.error ? <NotFound /> : <div className={css.inboxEmpty}><Loading label="Carregando a conta…" /></div>) :
       current ? <Client key={current.account.id} row={current} examples={preview.data?.desk?.[current.account.id] ?? null} session={session} totals={data.totals} reload={read.retry} /> :

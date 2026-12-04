@@ -1,0 +1,6 @@
+.client{font:var(--t-body-strong);text-align:left}
+.money{font-variant-numeric:tabular-nums;white-space:nowrap}
+.money[data-due]{color:var(--amber-ink);font-weight:600}
+.money[data-zero]{color:var(--muted)}
+.received{display:grid;justify-items:end;gap:var(--s-2);width:96px;margin-inline-start:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+.received[data-positive]>span{color:var(--green-ink);font-weight:600}

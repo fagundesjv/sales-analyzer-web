@@ -142,7 +142,7 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
   const sessionOf = who => ({staff:{id:who.staff.id, name:who.staff.name, email:who.staff.email, role:who.staff.role}, expiresAt:new Date(Date.now() + 2 * 3600000).toISOString(), support:who.support ? {workspaceId:who.support.workspaceId, mode:who.support.mode, expiresAt:who.support.expiresAt} : null, secondFactor:{state:!who.staff.factor?.confirmed ? "enroll" : who.verified ? "verified" : "required", reserveLeft:who.staff.factor?.confirmed ? who.staff.factor.reserve.length : null}});
   const stale = (res, c, data) => data.version !== c.version ? (error(res, 409, "stale_account", "A conta mudou enquanto você olhava."), true) : false;
   const dropStaff = row => {for (const [key, one] of sessions) if (one.staff.id === row.id) {if (one.support) endSupport(one.support.token);sessions.delete(key);}};
-  const internalConsole = createInternalConsole({json,body,error,staff,companies});
+  const internalConsole = createInternalConsole({json,body,error,staff,companies,gainFor:c=>{const r=reportOf(c,30).results.won;return {gainCents:String(Math.round(Number(r.amountCents)*weight(c))),sales:Math.round(r.count*weight(c)),withoutAmount:r.withoutAmount};}});
   async function handle(req, res, path, url) {
     if (req.headers["x-admin-key"] !== adminKey) return error(res, 404, "not_found", "Operação indisponível.");
     const method = req.method;
@@ -165,7 +165,7 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
     const who = one.staff;
     // Without the second factor the login opens the session and the two routes of the factor, and nothing else.
     if (!one.verified && !["session", "factor/secret", "factor"].includes(path)) return error(res, 403, "second_factor_required", "Falta o segundo fator.");
-    if (/^(crm|finance)(\/|$)/.test(path) && await internalConsole(req,res,path,url,who)) return;
+    if (/^(crm|finance|client-invoices)(\/|$)/.test(path) && await internalConsole(req,res,path,url,who)) return;
     if (/^(?:ai\/|engine$|motor(?:\/|$)|overview$|runs(?:\/|$)|attention$|zoe$|audit$)/.test(path) && who.role !== "owner") return refuse(res);
     if (path === "factor/secret" && method === "POST") {
       if (who.factor?.confirmed) return error(res, 409, "factor_exists", "Já existe um segundo fator.");
@@ -342,7 +342,7 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
       if (!["7", "30", "90"].includes(days) || !["all", "risk", "won", "stale", "syncing"].includes(filter) || !["name", "known", "risk", "won"].includes(sort) || !["asc", "desc"].includes(direction)) return error(res, 400, "invalid_request", "Consulta inválida.");
       const items = [...companies.values()].filter(c => (!q || c.name.toLowerCase().includes(q)) && (manager === "all" || (manager === "none" ? !c.manager : c.manager?.id === manager))).map(c => {
         const rep = reportOf(c, Number(days)), numbers = numbersOf(c), reading = c.lastReadingAt, stale = !!reading && Date.now() - Date.parse(reading) > 36 * 3600000, f = weight(c);
-        return {id:c.id, name:c.name, managerId:c.manager?.id ?? null, managerName:c.manager?.name ?? null, knownCents:numbers ? Math.round(Number(rep.results.open.amountCents) * f) : null, riskCents:numbers?.valorEmRiscoCents ?? null, readingAt:reading, stale, syncing:attention.some(x => x.companyId === c.id && x.active), memberCount:c.crew.length,
+        return {id:c.id, name:c.name, enabled:c.situation!=='suspended',billingTargets:who.role==='owner'?internalConsole.targets(c.id):null, managerId:c.manager?.id ?? null, managerName:c.manager?.name ?? null, knownCents:numbers ? Math.round(Number(rep.results.open.amountCents) * f) : null, riskCents:numbers?.valorEmRiscoCents ?? null, readingAt:reading, stale, syncing:attention.some(x => x.companyId === c.id && x.active), memberCount:c.crew.length,
           wonCents:String(Math.round(Number(rep.results.won.amountCents) * f)), sales:Math.round(rep.results.won.count * f), withoutAmount:rep.results.won.withoutAmount, usageMs:null, activeUsers:null};
       }).filter(x => filter === "all" || (filter === "risk" && (x.riskCents ?? 0) > 0) || (filter === "won" && x.sales > 0) || (filter === "stale" && x.stale) || (filter === "syncing" && x.syncing));
       const key = {name:x => x.name, known:x => x.knownCents ?? -1, risk:x => x.riskCents ?? -1, won:x => Number(x.wonCents)}[sort], sign = direction === "asc" ? 1 : -1;

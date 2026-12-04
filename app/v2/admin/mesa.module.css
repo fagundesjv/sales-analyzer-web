@@ -3,7 +3,7 @@
  * its ring, the filters in a notch, the conversations and the open conversation below), with the V2's paper, ink, lines, radii and type.
  * Sizes are fluid, as the V1's: dense on a laptop and roomier on a large monitor; the page's own buttons are 32 px (44 px on a phone).
  */
-.desk {
+.desk, .results {
   --desk-danger: var(--red-dot);
   --desk-warning: var(--amber-dot);
   --desk-green: var(--green-dot);
@@ -28,6 +28,9 @@
   --face: clamp(28px, 1.7vw, 32px);
   --face-lg: clamp(34px, 2.4vw, 42px);
   --control: 32px;
+}
+.results { color: var(--ink); font: var(--t-body); }
+.desk {
   container-type: inline-size;
   display: flex;
   flex-direction: column;

@@ -7,6 +7,7 @@ import {startOnboarding} from "./fixtures/onboarding/server.mjs";
 import {staffLogins} from "./fixtures/onboarding/admin.mjs";
 import {watchContract} from "./fixtures/onboarding/contract.mjs";
 import {recordApi} from "./fixtures/onboarding/real.mjs";
+import {runProgress} from "../lib/run-progress-rules.mjs";
 import {runStatusWords} from "../lib/panels-rules.mjs";
 
 const bundle = resolve(process.argv[2]), host = "onboarding-teste.localhost", browser = await chromium.launch({channel:"chrome"});
@@ -37,7 +38,8 @@ try {
     const all = await api(p, "runs?days=30&limit=20"), counts = {};for (const status of ["active", "completed", "attention"]) counts[status] = (await api(p, "runs?status=" + status + "&days=30&limit=1")).total;
     for (const [label, status] of [["Em andamento", "active"], ["Concluídas", "completed"], ["Precisam de atenção", "attention"]]) await settle(p, async () => (await tile(p, label).innerText()).includes(n(counts[status])));
     await settle(p, async () => (await rowsOf(p).count()) === all.items.length);assert.deepEqual(await names(p), all.items.map(x => x.company), "a ordem é a da API");
-    for (const [i, run] of all.items.entries()) {const text = await rowsOf(p).nth(i).innerText();assert.ok(text.includes(runStatusWords[run.status]) && text.includes(run.percent + "%") && text.includes(run.line), text);}
+    for (const [i, run] of all.items.entries()) {const text = await rowsOf(p).nth(i).innerText();assert.ok(text.includes(runStatusWords[run.status]) && text.includes(runProgress(run).conversations) && text.includes(run.line), text);}
+    assert.equal((await listOf(p).innerText()).includes("0 de 0 conversas"),false);
     assert.match(await p.getByRole("navigation", {name:"Páginas dos processamentos"}).innerText(), new RegExp(all.total + " processamentos · página 1 de " + Math.ceil(all.total / 20)));
     await p.getByRole("table", {name:"Motor por empresa"}).waitFor();
     // A tile is a cut: the list, the address and the tile agree.
@@ -68,8 +70,8 @@ try {
     await t.close();}
   {const t = await page(product), {p} = t;await signIn(t, product, "owner");const menu = p.getByRole("navigation", {name:"Central ADM"});await p.goto(product.origin + "/dashboard#erros");await p.getByRole("heading", {name:"Erros e alertas", level:1}).waitFor();
     assert.ok((await menu.getByRole("link").allInnerTexts()).map(x => x.trim()).includes("Erros e alertas"), "o produto lista a tela que tem");assert.equal(await p.getByRole("img", {name:/exemplo/i}).count(), 0, "e nenhum exemplo");await t.close();}
-  // Who only sees reads it all; 390 and a tablet: nothing breaks.
-  {const t = await page(web), {p} = t;await signIn(t, web, "viewer");await p.goto(web.origin + "/dashboard#zoe/processamentos");await p.getByRole("table", {name:"Motor por empresa"}).waitFor();await settle(p, async () => (await rowsOf(p).count()) > 0);await t.close();}
+  // Internal intelligence remains owner-only; 390 and a tablet: nothing breaks.
+  {const t = await page(web), {p} = t;await signIn(t, web, "viewer");await p.goto(web.origin + "/dashboard#zoe/processamentos");await p.getByRole("heading", {name:"Sem permissão",level:1}).waitFor();assert.equal(await p.evaluate(async()=>(await fetch("/api/admin/runs")).status),403);await t.close();}
   for (const width of [390, 768]) {const t = await page(web, {width}), {p} = t;await signIn(t, web, "owner");
     for (const [hash, heading] of [["zoe/processamentos", "Processamentos"], ["erros", "Erros e alertas"]]) {await p.goto(web.origin + "/dashboard#" + hash);await p.getByRole("heading", {name:heading, level:1}).waitFor();await settle(p, async () => (await rowsOf(p).count()) > 0);await p.waitForTimeout(500);await t.clean(hash + " " + width);}
     await t.close();}
