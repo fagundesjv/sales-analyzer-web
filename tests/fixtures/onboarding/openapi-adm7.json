@@ -19444,7 +19444,9 @@
               },
               "staffName": {
                 "type": "string"
-              }
+              },
+              "manage": {"const": true},
+              "viewedRole": {"type": "string", "enum": ["manager", "seller"]}
             },
             "required": [
               "name",

@@ -89,7 +89,7 @@ function ConnectionDialog({line, session, manager, canProvision, context, onClos
       <Button disabled={busy} variant="ghost" size="sm" onClick={read.retry}>Atualizar estado</Button>
     </div>}
     {action.error && <p role="alert">{action.error}</p>}
-    {session?.capabilities?.commercialEngine === true && !session.support && <AutomationPolicy connectionId={line.id} context={context} />}
+    {session?.capabilities?.commercialEngine === true && (!session.support || session.support.manage === true) && <AutomationPolicy connectionId={line.id} context={context} />}
   </ResponsiveDialog>;
 }
 

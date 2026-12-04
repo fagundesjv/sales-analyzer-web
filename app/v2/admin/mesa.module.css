@@ -220,11 +220,6 @@
 .risk b { color: var(--risk); font-weight: 600; }
 .risk button { padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
 .risk button:hover { color: var(--ink); text-decoration: underline; }
-.log { display: flex; flex: 1; flex-direction: column; gap: var(--sp-3); min-height: 0; padding: var(--sp-4); overflow-y: auto; }
-.bubble { display: grid; gap: 4px; max-width: min(78%, 620px); padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper-sunken); }
-.bubble[data-out="true"] { align-self: flex-end; border-color: color-mix(in srgb, var(--desk-green) 55%, transparent); background: color-mix(in srgb, var(--desk-green) 12%, var(--paper)); }
-.bubble header { display: flex; justify-content: space-between; gap: var(--sp-4); color: var(--muted); font-size: var(--fs-2xs); }
-.bubble p { margin: 0; font-size: var(--fs-lg); line-height: 1.45; overflow-wrap: anywhere; }
 .suggest { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3) var(--sp-4); margin: 0 var(--sp-4) var(--sp-4); padding: var(--sp-3); border: 1px solid color-mix(in srgb, var(--desk-green) 55%, transparent); border-radius: var(--radius); background: var(--paper); }
 .suggestText { display: grid; gap: 2px; min-width: 0; }
 .suggestText strong { font-size: var(--fs-md); }
@@ -405,7 +400,4 @@ a.walletClient:hover b { text-decoration: underline; }
 .tempTag[data-warmth="morno"] { background: color-mix(in srgb, var(--desk-warning) 18%, transparent); color: var(--desk-warning); }
 .tempTag[data-warmth="frio"] { background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--muted); }
 .outcomeTag[data-outcome="lost"] { background: color-mix(in srgb, var(--desk-danger) 14%, transparent); color: var(--risk); }
-.bubble[data-cited] { box-shadow: inset 3px 0 0 var(--desk-warning); }
-.bubble header em { font-style: normal; opacity: .8; }
-.bubble > small { color: var(--muted); font-size: var(--fs-2xs); }
 .reading blockquote small { display: block; margin-top: 4px; color: var(--muted); }

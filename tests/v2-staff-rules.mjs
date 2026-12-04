@@ -61,7 +61,7 @@ test("the bar of the support says where, as whom, how long and whether it only l
   const session = (mode, role, minutes) => ({support:{name:"Suporte Sales Analyzer", mode, staffName:"Helena"}, workspace:{name:"Aurora Casa", role}, user:{name:"Ana Prado"}, expiresAt:at(minutes)});
   assert.equal(supportBar(session("inspect", "manager", 119), now).text, "Suporte em Aurora Casa, vendo como Ana Prado. Só olhando.");
   assert.equal(supportBar(session("operate", "manager", 119), now).text, "Suporte em Aurora Casa, vendo como Ana Prado. Operando.");
-  assert.equal(supportBar(session("operate", "seller", 60), now).looking, true, "como vendedor é só olhar, mesmo operando");
+  assert.equal(supportBar(session("operate", "seller", 60), now).looking, false, "o modo autorizado pelo servidor decide se o suporte opera");
   assert.equal(supportBar(session("inspect", "manager", 119), now).time, "Faltam 1 h 59");
   assert.equal(supportBar(session("inspect", "manager", 120), now).time, "Faltam 2 h");
   assert.equal(supportBar(session("inspect", "manager", 45), now).time, "Faltam 45 min");

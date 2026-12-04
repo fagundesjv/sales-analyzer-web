@@ -243,8 +243,8 @@ export async function startOnboarding(bundle,{port=0,host="onboarding.localhost"
   const roundOf=r=>({id:r.id,status:r.status,startedAt:r.startedAt,finishedAt:r.finishedAt,activeMs:r.activeMs+(r.status==="running"?Date.now()-r.since:0),conversationId:r.conversationId,openedCount:r.openedCount,version:r.version});
   // The team's side: only when the preview is asked for it, with a key of its own.
   const adminKey=admin?randomBytes(32).toString("hex"):null;
-  function openSupport({company,person,mode,staffName,until,waits=[]}){
-    const a=account("suporte",{role:person.role,name:person.name,email:person.email,company:company.name,support:{mode,staffName,until}});
+  function openSupport({company,person,mode,staffName,until,waits=[],manage=false}){
+    const a=account("suporte",{role:manage ? "manager" : person.role,name:person.name,email:person.email,company:company.name,support:{mode,staffName,until,...(manage ? {manage:true,viewedRole:person.role} : {})}});
     // The conversations the team saw waiting on the desk are the same ones the customer's routes have, with the same ids; two more were answered by the team.
     if(waits.length){
       const seen=waits.filter(w=>person.role==="manager" || w.sellerId===person.id),followed=["Helena Prado","Otávio Reis"];
@@ -260,7 +260,7 @@ export async function startOnboarding(bundle,{port=0,host="onboarding.localhost"
   const endSupport=token=>accounts.delete(token);
   const adm=admin?createAdmin({adminKey,json,body:req=>body(req),error,openSupport,endSupport}):null;
   const manages=a=>a.workspace.role==="manager";
-  const session=a=>({...(a.termsPending && control.termsVersion?{terms:{pending:true,version:control.termsVersion,canAccept:a.workspace.role==="manager" && !a.scenario.support}}:{}),user:a.user,workspace:a.workspace,workspaces:[a.workspace],expiresAt:a.scenario.support?new Date(a.scenario.support.until).toISOString():new Date(Date.now()+8*3600000).toISOString(),...(a.scenario.support?{support:{name:"Suporte Sales Analyzer",mode:a.scenario.support.mode,staffName:a.scenario.support.staffName}}:{}),capabilities:{onboarding:true,...(a.account?{account:true}:{}),...(a.scenario.team?{teamAccess:true}:{}),...(a.scenario.lines?{lines:true}:{}),...a.scenario.claims,
+  const session=a=>({...(a.termsPending && control.termsVersion?{terms:{pending:true,version:control.termsVersion,canAccept:a.workspace.role==="manager" && !a.scenario.support}}:{}),user:a.user,workspace:a.workspace,workspaces:[a.workspace],expiresAt:a.scenario.support?new Date(a.scenario.support.until).toISOString():new Date(Date.now()+8*3600000).toISOString(),...(a.scenario.support?{support:{name:"Suporte Sales Analyzer",mode:a.scenario.support.mode,staffName:a.scenario.support.staffName,...(a.scenario.support.manage?{manage:true,viewedRole:a.scenario.support.viewedRole}:{})}}:{}),capabilities:{onboarding:true,...(a.account?{account:true}:{}),...(a.scenario.team?{teamAccess:true}:{}),...(a.scenario.lines?{lines:true}:{}),...a.scenario.claims,
     settings:{companyProfileRead:true,companyProfileWrite:manages(a),catalogImport:manages(a),sellerUsage:false}}});
   // What a reading started by this preview does by itself: waits, fetches, reads and ends.
   function moving(a){

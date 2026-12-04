@@ -1,7 +1,7 @@
 "use client";
 import {Fragment, useEffect, useRef, useState} from "react";
 import {Alert, Avatar, Button, ButtonLink, SearchField} from "@content-ventures/design-system/v3";
-import {ArrowLeft, AudioLines, CalendarClock, CheckCheck, ChevronRight, CircleMinus, FileText, Image as ImageIcon, MessageCircle, ScanText, SearchX, Star, Trophy, Video} from "lucide-react";
+import {ArrowLeft, CalendarClock, CheckCheck, ChevronRight, CircleMinus, MessageCircle, ScanText, SearchX, Star, Trophy} from "lucide-react";
 import {IconAction} from "../../src/ui/os/icon-action";
 import {FocusBar, ScheduleReturn} from "./seller-work";
 import {ResponsiveDialog} from "../../src/ui/os/responsive-dialog";
@@ -26,6 +26,7 @@ import cut from "./cut-point.module.css";
 import view from "./conversation.module.css";
 import {AnalysisCard, ReplyDock, TemperaturePill} from "./analysis-card";
 import {InboxFilters, filterWords, inboxPath, startFilter} from "./inbox-filters";
+import {ConversationHistory, ConversationMessage} from "./conversation-chat";
 
 const choices = [
   {status:"won",label:"Venda ganha",icon:Trophy},
@@ -79,18 +80,6 @@ function dayLabel(at) {
   if (date.toDateString() === yesterday.toDateString()) return "Ontem";
   return date.toLocaleDateString("pt-BR",{day:"numeric",month:"long",...(date.getFullYear() === today.getFullYear() ? {} : {year:"numeric"})});
 }
-// What is not text is named for what it is. The words under an audio or a picture are what was heard or seen, and say so.
-const mediaKinds = {audio:["Áudio",AudioLines],image:["Imagem",ImageIcon],video:["Vídeo",Video],document:["Documento",FileText]};
-const placeholders = {"[Áudio]":"audio","[Imagem]":"image","[Vídeo]":"video","[Documento]":"document","[Ligação]":"call"};
-function MessageBody({msg}) {
-  const kind = msg.media?.kind ?? placeholders[msg.text?.trim()];
-  if (!kind) return <p>{msg.text}</p>;
-  const [label,Icon] = mediaKinds[kind] ?? ["Mídia",FileText];
-  const state = msg.media?.state, duration = Number.isFinite(msg.media?.seconds) ? " · " + Math.floor(msg.media.seconds / 60) + ":" + String(Math.round(msg.media.seconds) % 60).padStart(2,"0") : "";
-  const heard = state === "completed" && msg.text && !placeholders[msg.text.trim()];
-  return <><div className={view.media}><Icon size={18} aria-hidden="true" /><span><strong>{label}{duration}</strong>{!heard && <> · {state === "pending" ? "a Zoe ainda está lendo" : "veja no WhatsApp do celular"}</>}</span></div>
-    {heard && <p>{kind === "audio" ? "Transcrição: " : "O que a Zoe leu: "}{msg.text}</p>}</>;
-}
 function Thread({item, context, session, refresh, focus, evidence, initialOpportunityId, backHref="#entrada"}) {
   const cited = useRef(null);
   const log = useRef(null);
@@ -133,7 +122,7 @@ function Thread({item, context, session, refresh, focus, evidence, initialOpport
   // Opening a source shows the cited message: on a narrow screen that is the conversation pane, not the reading.
   useEffect(() => {if (evidence) setPane("chat");}, [evidence]);
   const outcome = item.outcome;
-  const opportunities = session.capabilities?.opportunities === true && !session.support;
+  const opportunities = session.capabilities?.opportunities === true && (!session.support || session.support.manage === true);
   const commercialEngine = opportunities && session.capabilities?.commercialEngine === true;
   const confirmable = session.workspace.role === "manager" && outcome?.status === "won" && !outcome.confirmedAt;
   return <article className={css.thread + " " + view.frame} aria-label={"Atendimento de " + contactName(item)}>
@@ -153,7 +142,7 @@ function Thread({item, context, session, refresh, focus, evidence, initialOpport
     {schedule && <ScheduleReturn item={item} context={context} close={ok => {setSchedule(false);if (ok) setScheduled(true);}} />}
     <div className={view.switch}><button type="button" aria-pressed={pane === "chat"} onClick={() => setPane("chat")}>Conversa</button><button type="button" aria-pressed={pane === "reading"} onClick={() => setPane("reading")}>O que fazer</button></div>
     <div className={view.body} data-view={pane}><div className={view.chat}>
-    <div className={css.dialogue}><div ref={log} className={css.log} role="region" aria-label="Mensagens da conversa">
+    <ConversationHistory logRef={log}>
       {evidence && !item.evidence.some(msg => encodeURIComponent(msg.externalId) === evidence) &&
         <p role="status">O trecho citado já não aparece na leitura atual.</p>}
       {rows.length ? rows.map((row, index) => {
@@ -163,14 +152,14 @@ function Thread({item, context, session, refresh, focus, evidence, initialOpport
         const outbound = Boolean(entry.receipt) || msg.direction === "outbound";
         const highlighted = entry.evidence && encodeURIComponent(msg.externalId) === evidence;
         const day = firstOfDay.get(index);
-        return <Fragment key={entry.key}>{day && <p className={view.day} data-day role="separator">{day}</p>}<div className={css.message + (row.impact ? " " + cut.impact : "")} data-out={outbound}
-          {...(highlighted ? {ref:cited,tabIndex:-1,"data-highlight":true,"aria-label":"Trecho citado pela Zoe",role:"group"} : {})}>
-          <small>{outbound ? "Equipe" : "Cliente"} · {timeOf(entry.at)}
-            {entry.receipt && " · "+receiptLabel(entry.receipt.status,info?.mode)}</small><MessageBody msg={msg} />
-        </div></Fragment>;
+        return <Fragment key={entry.key}>{day && <p className={view.day} data-day role="separator">{day}</p>}
+          <ConversationMessage message={msg} outbound={outbound} highlighted={highlighted} citedRef={cited}
+            className={row.impact ? cut.impact : ""} meta={<>{outbound ? "Equipe" : "Cliente"} · {timeOf(entry.at)}
+              {entry.receipt && " · "+receiptLabel(entry.receipt.status,info?.mode)}</>} />
+        </Fragment>;
       }) : <EmptyState size="compact" icon={MessageCircle} preview="inbox" title="Sem mensagens nesta leitura"
         description="Os trechos de conversa disponíveis aparecerão aqui após a análise." />}
-    </div></div>
+    </ConversationHistory>
     {!item.previousNumber && <ReplyDock item={commercialEngine ? {...item,analysis:item.analysis && {...item.analysis,reply:null}} : item} refresh={refresh} context={context}
       onUseReply={useText} onWrite={useText ? () => useText("") : undefined} />}
     {item.previousNumber ? <div className={first.previous}><Alert tone="info" role="status" compact>Esta conversa é do número anterior e não aceita resposta.</Alert></div> : attendance.error ? <div role="status">Atendimento de texto indisponível. <Button variant="ghost" size="sm"

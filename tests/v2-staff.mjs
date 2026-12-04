@@ -74,7 +74,7 @@ try {
     // Who only looks: the nav has no page of the owner, and those addresses are not found.
     assert.deepEqual((await rail(p).getByRole("link").allInnerTexts()).filter(x => !/início/.test(x)), ["Visão geral", "Erros e alertas", "Painel das contas", "Contas de clientes", "Usuários", "Financeiro", "Relatórios", "Zoe", "Processamentos", "Motor da Zoe"]);
     await p.goto(web.origin + "/dashboard#nada");await p.getByRole("heading", {name:"Página não encontrada"}).waitFor();
-    await p.goto(web.origin + "/dashboard#ajustes/equipe");await p.getByRole("heading", {name:"Sem permissão"}).waitFor();
+    await p.goto(web.origin + "/dashboard#ajustes/dashboard");await p.getByRole("heading", {name:"Sem permissão"}).waitFor();
     await p.goto(web.origin + "/dashboard#ajustes/auditoria");await p.getByRole("heading", {name:"Sem permissão"}).waitFor();
     await p.goto(web.origin + "/dashboard#contas/cadastro?vista=todas");await p.getByRole("link", {name:/^Brisa Decor/}).waitFor();
     await signOut(p);await p.getByRole("heading", {name:"Equipe"}).waitFor();
@@ -87,7 +87,7 @@ try {
   {const t = await page(web), {p} = t;await signIn(t, web, "owner");
     const waiting = p.getByRole("region", {name:"Precisam de você"}), groups = waiting.getByRole("list", {name:"Contas que precisam de você"}).locator(":scope > li");await groups.first().waitFor();
     assert.deepEqual(await groups.evaluateAll(items => items.map(item => item.querySelector("a").textContent)), ["Brisa Decor", "Urgente Móveis", "Estofados Lima", "Decor Sul"], "uma linha por conta, a mais cara de esperar primeiro");
-    assert.match(await p.getByRole("list", {name:"Operação das contas"}).innerText(), /Pedidos e problemas\s*4\s*2 pedidos · 2 com problemas/, "o cartão conta contas, não itens");
+    assert.match(await p.getByRole("region", {name:"Situação das contas"}).innerText(), /Pedidos e problemas\s*4/, "o gráfico conta contas, não itens");
     const brisa = groups.filter({hasText:"Brisa Decor"});assert.match(await brisa.innerText(), /Pediu liberação de 6 acessos/);
     assert.equal(await brisa.getByText(/Vencida há/).count(), 0, "o pedido já cobre o vencimento");
     await brisa.getByRole("button", {name:"Mais 2 problemas de Brisa Decor"}).click();
@@ -170,6 +170,7 @@ try {
   // The support session: the bar, the read-only look, the operation with its reason, and the way out.
   {const t = await page(web), {p} = t, aurora = company(web, "Aurora Casa");await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#contas/" + aurora.id + "/resumo");
     await p.getByRole("button", {name:"Entrar na conta"}).click();const dialog = p.getByRole("dialog");
+    await dialog.getByRole("radio", {name:/Só olhar/}).check();
     assert.equal(await dialog.getByLabel("Motivo").inputValue(), "Ajudar o cliente no portal", "o lugar sugere o motivo, que a pessoa pode mudar");await dialog.getByLabel("Motivo").fill("");assert.equal(await dialog.getByRole("button", {name:"Entrar"}).isDisabled(), true, "o motivo é sempre pedido");await dialog.getByLabel("Motivo").fill("Cliente pediu ajuda no portal");await dialog.getByRole("button", {name:"Entrar"}).click();await p.getByRole("region", {name:"Modo suporte"}).waitFor();
     const bar = p.getByRole("region", {name:"Modo suporte"});assert.match(await bar.innerText(), /Suporte em Aurora Casa, vendo como Ana Prado\. Só olhando\./);assert.match(await bar.innerText(), /Faltam 1 h 5\d|Faltam 2 h|Faltam 1 h/);
     assert.equal(p.url(), web.origin + "/#dashboard");await t.clean("suporte");
@@ -188,7 +189,7 @@ try {
     assert.equal(await p.getByRole("dialog").getByLabel("Motivo").inputValue(), "Cliente pediu ajuda no portal", "o motivo da entrada anterior vem lembrado");
     await p.getByRole("dialog").getByLabel("Motivo").fill("");assert.equal(await p.getByRole("dialog").getByRole("button", {name:"Entrar"}).isDisabled(), true, "sem motivo não entra");
     await p.getByRole("dialog").getByLabel("Motivo").fill("rápido, cliente pediu ajuda");await p.getByRole("dialog").getByRole("button", {name:"Entrar"}).click();
-    const operating = p.getByRole("region", {name:"Modo suporte"});await operating.waitFor();assert.match(await operating.innerText(), /Operando\./);assert.match(await operating.innerText(), /O suporte termina em [34] min\./);
+    const operating = p.getByRole("region", {name:"Modo suporte"});await operating.waitFor();assert.match(await operating.innerText(), /Gestão completa\./);assert.match(await operating.innerText(), /O suporte termina em [34] min\./);
     assert.deepEqual(await p.evaluate(async () => {const s = await (await fetch("/api/v2/session", {headers:{"X-V2-Support":"1"}})).json();
       const r = await fetch("/api/v2/conversations/00000000-0000-4000-8000-000000000001/favorite", {method:"PUT", headers:{"Content-Type":"application/json", "X-V2-Support":"1", "X-V2-Context":s.user.id + "/" + s.workspace.id, "Idempotency-Key":"k2"}, body:JSON.stringify({favorite:true})});
       return [r.status === 403];}), [false], "operando, o suporte pode mudar");
@@ -204,8 +205,8 @@ try {
     const bar = p.getByRole("region", {name:"Modo suporte"});await bar.waitFor();assert.ok(await ratioOf(bar.locator("span").first()) >= 4.5 && await ratioOf(bar.getByRole("button")) >= 4.5, "a faixa é legível no escuro");await ctx.close();}
   // As a seller the look is only a look, and the manager reads what the support did.
   {const t = await page(web), {p} = t, aurora = company(web, "Aurora Casa");await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#contas/" + aurora.id + "/resumo");
-    await p.getByRole("button", {name:"Entrar na conta"}).click();await p.getByRole("dialog").getByRole("combobox", {name:"Ver como"}).click();await p.getByRole("option", {name:/Luísa Lopes/}).click();
-    assert.equal(await p.getByRole("dialog").getByRole("radio", {name:/Operar/}).isDisabled(), true);assert.match(await p.getByRole("dialog").innerText(), /A visão do vendedor é só de leitura\./);
+    await p.getByRole("button", {name:"Entrar na conta"}).click();await p.getByRole("dialog").getByRole("button", {name:"Vendedores",exact:true}).click();await p.getByRole("dialog").getByRole("combobox", {name:"Ver como"}).click();await p.getByRole("option", {name:/Luísa Lopes/}).click();
+    assert.equal(await p.getByRole("dialog").getByRole("radio", {name:/Operar/}).isDisabled(), false);await p.getByRole("dialog").getByRole("radio", {name:/Só olhar/}).check();
     await p.getByRole("dialog").getByLabel("Motivo").fill("Ver o que a vendedora vê");await p.getByRole("dialog").getByRole("button", {name:"Entrar"}).click();assert.match(await p.getByRole("region", {name:"Modo suporte"}).innerText(), /vendo como Luísa Lopes\. Só olhando\./);await t.close();}
 
   // The invoiced flow seen by the customer: the button becomes a request, once, and the account comes back by itself when it is released.
@@ -228,7 +229,7 @@ try {
     await td.close();await t.close();}
 
   // The team: the owner adds a person and sees the code once; nobody changes themself; the audit tells what was done.
-  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#ajustes/equipe");
+  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#ajustes/dashboard");
     await p.getByRole("heading", {name:"Equipe interna", level:1}).waitFor();assert.deepEqual((await p.getByRole("list", {name:"Equipe"}).getByRole("listitem").allInnerTexts()).map(x => x.match(/^[^·\n\t]+/)[0].trim()).sort(), ["Helena Prado", "Nina Alves", "Rui Matos", "Vera Lima"]);
     const self = p.getByRole("listitem").filter({hasText:"você"});assert.equal(await self.getByRole("button").count(), 0, "ninguém mexe em si");
     const person = name => p.getByRole("list", {name:"Equipe"}).getByRole("listitem").filter({hasText:name});
@@ -265,7 +266,7 @@ try {
     await p.goto(web.origin + "/dashboard#contas/cadastro?vista=todas");await rows(p).first().waitFor();await t.clean("lista " + width);
     await rows(p).filter({hasText:"Brisa Decor"}).click();await p.getByRole("heading", {name:"Brisa Decor", level:1}).waitFor();await t.clean("conta " + width);
     if (width === 390) {assert.equal(await p.getByRole("navigation", {name:"Contas"}).isVisible(), false, "no celular, uma coluna por vez");await p.getByRole("link", {name:"Cadastro de contas"}).first().click();await p.getByRole("navigation", {name:"Contas"}).waitFor();}
-    for (const hash of ["usuarios", "zoe", "zoe/processamentos", "contas/resultados", "contas/carteiras", "ajustes/equipe"]) {await p.goto(web.origin + "/dashboard#" + hash);await p.getByRole("heading", {level:1}).first().waitFor();await p.waitForTimeout(400);await t.clean(hash + " " + width);}
+    for (const hash of ["usuarios", "zoe", "zoe/processamentos", "contas/resultados", "contas/carteiras", "ajustes/dashboard"]) {await p.goto(web.origin + "/dashboard#" + hash);await p.getByRole("heading", {level:1}).first().waitFor();await p.waitForTimeout(400);await t.clean(hash + " " + width);}
     if (width === 390) {await p.getByRole("navigation", {name:"Navegação principal"}).getByRole("link", {name:"Usuários"}).click();await p.getByRole("heading", {name:"Usuários", level:1}).waitFor();}
     await t.close();}
 

@@ -200,13 +200,13 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
       if (mode === "operate" && !(typeof data.reason === "string" && data.reason.length >= 5 && data.reason.length <= 240)) return error(res, 400, "invalid_request", "Conte o motivo, de 5 a 240 caracteres.");
       const target = data.personId ? c.crew.find(x => x.id === data.personId) : c.crew.find(x => x.role === "manager");
       if (!target) return error(res, 404, "not_found", "Pessoa não encontrada.");
-      if (mode === "operate" && target.role === "seller") return error(res, 409, "support_read_only", "A visão do vendedor é só de leitura.");
+      if (mode === "operate" && target.role === "seller" && who.role !== "owner") return error(res, 409, "support_read_only", "A gestão pela visão do vendedor exige dono da ADM.");
       // Where the team goes is part of the request, and the conversation has to be of this company and visible to the person looked at.
       if (data.destination !== undefined && !["inicio", "whatsapps", "zoe", "conversa"].includes(data.destination)) return error(res, 400, "invalid_request", "Destino inválido.");
       if ((data.destination === "conversa") !== (data.conversationId !== undefined)) return error(res, 400, "invalid_request", "A conversa vai junto do destino \"conversa\".");
       if (data.conversationId !== undefined && !deskWaits(c).some(w => w.id === data.conversationId && (target.role === "manager" || w.sellerId === target.id))) return error(res, 404, "not_found", "Conversa não encontrada.");
       if (one.support) endSupport(one.support.token);
-      const until = Date.now() + (/^rápido/i.test(data.reason ?? "") ? 4 * 60000 : 2 * 3600000), made = openSupport({company:c, person:target, mode, staffName:who.name, until, waits:deskWaits(c)});
+      const until = Date.now() + (/^rápido/i.test(data.reason ?? "") ? 4 * 60000 : 2 * 3600000), made = openSupport({company:c, person:target, mode, staffName:who.name, until, waits:deskWaits(c),manage:mode === "operate" && who.role === "owner"});
       one.support = {token:made.token, workspaceId:c.id, mode, expiresAt:new Date(until).toISOString(), viewed:{id:target.id, role:target.role}};
       note(who, c.id, "support_start", {viewed:one.support.viewed, reason:data.reason ?? null, route:data.destination ?? "inicio", target:data.conversationId ?? null});
       return json(res, 201, {token:made.token, workspace:{id:c.id, name:c.name}, person:{id:target.id, name:target.name, role:target.role}, mode, context:target.id + "/" + c.id, expiresAt:one.support.expiresAt, destination:{place:data.destination ?? "inicio", conversationId:data.conversationId ?? null}});

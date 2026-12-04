@@ -1,15 +1,16 @@
 "use client";
 import {useState} from "react";
-import {Avatar, Button, ButtonLink} from "@content-ventures/design-system/v3";
-import {LayoutDashboard} from "lucide-react";
+import {Avatar, BarChart, Button, ButtonLink, ChartCard, ChartFigures} from "@content-ventures/design-system/v3";
+import {LayoutDashboard, Search} from "lucide-react";
 import {DetailPage} from "../../../src/ui/os/detail";
-import {StatTiles} from "../../../src/ui/os/stat-tiles";
 import {useStaffRead} from "../../../lib/staff-client";
-import {accessText, can, dollars, linesText, needsByAccount, plural, whenAgo} from "../../../lib/staff-rules.mjs";
+import {can, dollars, needsByAccount, plural, whenAgo} from "../../../lib/staff-rules.mjs";
 import css from "./staff.module.css";
-import {Failed, Loading, State} from "./parts";
+import {Failed, Loading} from "./parts";
 import {QuickRelease} from "./accounts";
 import {OverviewPanels} from "./overview-panels";
+import {portfolioChartData} from "../../../lib/admin-dashboard.mjs";
+import {clientAccountSearch} from "../../../lib/client-account-search.mjs";
 
 /** The right action for a problem, in its row: release or renew in a dialog, or the page where it is settled. */
 function Remedy({item, role, onRelease}) {
@@ -46,38 +47,23 @@ function Panorama({session}) {
   const list = everyone.data?.items ?? [], partial = !!everyone.data?.nextCursor;
   if (everyone.error && !everyone.data) return <Failed error={everyone.error} retry={everyone.retry} />;
   if (!everyone.data) return <Loading label="Carregando a visão geral…" />;
-  const count = situation => list.filter(x => x.situation === situation).length;
-  const connected = list.reduce((sum, x) => sum + x.lines.connected, 0), total = list.reduce((sum, x) => sum + x.lines.total, 0), out = total - connected;
-  const spent = list.reduce((sum, x) => sum + Number(x.ai.spentMicros), 0), groups = needsByAccount(list, attention.data), asked = groups.filter(group => group.primary.kind === "request").length;
+  const spent = list.reduce((sum, x) => sum + Number(x.ai.spentMicros), 0), groups = needsByAccount(list, attention.data);
   return <div className={css.page}>
     {quick && <QuickRelease id={quick} close={() => setQuick(null)} done={() => {setQuick(null);everyone.retry();attention.retry();}} />}
-    <StatTiles label="Operação das contas" columns={4} items={[
-      {id:"companies", label:"Empresas", value:list.length + (partial ? "+" : ""), caption:[count("trial") + " em teste", count("invoiced") + " faturadas", count("expired") + " vencidas"].join(" · "), href:"#contas?vista=todas"},
-      {id:"lines", label:"WhatsApps conectados", value:total ? connected + " de " + total : "nenhum", caption:out > 0 ? plural(out, "desconectado", "desconectados") : "todos conectados", warn:out > 0, href:"#contas"},
-      {id:"needs", label:"Pedidos e problemas", value:groups.length, caption:groups.length ? plural(asked, "pedido", "pedidos") + " · " + plural(groups.length - asked, "com problema", "com problemas") : "contas em dia", warn:groups.length > 0},
-      {id:"ai", label:"IA no mês", value:dollars(String(spent)), caption:partial ? "nas primeiras 50 contas" : "soma das contas"},
-    ]} />
+    <ChartCard titleAs="h2" title="Situação das contas" description={partial ? "Primeiras 50 empresas da carteira" : "Distribuição atual da carteira de clientes"}
+      actions={<ButtonLink size="sm" variant="ghost" href="#contas?vista=todas">Ver todas as contas</ButtonLink>}
+      figures={<ChartFigures items={[{label:partial ? "Empresas nesta página" : "Empresas na carteira",value:list.length}, {label:"Pedidos e problemas",value:groups.length,color:groups.length ? "amber" : "green"}, {label:partial ? "IA no mês · nesta página" : "IA no mês",value:dollars(String(spent))}]} />}>
+      <BarChart label="Empresas por situação da conta" data={portfolioChartData(list)} series={[{key:"companies",label:"Empresas",color:"green"}]} orientation="horizontal" height={240} values="all" format={value => value.toLocaleString("pt-BR")} />
+    </ChartCard>
     <Needs groups={groups} role={role} onRelease={setQuick} />
-    <section className={css.card} aria-label="Contas">
-      <header className={css.cardHead}><h2>Contas</h2><small>{list.length}{partial ? "+" : ""} {list.length === 1 ? "conta" : "contas"}</small></header>
-      <ul className={css.rowsList} aria-label="Lista de contas da visão geral">{list.slice(0, 8).map(company => <li key={company.id}>
-        <a className={css.rowItem} href={"#contas/" + company.id}>
-          <span className={css.face}><Avatar name={company.name} decorative /></span>
-          <span className={css.who}><span className={css.name}>{company.name}</span><small>{accessText(company)} acessos · {linesText(company)} WhatsApps · IA {dollars(company.ai.spentMicros)}</small></span>
-          <span className={css.rowEnd}><State company={company} /></span></a></li>)}</ul>
-      <p className={css.emptyLine}><a href="#contas?vista=todas">Ver todas as contas</a></p>
-    </section>
   </div>;
 }
 
-/**
- * The overview of the operation, the V1's (the period, the numbers, the health now, the volume, the composition, what runs, what happened), and under it what the V2 keeps for the
- * accounts: the four numbers of the companies, what needs a person, and the accounts. The results of every account are in Contas.
- */
+/** Graphs describe the operation; account issues retain their direct resolution actions. */
 export function Overview({session, route = ""}) {
-  return <DetailPage icon={LayoutDashboard} title="Visão geral" description="Atualizado agora.">
+  return <DetailPage icon={LayoutDashboard} title="Visão geral" description="Acompanhe o volume da Zoe, a saúde das conexões e a carteira de clientes."
+    actions={<Button icon={Search} variant="secondary" onClick={() => window.dispatchEvent(new Event(clientAccountSearch))}>Acessar conta de um cliente</Button>}>
     <OverviewPanels route={route} />
-    <h2 className={css.sectionTitle}>Contas da equipe</h2>
     <Panorama session={session} />
   </DetailPage>;
 }

@@ -40,7 +40,7 @@ async function scenario(width) {
     if (!cancel) return;
     await editor.fill("Só conferindo o destino.");
     await panel.getByRole("button",{name:label,exact:true}).click();
-    const dialog=page.getByRole("dialog");
+    const dialog=page.getByRole("dialog",{name:"Confirmar envio",exact:true});
     for (const value of [line.title,line.destination,line.lineName]) await dialog.getByText(value,{exact:true}).first().waitFor();
     assert.equal(state.starts,before);
     await shot("confirmar-destino");
