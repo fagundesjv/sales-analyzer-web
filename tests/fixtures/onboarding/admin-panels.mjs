@@ -36,6 +36,8 @@ export function createPanels({companies, hashOf, ago, attention, audit, people})
       if (mine) Object.assign(mine, {status, stage, percent, conversations:Math.round(mine.conversationsTotal * percent / 100), messages:status === "queued" ? null : mine.messages, attempts:status === "stalled" ? 2 : 1, failures:status === "stalled" ? 1 : 0, error:status === "stalled" ? errors[2] : null, finishedAt:null, startedAt:status === "queued" ? null : mine.startedAt, createdAt:ago(status === "queued" ? .3 : .8), updatedAt:ago(status === "stalled" ? 3 : .05)});
     }
     cached = list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    // Completed older readings may have no persisted conversation counters.
+    const uncounted=cached.find(x=>x.status==='completed');if(uncounted)Object.assign(uncounted,{conversations:0,conversationsTotal:0,messages:0});
     return cached;
   };
   const hashId = (lineId, i) => lineId.slice(0, 24) + String(i + 1).padStart(12, "0");

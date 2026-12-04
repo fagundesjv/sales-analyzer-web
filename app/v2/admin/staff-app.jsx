@@ -1,4 +1,6 @@
 "use client";
+import {ClientManagement} from "./client-management";
+import {ClientInvoices} from "./client-invoices";
 import {useEffect, useState} from "react";
 import {Alert, Button, Field, Input, PasswordField, ThemeV3} from "@content-ventures/design-system/v3";
 import skin from "../../../src/ui/os/os-theme.module.css";
@@ -58,6 +60,8 @@ function Pages({session, route, onSession}) {
   if (!internalAreaAllowed(session.staff.role, here.area)) return <NoPermission what="Esta área interna da Sales Analyzer" />;
   switch (here.area) {
     case "geral": return here.id === "" ? <Overview session={session} route={route} /> : <NotFound />;
+    case "resultados": return <ClientManagement session={session} route={route} />;
+    case "faturas": return <ClientInvoices session={session} />;
     case "crm": return <InternalCrm session={session} />;
     case "financeiro": return <InternalFinance />;
     case "contas": return <Accounts session={session} route={route} onSession={onSession} />;

@@ -1,18 +1,22 @@
 // Explicit local-only examples. Never imported by product code or packaged server.
+import {createCommercialWork} from './crm-work.mjs';
+import {createClientTargets} from './client-targets.mjs';
 import {randomUUID} from 'node:crypto';
-export function createInternalConsole({json,body,error,staff,companies}){
+export function createInternalConsole({json,body,error,staff,companies,gainFor}){
  const deals=new Map(),activities=new Map(),services=new Map(),entries=new Map(),settings=new Map(),costs=new Map();
  const stamp=()=>new Date().toISOString(),month=stamp().slice(0,7),day=stamp().slice(0,10),seller=staff.find(p=>p.role==='account_manager');
  const d={id:randomUUID(),title:'Horizonte Decoração',contact:'Clara (exemplo)',email:'clara@example.test',phone:'',companyId:null,companyName:null,stage:'proposal',manualStage:'proposal',amountCents:'149000',responsibleId:seller.id,responsibleName:seller.name,nextAction:'Retomar apresentação',dueDay:day,lostReason:'',archived:false,version:1,createdAt:stamp(),updatedAt:stamp()};
  deals.set(d.id,d);activities.set(d.id,[]);
+ const work=createCommercialWork({deals,activities,staff,json,body,error}),targets=createClientTargets({json,body,error,companies,entries,gainFor});
  const svc={id:randomUUID(),name:'Infraestrutura de exemplo',category:'Infraestrutura',currency:'BRL',archived:false,version:1};services.set(svc.id,svc);
  costs.set(svc.id+month,{service_id:svc.id,month:month+'-01',amount_cents:32000,currency:'BRL',basis:'actual',reference:'Exemplo local',recurring:true,version:1,updated_at:stamp()});
  function list(params){
   const q=(params.get('q')??'').toLowerCase(),responsible=params.get('responsibleId');
-  const found=[...deals.values()].filter(x=>x.archived===(params.get('archived')==='true')&&(!q||(x.title+' '+x.contact+' '+x.email).toLowerCase().includes(q))&&(!responsible||x.responsibleId===responsible));
+  const found=[...deals.values()].filter(x=>x.archived===(params.get('archived')==='true')&&(!q||(x.title+' '+x.contact+' '+x.email+' '+x.source+' '+x.tags.join(' ')).toLowerCase().includes(q))&&(!responsible||x.responsibleId===responsible)&&(!params.has('unassigned')||!x.responsibleId)&&(!params.has('priority')||x.priority===params.get('priority')));
   const stages={};for(const d of found)stages[d.stage]=(stages[d.stage]??0)+1;
-  const filtered=found.filter(x=>!params.has('stage')||x.stage===params.get('stage')),offset=(Number(params.get('page')??1)-1)*100;
-  return{total:filtered.length,items:filtered.slice(offset,offset+100),stages,openAmountCents:String(found.filter(x=>!['won','lost'].includes(x.stage)).reduce((n,x)=>n+Number(x.amountCents??0),0)),due:found.filter(x=>x.nextAction&&x.dueDay&&x.dueDay<=day).length,
+  const filtered=found.filter(x=>(!params.has('stage')||x.stage===params.get('stage'))&&(!params.has('focus')||(params.get('focus')==='missing'&&!x.nextAction&&!work.workDeal(x).nextTask)||(params.get('focus')==='today'&&(work.workDeal(x).nextTask?.dueDay??x.dueDay)===day)||(params.get('focus')==='overdue'&&(work.workDeal(x).nextTask?.dueDay??x.dueDay)<day))),offset=(Number(params.get('page')??1)-1)*100;
+  const performance={team:[...new Set(found.map(d=>d.responsibleId))].map(id=>({id,name:staff.find(p=>p.id===id)?.name??'Sem responsável',open:found.filter(d=>d.responsibleId===id&&!['won','lost'].includes(d.stage)).length,won:found.filter(d=>d.responsibleId===id&&d.stage==='won').length})),sources:[...new Set(found.map(d=>d.source))].map(name=>({name:name||'Não informada',count:found.filter(d=>d.source===name).length}))};
+  return{total:filtered.length,items:filtered.slice(offset,offset+100).map(work.workDeal),stages,performance,missing:found.filter(d=>!d.nextAction&&!work.workDeal(d).nextTask&&!['won','lost'].includes(d.stage)).length,openAmountCents:String(found.filter(x=>!['won','lost'].includes(x.stage)).reduce((n,x)=>n+Number(x.amountCents??0),0)),due:found.filter(x=>x.nextAction&&x.dueDay&&x.dueDay<=day).length,
    team:staff.filter(p=>p.active&&p.role!=='viewer').map(({id,name})=>({id,name})),clients:{companies:companies.size,users:[...companies.values()].reduce((n,c)=>n+c.crew.length,0),connected:[...companies.values()].filter(c=>c.lines.some(l=>l.status==='connected')).length}};
  }
  function snapshot(from,to){
@@ -29,11 +33,13 @@ export function createInternalConsole({json,body,error,staff,companies}){
    const next=new Date(m+'-01T12:00:00Z');next.setUTCMonth(next.getUTCMonth()+1);m=next.toISOString().slice(0,7);
   }return{from,to,months,source:'v2_records',automaticConnections:false};
  }
- return async function(req,res,path,url,who){
-  if(!/^(crm|finance)(\/|$)/.test(path))return false;
+ const handle=async function(req,res,path,url,who){
+  if(!/^(crm|finance|client-invoices)(\/|$)/.test(path))return false;
   const deny=()=>error(res,403,'forbidden','Esta área é exclusiva do dono da Sales Analyzer.');
   if(path.startsWith('finance')&&who.role!=='owner'){deny();return true;}
+  if(path.startsWith('client-invoices')&&who.role==='viewer'){deny();return true;}
   if(req.method!=='GET'&&who.role==='viewer'){deny();return true;}
+  if(await work.handle(req,res,path,url,who)||await targets.handle(req,res,path,url,who))return true;
   if(path==='crm'&&req.method==='GET'){json(res,200,list(url.searchParams));return true;}
   const match=/^crm(?:\/([^/]+)(\/activities)?)?$/.exec(path);
   if(match){
@@ -46,7 +52,7 @@ export function createInternalConsole({json,body,error,staff,companies}){
     if(b.kind==='task_done'){old.nextAction='';old.dueDay=null;}
     json(res,201,{deal:old,activities:activities.get(id)});return true;
    }
-   const made={...b,id:id??randomUUID(),amountCents:b.amountCents===null?null:String(b.amountCents),companyName:b.companyId?companies.get(b.companyId)?.name:null,responsibleName:staff.find(p=>p.id===b.responsibleId)?.name??null,manualStage:b.stage,stage:b.companyId&&['new','contact','proposal'].includes(b.stage)?'account_created':b.stage,version:(old?.version??0)+1,createdAt:old?.createdAt??stamp(),updatedAt:stamp()};
+   const made={priority:'normal',source:'',tags:[],description:'',expectedDay:null,closedAt:null,...old,...b,id:id??randomUUID(),amountCents:b.amountCents===null?null:String(b.amountCents),companyName:b.companyId?companies.get(b.companyId)?.name:null,responsibleName:staff.find(p=>p.id===b.responsibleId)?.name??null,manualStage:b.stage,stage:b.companyId&&['new','contact','proposal'].includes(b.stage)?'account_created':b.stage,version:(old?.version??0)+1,createdAt:old?.createdAt??stamp(),updatedAt:stamp()};
    deals.set(made.id,made);if(!activities.has(made.id))activities.set(made.id,[]);json(res,id?200:201,made);return true;
   }
   if(path==='finance'&&req.method==='GET'){const to=url.searchParams.get('to')??month;json(res,200,snapshot(url.searchParams.get('from')??to,to));return true;}
@@ -60,4 +66,5 @@ export function createInternalConsole({json,body,error,staff,companies}){
    map.set(id,s);json(res,f[2]?200:201,s);return true;
   }return false;
  };
+ handle.targets=targets.summary;return handle;
 }

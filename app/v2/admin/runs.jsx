@@ -10,11 +10,11 @@ import {count, durationText, runKindWords, runStatusWords, runsFromHash, runsHas
 import {plural, whenAgo} from "../../../lib/staff-rules.mjs";
 import {DetailPage} from "../../../src/ui/os/detail";
 import {Failed, Loading, TextAction} from "./parts";
+import {RunProgress} from "./run-progress";
+import {runProgress} from "../../../lib/run-progress-rules.mjs";
 import css from "./users.module.css";
 
 const stamp = at => at ? new Date(at).toLocaleString("pt-BR", {day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit", timeZone:"America/Sao_Paulo"}) : "—";
-/** How far a run is: a thin bar and the number, as the V1 draws it. */
-const Progress = ({run}) => <span className={css.progress}><i style={{"--done":run.percent + "%"}} data-status={run.status} aria-hidden="true" /><span>{run.percent}%</span></span>;
 
 /** One run, whole: where it stands, what it read, what failed, and the log of accounts and codes (never a conversation, a key or an address). */
 function RunDialog({id, close}) {
@@ -22,8 +22,8 @@ function RunDialog({id, close}) {
   return <ResponsiveDialog open size="md" title={run ? "Processamento de " + run.company : "Processamento"} description={run ? run.line + " · " + runKindWords(run.daily) : undefined} onClose={close}>
     {read.error && !read.data ? <Failed error={read.error} retry={read.retry} /> : !run ? <Loading label="Carregando o processamento…" /> : <div className={css.dialog + " " + css.users}>
       <dl className={css.facts}>
-        <div><dt>Situação</dt><dd><i className={css.chip} data-status={run.status}>{runStatusWords[run.status]}</i> · {stageWords[run.stage]} · {run.percent}%</dd></div>
-        <div><dt>Conversas</dt><dd>{count(run.conversations)} de {count(run.conversationsTotal)}{run.messages === null ? "" : " · " + count(run.messages) + " mensagens"}</dd></div>
+        <div><dt>Situação</dt><dd><RunProgress run={run} /></dd></div>
+        <div><dt>Conversas</dt><dd>{runProgress(run).conversations}{run.messages === null ? "" : " · " + count(run.messages) + " mensagens"}</dd></div>
         <div><dt>Tentativas e falhas</dt><dd>{run.attempts} {run.attempts === 1 ? "tentativa" : "tentativas"} · {plural(run.failures, "falha", "falhas")}</dd></div>
         <div><dt>Criada</dt><dd>{stamp(run.createdAt)}{run.finishedAt ? " · terminou " + stamp(run.finishedAt) + " (" + durationText(Math.round((Date.parse(run.finishedAt) - Date.parse(run.startedAt ?? run.createdAt)) / 1000)) + ")" : ""}</dd></div>
         {run.error && <div><dt>Erro</dt><dd>{run.error}</dd></div>}
@@ -69,7 +69,7 @@ export function Runs({route, base, attentionOnly = false}) {
             <tbody>{data.items.map(run => <tr key={run.id} data-open={state.open === run.id ? "" : undefined}>
               <th scope="row"><a href={"#contas/" + run.companyId}>{run.company}</a><small>{run.line} · {runKindWords(run.daily)}</small></th>
               <td><i className={css.chip} data-status={run.status}>{runStatusWords[run.status]}</i>{run.error && <small>{run.error}</small>}</td>
-              <td><Progress run={run} /><small>{stageWords[run.stage]} · {count(run.conversations)} de {count(run.conversationsTotal)} conversas</small></td>
+              <td><RunProgress run={run} /></td>
               <td data-num="">{run.messages === null ? "—" : count(run.messages)}</td>
               <td>{whenAgo(run.createdAt)}<small>{stamp(run.createdAt)}</small></td>
               <td data-end=""><Button size="sm" variant="secondary" aria-label={"Abrir o processamento de " + run.company + ", " + run.line} onClick={() => set({open:run.id}, true)}>Abrir</Button></td></tr>)}</tbody></table>}

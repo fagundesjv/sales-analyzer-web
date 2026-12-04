@@ -13,7 +13,7 @@ import {PersonActions} from "./people-actions";
 import css from "./users.module.css";
 
 const dayWord = days => days === 1 ? "1 dia" : days + " dias";
-function RenameDialog({person, close, done}) {
+export function RenameDialog({person, close, done}) {
   const action = useStaffAction(), [name, setName] = useState(person.name);
   return <ResponsiveDialog open size="sm" title={"Nome de " + person.name} onClose={close}>
     <form className={css.dialog} onSubmit={event => {event.preventDefault();action.run("users/" + person.id, "PATCH", {name:name.trim()}, done);}}>

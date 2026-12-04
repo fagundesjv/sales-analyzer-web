@@ -1,46 +1,64 @@
 "use client";
-import {useState} from 'react';
-import {Alert,BarChart,Button,Checkbox,ChartCard,ChartFigures,ChartState,Input,KanbanBoard,KanbanColumn,LeadCard,Select,StageIcon} from '@content-ventures/design-system/v3';
-import {ChartColumn,Plus,RefreshCw} from 'lucide-react';
+import {useEffect,useState} from 'react';
+import {Alert,Badge,BarChart,Button,Checkbox,ChartCard,ChartFigures,ChartState,DataTable,Input,Select,Tabs} from '@content-ventures/design-system/v3';
+import {CalendarDays,ChartColumn,Columns3,List,Plus,RefreshCw} from 'lucide-react';
 import {DetailPage} from '../../../src/ui/os/detail';
-import {useStaffRead} from '../../../lib/staff-client';
+import {useStaffAction,useStaffRead} from '../../../lib/staff-client';
 import {can} from '../../../lib/staff-rules.mjs';
-import {brl,crmStages,today} from '../../../lib/internal-console-rules.mjs';
+import {brl,crmStages} from '../../../lib/internal-console-rules.mjs';
+import {crmQuery,dateLabel,dueState,nextWork,taskKinds,taskPayload} from '../../../lib/crm-work-rules.mjs';
 import {Reading} from './parts';
 import {DealDialog} from './internal-crm-dialog';
-import css from './console.module.css';
+import {CrmPipeline} from './crm-pipeline';
+import {CrmSummary} from './crm-summary';
+import css from './crm.module.css';
+export {CrmSummary} from './crm-summary';
 
-export function CrmSummary({data}) {
- const counts=data.stages,open=Object.entries(counts).filter(([key])=>!['won','lost'].includes(key)).reduce((n,[,value])=>n+value,0);
- return <ChartCard titleAs="h2" title="Funil comercial" description="Carteira compartilhada da Sales Analyzer" figures={<ChartFigures items={[{label:'Negociações abertas',value:open,color:'green'},{label:'Contratadas',value:counts.won??0},{label:'Ações até hoje',value:data.due,color:data.due?'amber':'gray'},{label:'Valor aberto informado',value:brl(data.openAmountCents)}]} />}>
-  {Object.values(counts).reduce((n,x)=>n+x,0)===0?<ChartState kind="empty" title="O pipeline começa com o primeiro lead" />:<BarChart label="Negociações por etapa" orientation="horizontal" height={260} values="all" data={crmStages.map(s=>({key:s.value,label:s.label,values:{deals:counts[s.value]??0}}))} series={[{key:'deals',label:'Negociações',color:'green'}]} />}
- </ChartCard>;
+function Agenda({q,responsible,writable,open}){
+ const [status,setStatus]=useState('open'),[page,setPage]=useState(1),action=useStaffAction();
+ const params=new URLSearchParams({q,status,page:String(page)});if(responsible==='none')params.set('unassigned','true');else if(responsible)params.set('responsibleId',responsible);
+ const read=useStaffRead('crm/agenda?'+params);useEffect(()=>setPage(1),[q,responsible,status]);
+ return <section className={css.section}><div className={css.sectionHead}><div><h2>Agenda da equipe</h2><p className={css.muted}>Tarefas de toda a carteira, em ordem de prazo. Horário de Brasília.</p></div><Select label="Situação das tarefas" value={status} options={[{value:'open',label:'Pendentes'},{value:'done',label:'Concluídas'},{value:'canceled',label:'Canceladas'}]} onChange={setStatus} /></div>
+  {action.error&&<Alert tone="danger" compact>{action.error}</Alert>}
+  <Reading read={read}>{data=><><DataTable label="Agenda da equipe" rows={data.items} rowKey={t=>t.id} empty={<p className={css.empty}>Nenhuma tarefa neste recorte. Abra uma negociação e agende o próximo contato.</p>} columns={[
+   {key:'task',header:'Tarefa / negociação',render:t=><span className={css.cell}><b>{t.title}</b><Button size="sm" variant="ghost" onClick={()=>open(t.dealId)}>{t.dealTitle}</Button></span>},
+   {key:'due',header:'Prazo',render:t=><span className={css.cell}><Badge tone={status==='done'?'green':dueState(t.dueDay,t.dueTime)==='overdue'?'red':'gray'}>{dateLabel(t.dueDay)}{t.dueTime?' · '+t.dueTime:''}</Badge><small>{taskKinds.find(k=>k.value===t.kind)?.label}</small></span>},
+   {key:'person',header:'Responsável',render:t=>t.responsibleName??'Sem responsável'},
+   ...(writable?[{key:'action',header:'',render:t=><Button size="sm" variant="secondary" loading={action.pending} onClick={()=>action.run('crm/'+t.dealId+'/tasks/'+t.id,'PUT',{...taskPayload(t),status:t.status==='open'?'done':'open'},read.retry)}>{t.status==='open'?'Concluir':'Reabrir'}</Button>}]:[])
+  ]} /><Paging total={data.total} page={page} setPage={setPage} /></>}</Reading>
+ </section>;
 }
-export function InternalCrm({session}) {
- const [q,setQ]=useState(''),[archived,setArchived]=useState(false),[responsible,setResponsible]=useState(''),[stage,setStage]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState(null);
- const params=new URLSearchParams({q,page:String(page)});if(archived)params.set('archived','true');if(responsible)params.set('responsibleId',responsible);if(stage)params.set('stage',stage);
- const read=useStaffRead('crm?'+params),writable=can(session.staff.role,'operate');
- const filter=fn=>value=>{fn(value);setPage(1);};
- return <DetailPage icon={ChartColumn} title="CRM comercial" description="Todos trabalham na mesma carteira de leads e negociações da Sales Analyzer."
-  actions={<><Button variant="secondary" icon={RefreshCw} onClick={read.retry}>Atualizar</Button>{writable&&<Button icon={Plus} onClick={()=>setSelected('new')}>Novo lead</Button>}</>}>
-  {selected&&<DealDialog id={selected} team={read.data?.team??[]} staffId={session.staff.id} writable={writable} close={()=>setSelected(null)} done={()=>{setSelected(null);read.retry();}} onChanged={read.retry} />}
-  <div className={css.dashboard}><div className={css.toolbar}>
-   <label>Buscar no CRM<Input type="search" value={q} onChange={e=>filter(setQ)(e.target.value)} maxLength={120} placeholder="Empresa, pessoa, e-mail ou telefone" /></label>
-   <label>Responsável<Select label="Responsável" value={responsible} onChange={filter(setResponsible)} options={[{value:'',label:'Toda a equipe'},...(read.data?.team??[]).map(p=>({value:p.id,label:p.name}))]} /></label>
-   <label>Etapa<Select label="Etapa" value={stage} onChange={filter(setStage)} options={[{value:'',label:'Todas as etapas'},...crmStages]} /></label>
-  </div><Checkbox label="Ver negociações arquivadas" checked={archived} onChange={e=>{setArchived(e.target.checked);setPage(1);}} /><Reading read={read}>{data=><>
-   {read.error&&<Alert tone="danger" compact>{read.error.message}</Alert>}
-   <ChartFigures items={[{label:'Negociações',value:data.total},{label:'Contratadas',value:data.stages.won??0},{label:'Ações até hoje',value:data.due,color:data.due?'amber':'gray'},{label:'Valor aberto informado',value:brl(data.openAmountCents)}]} />
-   <p className={css.note}>Conta criada e análise feita são marcos automáticos da empresa vinculada. Abra um cartão para registrar atividades, mudar a etapa ou concluir a próxima ação.</p>
-   <div className={css.board}><KanbanBoard label="Pipeline compartilhado da equipe" fill>{crmStages.filter(s=>!stage||stage===s.value).map(s=>{
-    const items=data.items.filter(d=>d.stage===s.value);
-    return <KanbanColumn key={s.value} title={s.label} icon={<StageIcon kind={s.value==='won'?'done':s.value==='lost'?'lost':s.value==='new'?'todo':'progress'} />} count={data.stages[s.value]??0} countNoun={{singular:'negociação',plural:'negociações'}} width={290} empty={<p className={css.note}>Nenhuma negociação nesta página.</p>}>
-     {items.map(d=><LeadCard key={d.id} company={d.title} code={d.id.slice(0,6)} owner={d.responsibleName??'Sem responsável'} value={d.amountCents===null?null:Number(d.amountCents)/100}
-      origin={d.companyName??'Lead'} nextAction={d.nextAction?{label:d.nextAction+(d.dueDay?' · '+d.dueDay.split('-').reverse().join('/'):''),due:d.dueDay&&d.dueDay<today()?'overdue':d.dueDay===today()?'today':'later'}:null}
-      onOpen={()=>setSelected(d.id)} />)}
-    </KanbanColumn>;
-   })}</KanbanBoard></div>
-   <div className={css.actions}><span className={css.note}>{data.total} negociações · página {page} de {Math.max(1,Math.ceil(data.total/100))}</span><Button variant="secondary" disabled={page===1} onClick={()=>setPage(page-1)}>Anterior</Button><Button variant="secondary" disabled={page*100>=data.total} onClick={()=>setPage(page+1)}>Próxima</Button></div>
-  </>}</Reading></div>
+function Paging({total,page,setPage}){return <div className={css.pageEnd}><p className={css.muted}>{total} registros · página {page} de {Math.max(1,Math.ceil(total/100))}</p><div className={css.actions}><Button size="sm" variant="secondary" disabled={page===1} onClick={()=>setPage(page-1)}>Anterior</Button><Button size="sm" variant="secondary" disabled={page*100>=total} onClick={()=>setPage(page+1)}>Próxima</Button></div></div>;}
+function LeadList({data,open}){return <DataTable label="Negociações da equipe" rows={data.items} rowKey={d=>d.id} onRowClick={d=>open(d.id)} empty={<p className={css.empty}>Nenhuma negociação neste recorte.</p>} columns={[
+ {key:'title',header:'Negociação',render:d=><span className={css.cell}><b>{d.title}</b><small>{d.contact||d.source||'Contato não informado'}</small></span>},
+ {key:'stage',header:'Etapa',render:d=><Badge tone={d.stage==='won'?'green':d.stage==='lost'?'red':'gray'}>{crmStages.find(s=>s.value===d.stage)?.label}</Badge>},
+ {key:'amount',header:'Valor proposto',numeric:true,render:d=>brl(d.amountCents)},
+ {key:'responsible',header:'Responsável',render:d=>d.responsibleName??'Sem responsável'},
+ {key:'next',header:'Próxima ação',render:d=>{const n=nextWork(d);return <span className={css.cell}>{n?<><b>{n.label}</b><small>{dateLabel(n.day)}{n.time?' · '+n.time:''}</small></>:<Badge tone="amber">Sem próximo passo</Badge>}</span>;}},
+ {key:'priority',header:'Prioridade',render:d=><Badge tone={d.priority==='high'?'amber':'gray'}>{d.priority==='high'?'Alta':'Normal'}</Badge>}
+ ]} />;}
+function Performance({data}){
+ const p=data.performance;
+ return <div className={css.workspace}><CrmSummary data={data} />{p&&<div className={css.reportGrid}><ChartCard title="Carteira por responsável" description="Negociações abertas e contratadas no recorte atual"><BarChart label="Negociações por responsável" height={300} orientation="horizontal" values="all" data={p.team.map(t=>({key:t.id??'none',label:t.name,values:{open:t.open,won:t.won}}))} series={[{key:'open',label:'Abertas',color:'amber'},{key:'won',label:'Contratadas',color:'green'}]} /></ChartCard><ChartCard title="Origem das negociações" description="Distribuição da carteira compartilhada"><BarChart label="Negociações por origem" height={300} orientation="horizontal" data={p.sources.map((s,i)=>({key:String(i),label:s.name,values:{deals:s.count}}))} series={[{key:'deals',label:'Negociações',color:'green'}]} /></ChartCard></div>}<p className={css.muted}>Valores do CRM são propostas e negociações. Recebimentos e despesas ficam no Financeiro do dono.</p></div>;
+}
+export function InternalCrm({session}){
+ const [view,setView]=useState('board'),[f,setF]=useState({q:'',responsible:'',stage:'',priority:'',focus:'',archived:false,page:1}),[selected,setSelected]=useState(null);
+ const read=useStaffRead(crmQuery(f)),writable=can(session.staff.role,'operate'),set=(k,v)=>setF(x=>({...x,[k]:v,page:1}));
+ const team=read.data?.team??[];
+ return <DetailPage icon={ChartColumn} title="CRM comercial" description="Uma carteira compartilhada. Cada negociação com responsável, próximo passo e histórico."
+  actions={<><Button variant="secondary" icon={RefreshCw} onClick={read.retry}>Atualizar</Button>{writable&&<Button icon={Plus} onClick={()=>setSelected('new')}>Novo lead</Button>}</>}
+  tabs={<Tabs label="Visões do CRM" value={view} onChange={setView} items={[{value:'board',label:'Pipeline',icon:Columns3},{value:'list',label:'Lista',icon:List},{value:'agenda',label:'Agenda',icon:CalendarDays},{value:'performance',label:'Resultados',icon:ChartColumn}]} />}>
+  {selected&&<DealDialog key={selected} id={selected} team={team} staffId={session.staff.id} writable={writable} close={()=>setSelected(null)} done={()=>{setSelected(null);read.retry();}} onChanged={read.retry} />}
+  <div className={css.workspace}>
+   <div className={css.filters}><label>Buscar no CRM<Input type="search" value={f.q} onChange={e=>set('q',e.target.value)} maxLength={120} placeholder="Empresa, contato, origem ou etiqueta" /></label><label>Responsável<Select label="Responsável" value={f.responsible} onChange={v=>set('responsible',v)} options={[{value:'',label:'Toda a equipe'},{value:'none',label:'Sem responsável'},...team.map(p=>({value:p.id,label:p.name}))]} /></label>{view!=='agenda'&&<><label>Etapa<Select label="Etapa" value={f.stage} onChange={v=>set('stage',v)} options={[{value:'',label:'Todas as etapas'},...crmStages]} /></label><label>Prioridade<Select label="Prioridade no quadro" value={f.priority} onChange={v=>set('priority',v)} options={[{value:'',label:'Todas'},{value:'high',label:'Alta prioridade'},{value:'normal',label:'Normal'}]} /></label></>}</div>
+   {view==='agenda'?<Agenda q={f.q} responsible={f.responsible} writable={writable} open={setSelected} />:<>
+    <div className={css.focusRow}>{[{value:'',label:'Todas'},{value:'overdue',label:'Atrasadas'},{value:'today',label:'Para hoje'},{value:'missing',label:'Sem próximo passo'}].map(item=><Button key={item.value} size="sm" variant={f.focus===item.value?'primary':'secondary'} onClick={()=>set('focus',item.value)}>{item.label}</Button>)}<Checkbox label="Ver negociações arquivadas" checked={f.archived} onChange={e=>set('archived',e.target.checked)} /></div>
+    <Reading read={read}>{data=><>
+     <ChartFigures items={[{label:'Negociações no recorte',value:data.total},{label:'Valor aberto informado',value:brl(data.openAmountCents),color:'green'},{label:'Ações até hoje',value:data.due,color:data.due?'amber':'gray'},{label:'Sem próximo passo',value:data.missing??0,color:data.missing?'amber':'gray'}]} />
+     {view==='performance'?<Performance data={data} />:view==='list'?<LeadList data={data} open={setSelected} />:<CrmPipeline data={data} stage={f.stage} writable={writable} open={setSelected} changed={read.retry} />}
+     {view!=='performance'&&<Paging total={data.total} page={f.page} setPage={page=>setF(x=>({...x,page}))} />}
+    </>}</Reading>
+   </>}
+  </div>
  </DetailPage>;
 }

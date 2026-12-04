@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {chromium} from 'playwright';
+import {startOnboarding} from './fixtures/onboarding/server.mjs';
+import {watchContract} from './fixtures/onboarding/contract.mjs';
+import {recordApi} from './fixtures/onboarding/real.mjs';
+import {staffLogins} from './fixtures/onboarding/admin.mjs';
+const bundle=resolve(process.argv[2]),evidence='/tmp/zoe-crm-operation-evidence';await mkdir(evidence,{recursive:true});
+const contract=watchContract(resolve('tests/fixtures/onboarding/openapi-adm7.json'));recordApi(()=>{},call=>contract.look(call));
+const browser=await chromium.launch({channel:'chrome'});
+try{
+ for(const width of [1440,390])for(const role of ['owner','manager','viewer']){
+  const web=await startOnboarding(bundle,{host:'comercial.localhost',admin:true}),ctx=await browser.newContext({viewport:{width,height:1000},locale:'pt-BR',reducedMotion:'reduce'}),p=await ctx.newPage(),errors=[];
+  p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message));if(width===390)await p.addInitScript(()=>localStorage.setItem('sales-v2-integrated-theme','dark'));
+  try{
+   const login=staffLogins[role];await p.goto(web.origin+'/dashboard');await p.locator('#staff-email').fill(login.email);await p.locator('#staff-password').fill(login.password);await p.getByRole('button',{name:'Entrar',exact:true}).click();await p.locator('#factor-code').fill(web.adm.codeFor(login.email));await p.getByRole('button',{name:'Entrar',exact:true}).click();await p.getByRole('heading',{name:'Visão geral',level:1}).waitFor();
+   await p.goto(web.origin+'/dashboard#crm');await p.getByText('Horizonte Decoração',{exact:true}).waitFor();await p.screenshot({path:evidence+'/pipeline-'+role+'-'+width+'.png'});
+   if(role==='owner'&&width===1440){
+    const card=p.getByText('Ateliê Aurora',{exact:true}).locator('xpath=ancestor::article[1]');await card.focus();await p.keyboard.press('Space');await p.keyboard.press('ArrowRight');await p.keyboard.press('Space');
+    await p.waitForFunction(async()=>{const r=await fetch('/api/admin/crm?q=Ateliê');return (await r.json()).items[0]?.stage==='contact';});
+   }
+   await p.getByText('Horizonte Decoração',{exact:true}).click();let panel=p.getByRole('dialog',{name:'Horizonte Decoração',exact:true});if(role==='owner'&&width===1440){
+    await panel.getByRole('button',{name:'Editar negociação',exact:true}).click();await panel.locator('#crm-contact').fill('Rascunho não salvo');await panel.getByRole('button',{name:'Fechar painel',exact:true}).click();let confirm=p.getByRole('dialog',{name:'Descartar alterações?',exact:true});await confirm.getByRole('button',{name:'Continuar editando',exact:true}).click();assert.equal(await panel.locator('#crm-contact').inputValue(),'Rascunho não salvo');await panel.getByRole('button',{name:'Cancelar edição',exact:true}).click();confirm=p.getByRole('dialog',{name:'Descartar alterações?',exact:true});await confirm.getByRole('button',{name:'Descartar alterações',exact:true}).click();await panel.getByRole('button',{name:'Editar negociação',exact:true}).waitFor();
+   }
+   await panel.getByRole('tab',{name:/Tarefas/}).click();await panel.getByText('Revisar proposta com o gestor',{exact:true}).waitFor();
+   if(role!=='viewer'){
+    await panel.getByRole('button',{name:'Nova tarefa',exact:true}).click();let modal=p.getByRole('dialog',{name:'Nova tarefa',exact:true});await modal.locator('#crm-work-title').fill('Ligar para confirmar decisão');await modal.locator('#crm-work-time').fill('16:45');await modal.getByRole('button',{name:'Salvar tarefa',exact:true}).click();await modal.waitFor({state:'hidden'});await panel.getByText('Ligar para confirmar decisão',{exact:true}).waitFor();
+    await panel.getByRole('button',{name:'Concluir Ligar para confirmar decisão',exact:true}).click();await panel.getByRole('button',{name:'Reabrir Ligar para confirmar decisão',exact:true}).waitFor();
+    await panel.getByRole('button',{name:'Reabrir Ligar para confirmar decisão',exact:true}).click();await panel.getByRole('button',{name:'Concluir Ligar para confirmar decisão',exact:true}).waitFor();
+    await panel.getByRole('tab',{name:/Propostas/}).click();await panel.getByRole('button',{name:'Nova proposta',exact:true}).click();modal=p.getByRole('dialog',{name:'Nova proposta',exact:true});await modal.locator('#crm-work-title').fill('Plano comercial anual');await modal.locator('#crm-work-amount').fill('1800');await modal.locator('#crm-work-url').fill('https://example.test/proposta');await modal.locator('#crm-work-description').fill('Implantação e acompanhamento.\nCondições revisadas com o cliente.');await modal.getByRole('button',{name:'Salvar proposta',exact:true}).click();await modal.waitFor({state:'hidden'});await panel.getByText('Plano comercial anual',{exact:true}).waitFor();await p.screenshot({path:evidence+'/deal-'+role+'-'+width+'.png'});
+   }else assert.equal(await panel.getByRole('button',{name:'Nova tarefa'}).count(),0);
+   await panel.getByRole('button',{name:'Fechar painel',exact:true}).click();await panel.waitFor({state:'hidden'});await p.getByRole('tab',{name:'Agenda',exact:true}).click();await p.getByRole('heading',{name:'Agenda da equipe',exact:true}).waitFor();await p.getByText('Revisar proposta com o gestor',{exact:true}).waitFor();
+   await p.goto(web.origin+'/dashboard#resultados');await p.getByRole('heading',{name:'Resultados dos clientes',level:1}).waitFor();await p.getByRole('table',{name:'Resultados por empresa'}).waitFor();
+   assert.equal(await p.getByRole('table',{name:'Resultados por empresa'}).getByRole('switch').count(),0,'A tabela de resultados não deve suspender acessos');
+   await p.screenshot({path:evidence+'/clients-'+role+'-'+width+'.png'});
+   if(role==='owner'){
+    const company=await p.evaluate(async()=>{const r=await fetch('/api/admin/desk/results?filter=won');return (await r.json()).items[0];});
+    await p.goto(web.origin+'/dashboard#resultados/cobrancas?empresa='+company.id);await p.getByRole('button',{name:'Nova meta',exact:true}).click();let modal=p.getByRole('dialog',{name:'Nova meta de retorno',exact:true});
+    await modal.getByRole('combobox',{name:'Empresa da meta'}).click();await p.getByRole('option',{name:company.name,exact:true}).click();await modal.locator('#target-label').fill('Adesão de teste');await modal.locator('#target-investment').fill('1');await modal.getByRole('button',{name:'Salvar meta',exact:true}).click();await modal.waitFor({state:'hidden'});
+    await p.getByRole('button',{name:'Registrar cobrança',exact:true}).click();modal=p.getByRole('dialog',{name:'Registrar cobrança',exact:true});await modal.getByRole('button',{name:'Registrar cobrança',exact:true}).click();await modal.waitFor({state:'hidden'});await p.getByText('Cobrança registrada',{exact:true}).last().waitFor();
+    await p.getByRole('button',{name:'Confirmar recebimento',exact:true}).click();modal=p.getByRole('dialog',{name:'Confirmar recebimento',exact:true});await modal.locator('#charge-reference').fill('Comprovante de exemplo');await modal.getByRole('button',{name:'Confirmar recebimento',exact:true}).click();await modal.waitFor({state:'hidden'});await p.getByText('Recebido',{exact:true}).last().waitFor();await p.screenshot({path:evidence+'/targets-'+width+'.png'});
+   }else{
+    assert.equal(await p.getByRole('tab',{name:'Metas e cobranças',exact:true}).count(),0);assert.equal(await p.evaluate(async()=>(await fetch('/api/admin/finance/targets')).status),403);
+   }
+   assert.deepEqual(errors,[]);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'horizontal page overflow');console.log('OK',role,width);
+  }catch(e){await p.screenshot({path:evidence+'/failure-'+role+'-'+width+'.png'});console.log(await p.locator('body').innerText());console.log(errors);throw e;}finally{await ctx.close();await web.close();}
+ }
+ assert.deepEqual(contract.report(),[]);console.log('CRM, gestão de clientes, metas de retorno e permissões conferidos.');
+}finally{await browser.close();}
