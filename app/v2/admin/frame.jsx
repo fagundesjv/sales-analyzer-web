@@ -8,7 +8,7 @@ import {BarActions, BarTitle, OsShell, SheetPage} from "../../../src/ui/os/shell
 import {AccountButton, AreaMenu, FairSwitch} from "../../../src/ui/os/shell/column";
 import {IconAction} from "../../../src/ui/os/icon-action";
 import {useStaffRead} from "../../../lib/staff-client";
-import {clock, reserveWarning, roles, routeOf} from "../../../lib/staff-rules.mjs";
+import {clock, internalAreaAllowed, reserveWarning, roles, routeOf} from "../../../lib/staff-rules.mjs";
 import css from "./staff.module.css";
 import {ExampleDot, TextAction} from "./parts";
 import {AccountAccess} from "./account-access";
@@ -16,15 +16,16 @@ import {ClientAccountSearch} from "./account-search";
 import {clientAccountSearch} from "../../../lib/client-account-search.mjs";
 
 const area = (id, label, icon) => ({id, label, icon, href:"#" + id});
-const titles = {geral:"Visão geral", erros:"Erros e alertas", contas:"Contas de clientes", usuarios:"Usuários", zoe:"Zoe", ajustes:"Ajustes"};
+const titles = {geral:"Visão geral", erros:"Erros e alertas", contas:"Contas de clientes", usuarios:"Usuários", crm:"CRM comercial", financeiro:"Financeiro", zoe:"Zoe", ajustes:"Ajustes"};
 
 /**
- * The menu of the V1's Central, in its groups: the overview and the alerts first, then Gestão and Inteligência. The V1's Comercial stays out of the V2 (owner, 2026-12-03).
+ * The menu of the V1's Central, in its groups: the overview and the alerts first, then Gestão and Inteligência. The internal shared CRM is available to the commercial team (owner, 2026-12-04).
  * `soon`: the screen is not in the V2 yet; the menu lists it only on the preview (where the V1's whole menu is shown), never in the product.
  */
 export const menu = [
   {id:"inicio", items:[{id:"geral", label:"Visão geral", icon:LayoutDashboard, href:"#geral"}, {id:"erros", label:"Erros e alertas", icon:TriangleAlert, href:"#erros"}]},
-  {id:"gestao", label:"Gestão", items:[{id:"painel", label:"Painel das contas", icon:Gauge, href:"#contas/painel"}, {id:"contas", label:"Contas de clientes", icon:Building2, href:"#contas"}, {id:"usuarios", label:"Usuários", icon:Users, href:"#usuarios"}, {id:"financeiro", label:"Financeiro", icon:Banknote, href:"#financeiro", soon:true}]},
+  {id:"gestao", label:"Gestão", items:[{id:"painel", label:"Painel das contas", icon:Gauge, href:"#contas/painel"}, {id:"contas", label:"Contas de clientes", icon:Building2, href:"#contas"}, {id:"usuarios", label:"Usuários", icon:Users, href:"#usuarios"}, {id:"financeiro", label:"Financeiro", icon:Banknote, href:"#financeiro"}]},
+  {id:"comercial", label:"Comercial", items:[{id:"crm",label:"CRM compartilhado",icon:ChartColumn,href:"#crm"}]},
   {id:"inteligencia", label:"Inteligência", items:[{id:"relatorios", label:"Relatórios", icon:FileText, href:"#relatorios", soon:true}, {id:"zoe", label:"Zoe", icon:Sparkles, href:"#zoe"}, {id:"processamentos", label:"Processamentos", icon:ChartColumn, href:"#zoe/processamentos"}, {id:"motor", label:"Motor da Zoe", icon:Activity, href:"#zoe/motor"}]}
 ];
 /** The screens of the V1 that the V2 does not have yet, by the first part of their address. */
@@ -84,9 +85,9 @@ export function StaffFrame({session, route, dark, changeTheme, signOut, onEndSup
   const preview = useStaffRead("preview/desk"), examples = Boolean(preview.data?.examples), companies = useStaffRead("companies");
   const search = () => setSearchOpen(true);
   // The product lists only what has a screen; the preview lists the V1's whole menu, the missing ones with a quiet dot.
-  const groups = menu.map(group => ({...group, items:group.items.filter(item => examples || !item.soon).map(item => ({id:item.id, label:item.label, icon:item.icon, href:item.href, example:item.soon}))})).filter(group => group.items.length);
+  const groups = menu.map(group => ({...group, items:group.items.filter(item => internalAreaAllowed(session.staff.role, item.id === "processamentos" || item.id === "motor" ? "zoe" : item.id) && (examples || !item.soon)).map(item => ({id:item.id, label:item.label, icon:item.icon, href:item.href, example:item.soon}))})).filter(group => group.items.length);
   const icons = groups.flatMap(group => group.items).map(item => ({id:item.id, label:item.label, icon:item.icon, href:item.href, soon:item.example}));
-  const phoneAreas = [area("geral", "Visão geral", LayoutDashboard), area("contas", "Contas", Building2), area("usuarios", "Usuários", Users), area("zoe", "Zoe", Sparkles), area("ajustes", "Ajustes", Settings2)];
+  const phoneAreas = [area("geral", "Visão geral", LayoutDashboard), area("contas", "Contas", Building2), area("usuarios", "Usuários", Users), area("crm", "CRM", ChartColumn), area("ajustes", "Ajustes", Settings2)];
   const lower = [area("ajustes", "Ajustes", Settings2)];
   const current = page === "zoe" && ["processamentos", "motor"].includes(here.id) || page === "contas" && here.id === "painel" ? here.id : page;
   const [group, label] = crumbOf(page, here);

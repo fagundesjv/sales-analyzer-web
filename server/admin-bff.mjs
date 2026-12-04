@@ -3,6 +3,8 @@
 import {isIP} from "node:net";
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const routes = [
+  ["GET","crm"], ["POST","crm"], ["GET","crm/" + uuid], ["PUT","crm/" + uuid], ["POST","crm/" + uuid + "/activities"],
+  ["GET","finance"], ["POST","finance/services"], ["PUT","finance/services/" + uuid], ["PUT","finance/services/" + uuid + "/cost"], ["POST","finance/entries"], ["PUT","finance/entries/" + uuid], ["PUT","finance/settings"],
   ["POST","auth/session"], ["POST","auth/activation"], ["GET","session"], ["DELETE","session"],
   ["GET","team"], ["POST","team"], ["GET","team/managers"], ["PATCH","team/" + uuid], ["POST","team/" + uuid + "/code"],
   ["POST","factor/secret"], ["POST","factor"], ["POST","team/" + uuid + "/factor-reset"],
@@ -27,6 +29,8 @@ const page = value => /^[1-9][0-9]{0,4}$/.test(value), limit = value => /^[1-9][
 const text = max => value => value.length <= max && !value.includes("\0");
 const period = {days:days(["1","7","14","30","90"]), from:date, to:date, all:only("true")};
 const queryRules = [
+  [/^crm$/, {archived:only("true"),q:text(120),stage:only("new","contact","proposal","account_created","analysis_done","follow_up","won","lost"),responsibleId:id,page}],
+  [/^finance$/, {from:value => /^20\d\d-(0[1-9]|1[012])$/.test(value),to:value => /^20\d\d-(0[1-9]|1[012])$/.test(value)}],
   [new RegExp("^companies/" + uuid + "/(?:report|attendance)$"), {days:days(["7","30","90"])}],
   [new RegExp("^companies/" + uuid + "/sales$"), {days:days(["7","30","90"]), page}],
   [new RegExp("^companies/" + uuid + "/lines/" + uuid + "/members/" + uuid + "$"), {confirm:only("true")}],
