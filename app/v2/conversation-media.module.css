@@ -1,0 +1,27 @@
+/* Attachments are messages, using the existing inbound/outbound bubble treatment. */
+:global([data-out]):has(> .file) { width: 340px; min-width: 0; }
+.file { display: grid; gap: 0; width: 100%; min-width: 0; max-width: 100%; padding: 5px; border: 1px solid var(--line); border-radius: 3px 15px 15px; background: var(--raised); color: var(--ink); overflow: hidden; }
+.file[data-out="true"] { border-radius: 15px 3px 15px 15px; background: var(--selected); border-color: var(--selection-line); }
+.file[data-kind="document"] { padding: 5px 3px; }
+.file audio { display: block; width: 100%; height: 48px; }
+.voice { min-width: 0; padding: 0 3px 4px; }
+.mediaMeta { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 1px 4px 0 7px; color: var(--muted); font: var(--t-caption); }
+.mediaMeta > span { display: inline-flex; align-items: center; gap: 5px; }
+.picture { padding: 0; height: auto; width: 100%; max-width: 100%; border-radius: 10px; overflow: hidden; }
+.picture img { display: block; width: 100%; max-height: 300px; object-fit: contain; }
+.video { overflow: hidden; border-radius: 10px; min-width: 0; }
+.caption, .transcript { padding: 7px 10px; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--t-body); line-height: 1.55; }
+.reading { margin: 2px 6px 0; border-top: 1px solid var(--line); }
+.transcript { padding: 0 0 6px; }
+.status { display: grid; grid-template-columns: 24px minmax(0,1fr); align-items: center; gap: 10px; padding: 12px 10px; color: var(--muted); font: var(--t-small); }
+.statusActions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
+.expanded { display: block; max-width: 100%; max-height: 70dvh; margin-inline: auto; object-fit: contain; }
+.pdf { display: grid; gap: 12px; min-width: 0; }
+.pdfPage { position: relative; width: 100%; min-height: 180px; max-height: 65dvh; overflow: auto; background: white; }
+.pdfPage canvas { display: block; width: 100%; height: auto; }
+.pdfLoading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); background: var(--raised); font: var(--t-small); }
+.pdfPages { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--muted); font: var(--t-small); }
+.pdfStatus { padding: 24px 12px; color: var(--muted); font: var(--t-small); text-align: center; }
+.textPreview { margin: 0; padding: 16px; max-height: 65dvh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--raised); color: var(--ink); font-size: 13px; }
+.documentFallback { display: grid; justify-items: center; gap: 12px; padding: 32px 12px; text-align: center; overflow-wrap: anywhere; }
+.documentFallback > span { color: var(--muted); font: var(--t-small); }

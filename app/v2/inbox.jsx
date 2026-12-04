@@ -153,7 +153,7 @@ function Thread({item, context, session, refresh, focus, evidence, initialOpport
         const highlighted = entry.evidence && encodeURIComponent(msg.externalId) === evidence;
         const day = firstOfDay.get(index);
         return <Fragment key={entry.key}>{day && <p className={view.day} data-day role="separator">{day}</p>}
-          <ConversationMessage message={msg} outbound={outbound} highlighted={highlighted} citedRef={cited}
+          <ConversationMessage message={msg} conversationId={item.id} context={context} outbound={outbound} highlighted={highlighted} citedRef={cited}
             className={row.impact ? cut.impact : ""} meta={<>{outbound ? "Equipe" : "Cliente"} · {timeOf(entry.at)}
               {entry.receipt && " · "+receiptLabel(entry.receipt.status,info?.mode)}</>} />
         </Fragment>;
