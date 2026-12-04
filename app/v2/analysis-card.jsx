@@ -1,6 +1,6 @@
 "use client";
 import {useState} from "react";
-import {Badge, Button} from "@content-ventures/design-system/v3";
+import {Badge, Button, ButtonLink} from "@content-ventures/design-system/v3";
 import {Check, Copy, Eye} from "lucide-react";
 import {money} from "../../lib/operation";
 import {inboxHref} from "../../lib/inbox";
@@ -37,7 +37,7 @@ function CopyReply({text}) {
     <small className={css.muted}>Cole no WhatsApp do celular.</small></>;
 }
 /** The suggested message lives in the conversation, right above the reply (owner, 30/11): the words, where they came from, and one button. */
-export function ReplyDock({item, onUseReply, onWrite, refresh, context, title = "Sugestão da Zoe", children}) {
+export function ReplyDock({item, onUseReply, onWrite, refresh, update, context, title = "Sugestão da Zoe", children}) {
   const reply = item.analysis?.reply;
   const has = reply && !(reply.state === "unavailable" && !item.pendingRevision);
   // Refused by the quality check (it only postponed, or asked the client to repeat): say so, the team writes this one (owner, 01/12/2026).
@@ -55,14 +55,15 @@ export function ReplyDock({item, onUseReply, onWrite, refresh, context, title = 
     <div className={css.dockLayout}>
       <div className={css.dockCard}>
         <div className={css.dockIdentity}><img src="/assets/idle_thumbnail.png" width="24" height="24" alt="" />
-          <h4 className={css.dockLabel}>{stale ? "Sugestão desatualizada" : title}</h4></div>
-        {ready ? <p>{reply.text}</p> : <p className={css.muted} role="status">{stale ? "Atualize para ver a nova sugestão." : (replyView(item.analysis).kind === "note" ? replyView(item.analysis).text : replyWaiting.unavailable)}</p>}
+          <h4 className={css.dockLabel}>{stale ? update?.title || "Sugestão desatualizada" : title}</h4></div>
+        {ready ? <p>{reply.text}</p> : <p className={css.muted} role="status">{stale ? update?.message || "Atualize para ver a nova sugestão." : (replyView(item.analysis).kind === "note" ? replyView(item.analysis).text : replyWaiting.unavailable)}</p>}
         {ready && (sources.length < ids.length || (ids.length === 0 && memory.length === 0)) && <small className={css.muted} role="status">Parte das fontes da sugestão está fora desta leitura. Confira a conversa antes de usar o texto.</small>}
         {context && ready && <MemoryLinks context={context} sources={item.analysis?.memorySources} />}
       </div>
       <div className={css.dockActions}>
         {ready ? (onUseReply ? <Button size="sm" variant="primary" onClick={() => onUseReply(reply.text)}>Usar na resposta</Button> : <CopyReply text={reply.text} />)
-          : refresh && reply.state !== "writing" && <Button size="sm" variant="secondary" onClick={() => refresh()}>Atualizar sugestão</Button>}
+          : refresh && (stale || reply.state !== "writing") && <Button size="sm" variant="secondary" loading={update?.pending} disabled={update?.pending} onClick={() => refresh()}>{update?.pending ? "Atualizando sugestão" : "Atualizar sugestão"}</Button>}
+        {!ready && update?.href && <ButtonLink size="sm" variant="secondary" href={update.href}>{update.label}</ButtonLink>}
         {onWrite && !ready && <Button size="sm" variant="secondary" onClick={onWrite}>Escrever resposta</Button>}
       </div>
     </div>
