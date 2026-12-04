@@ -29,9 +29,9 @@ const ratio = (page, selector) => page.locator(selector).first().evaluate(el => 
 });
 const thread = page => page.getByRole("region",{name:"Mensagens da conversa"});
 // The conversation is the chat (messages and composer) with the reading of the Zoe beside it; on a narrow screen they are two panes with a switch. The summary of the cut is the head of the reading.
-const reading = async page => {const pane = page.getByRole("button",{name:"Leitura da Zoe",exact:true});if (await pane.isVisible().catch(() => false)) await pane.click();return page.getByRole("complementary",{name:"Leitura da Zoe"});};
+const reading = async page => {const pane = page.getByRole("button",{name:"O que fazer",exact:true});if (await pane.isVisible().catch(() => false)) await pane.click();return page.getByRole("complementary",{name:"Leitura da Zoe"});};
 const chat = async page => {const pane = page.getByRole("button",{name:"Conversa",exact:true});if (await pane.isVisible().catch(() => false)) await pane.click();};
-const sequence = log => log.evaluate(el => [...el.children].map(child => child.matches("[data-cutoff]") ? "linha" : child.matches("[data-pace-cut]") ? "corte" : child.matches("[data-out]") ? (child.querySelector("p")?.textContent ?? "").slice(0,14) : "-"));
+const sequence = log => log.evaluate(el => [...el.children].filter(child => !child.hasAttribute("data-day")).map(child => child.matches("[data-cutoff]") ? "linha" : child.matches("[data-pace-cut]") ? "corte" : child.matches("[data-out]") ? (child.querySelector("p")?.textContent ?? "").slice(0,14) : "-"));
 const row = (page, name) => page.locator('a[href^="#entrada/todos/"]').filter({hasText:name});
 
 const web = await startOnboarding(bundle,{host});
@@ -47,29 +47,22 @@ try {
       assert.deepEqual(looks.map(x => x[1]),["12px","12px"],label + ": a marca tem o tamanho da linha de cima");assert.notEqual(looks[0][2],looks[1][2],label + ": esperando é verde, respondida é cinza");
       assert.ok(await ratio(page,'[data-pace-mark="waiting"]') >= 4.5 && await ratio(page,'[data-pace-mark="answered"]') >= 4.5,label + ": as marcas são legíveis");
       await t.clean(label + " lista");
-      const choices = page.getByRole("group",{name:"Filtro da caixa"});assert.deepEqual(await choices.getByRole("button").allInnerTexts(),["Todas","Favoritas","Passou do tempo"],label + ": é a terceira opção da linha");
-      const toggle = choices.getByRole("button",{name:"Passou do tempo"});assert.equal(await toggle.getAttribute("aria-pressed"),"false");
-      await toggle.click();await row(page,"Bianca Rocha").waitFor({state:"detached"});assert.equal(await page.locator('a[href^="#entrada/todos/"]').count(),2);
+      // The shortcuts of the list (Precisam de você, Todas, Favoritas); "Passou do tempo da loja" lives in "Filtros" and shows as a chip.
+      const choices = page.getByRole("group",{name:"Atalhos da caixa"});assert.deepEqual((await choices.getByRole("button").allInnerTexts()).map(x => x.replace(/\d+/g,"").trim()),["Precisam de você","Todas","Favoritas"],label + ": os três atalhos");
+      const passed = async () => {await page.getByRole("button",{name:/^Filtros/}).click();await page.getByRole("button",{name:/^Depois do ponto de corte/}).click();};
+      await passed();await row(page,"Bianca Rocha").waitFor({state:"detached"});assert.equal(await page.locator('a[href^="#entrada/todos/"]').count(),2);
       assert.equal(new URL(page.url()).searchParams.get("passou"),"1","o filtro entra no endereço");
-      await page.reload();await row(page,"Marina Costa").waitFor();assert.equal(await page.getByRole("group",{name:"Filtro da caixa"}).getByRole("button",{name:"Passou do tempo"}).getAttribute("aria-pressed"),"true","volta ao recarregar");assert.equal(await page.locator('a[href^="#entrada/todos/"]').count(),2);
-      // It combines with the search; choosing another view of the row takes it out of the address.
+      await page.reload();await row(page,"Marina Costa").waitFor();await page.getByRole("button",{name:"Tirar o filtro Depois do ponto de corte"}).waitFor();assert.equal(await page.locator('a[href^="#entrada/todos/"]').count(),2,"volta ao recarregar");
+      // It combines with the search; choosing a shortcut takes it out of the address.
       await page.getByPlaceholder("Buscar conversas…").fill("marina");await page.waitForFunction(() => document.querySelectorAll('a[href^="#entrada/todos/"]').length === 1);assert.equal(await row(page,"Marina Costa").count(),1);await page.getByPlaceholder("Buscar conversas…").fill("");await page.waitForFunction(() => document.querySelectorAll('a[href^="#entrada/todos/"]').length === 2);
       await choices.getByRole("button",{name:"Favoritas"}).click();await page.getByText("Nenhuma conversa encontrada").waitFor();assert.equal(await page.locator('a[href^="#entrada/todos/"]').count(),0);
-      assert.equal(new URL(page.url()).searchParams.has("passou"),false);assert.equal(await toggle.getAttribute("aria-pressed"),"false");
-      await page.getByRole("button",{name:"Mostrar todas"}).click();await row(page,"Bianca Rocha").waitFor();assert.equal(await choices.getByRole("button",{name:"Todas"}).getAttribute("aria-pressed"),"true");
-      // By keyboard.
-      await toggle.focus();await page.keyboard.press("Space");await row(page,"Bianca Rocha").waitFor({state:"detached"});await choices.getByRole("button",{name:"Todas"}).focus();await page.keyboard.press("Space");await row(page,"Bianca Rocha").waitFor();
-      // The Radar shows the mark, and reads the same list.
-      await page.goto(web.origin + "/#radar");await page.reload();await page.locator("[data-pace-mark]").first().waitFor();assert.equal(await page.locator("[data-pace-mark]").count(),2);await t.clean(label + " radar");
-      // The Radar has the same option, with the same address, and asks the API for it.
-      const radarChoices = page.getByRole("group",{name:"Situação da negociação"}), asked = [];page.on("request",request => {if (/passedStorePace=true/.test(request.url())) asked.push(new URL(request.url()).pathname);});
-      const radarPassed = radarChoices.getByRole("button",{name:"Passou do tempo"});assert.equal(await radarPassed.getAttribute("aria-pressed"),"false");await radarPassed.click();
-      await page.waitForFunction(() => document.querySelectorAll("[data-pace-mark]").length === 2 && !/Paulo Siqueira|Bianca Rocha/.test(document.body.innerText));assert.deepEqual([...new Set(asked)],["/api/v2/radar"],label + ": o Radar pede ao API");
-      assert.equal(new URL(page.url()).searchParams.get("passou"),"1","o filtro do Radar entra no endereço");await page.reload();await page.locator("[data-pace-mark]").first().waitFor();assert.equal(await radarChoices.getByRole("button",{name:"Passou do tempo"}).getAttribute("aria-pressed"),"true","volta ao recarregar");
-      await radarChoices.getByRole("button",{name:"Todas"}).click();await page.getByText("Paulo Siqueira").first().waitFor();assert.equal(new URL(page.url()).searchParams.has("passou"),false);
+      assert.equal(new URL(page.url()).searchParams.has("passou"),false);
+      await page.getByRole("button",{name:"Mostrar todas"}).click();await row(page,"Bianca Rocha").waitFor();assert.equal(await choices.getByRole("button",{name:/^Todas/}).getAttribute("aria-pressed"),"true");
+      // The chip closes the filter.
+      await passed();await row(page,"Bianca Rocha").waitFor({state:"detached"});await page.getByRole("button",{name:"Tirar o filtro Depois do ponto de corte"}).click();await page.waitForFunction(() => !/passou=1/.test(location.href));
       await t.close();}
     // The conversation that was answered: the line sits at its instant, then the cut, and what came after carries the impact.
-    {const t = await open(web,{width,dark,as:"corte-lista"}), {page} = t;await page.goto(web.origin + "/#entrada");await row(page,"Rafael Nunes").click();
+    {const t = await open(web,{width,dark,as:"corte-lista"}), {page} = t;await page.goto(web.origin + "/#entrada");await row(page,"Rafael Nunes").click();await page.locator('article[aria-label="Atendimento de Rafael Nunes"]').waitFor();
       const log = thread(page), rule = log.locator("[data-cutoff]");await rule.waitFor();
       assert.equal(await rule.getByText("Passou do tempo da loja").count(),1);assert.match(await rule.locator("time").innerText(),/\d\d:\d\d/);
       assert.match(await rule.innerText(),/Depois do primeiro retorno, a loja responde em cerca de 5 minutos dentro do expediente\. Depois desta linha é onde a Zoe gera impacto\./);
@@ -111,7 +104,7 @@ try {
   // Provisional, empty, a seller, and the key off.
   {const t = await open(web,{as:"corte-prov"}), {page} = t;await page.goto(web.origin + "/#dashboard");const card = page.getByRole("region",{name:"Ponto de corte"});await card.waitFor();
     assert.match(await card.innerText(),/provisório · 12 conversas/);assert.match(await card.innerText(),/Das 12 conversas que pararam sem venda antes da Zoe:/);await t.close();}
-  {const t = await open(web,{as:"corte-vazio"}), {page} = t;await page.goto(web.origin + "/#dashboard");await page.getByText("Oportunidades no Radar").waitFor();await page.waitForTimeout(500);assert.equal(await page.getByRole("region",{name:"Ponto de corte"}).count(),0,"corte nulo: o card não aparece");await t.close();}
+  {const t = await open(web,{as:"corte-vazio"}), {page} = t;await page.goto(web.origin + "/#dashboard");await page.getByRole("region",{name:"Para agir agora"}).waitFor();await page.waitForTimeout(500);assert.equal(await page.getByRole("region",{name:"Ponto de corte"}).count(),0,"corte nulo: o card não aparece");await t.close();}
   {const t = await open(web,{as:"corte-vendedor"}), {page} = t;await page.goto(web.origin + "/#dashboard");const card = page.getByRole("region",{name:"Ponto de corte"});await card.waitFor();
     assert.deepEqual(await card.locator("dt").allInnerTexts(),["duração média de uma conversa sem venda","das conversas sem venda foram abandonadas","1 venda recuperada depois do corte","0 vendas fechadas antes do corte"],"o vendedor só vê as vendas dele");
     assert.deepEqual(await card.locator("dd").allInnerTexts(),["8 h","42%","R$ 625","R$ 0"]);await page.goto(web.origin + "/#entrada");await row(page,"Marina Costa").waitFor();assert.equal(await page.locator("[data-pace-mark]").count(),2);await t.close();}
@@ -119,7 +112,7 @@ try {
     await page.goto(web.origin + "/#entrada");await row(page,"Marina Costa").waitFor();
     assert.equal(await page.locator("[data-pace-mark]").count(),0);assert.equal(await page.getByRole("button",{name:"Passou do tempo"}).count(),0,"sem a chave, sem filtro");
     await row(page,"Marina Costa").click();await thread(page).waitFor();assert.equal(await page.locator("[data-cutoff],[data-pace-cut]").count(),0,"sem a chave, a conversa é só as mensagens");
-    await page.goto(web.origin + "/#dashboard");await page.getByText("Oportunidades no Radar").waitFor();assert.equal(await page.getByRole("region",{name:"Ponto de corte"}).count(),0);
+    await page.goto(web.origin + "/#dashboard");await page.getByRole("region",{name:"Para agir agora"}).waitFor();assert.equal(await page.getByRole("region",{name:"Ponto de corte"}).count(),0);
     assert.equal(calls.some(call => /cut-point|passedStorePace/.test(call)),false,"sem a chave, nada do corte é pedido: " + calls.join(" "));await t.close();}
   // Whose the sale is: after the cut, the assistant's; before it, the team's.
   for (const [as, title] of [["corte-ganho","Ganho com a Zoe"],["corte-ganho-equipe","Ganho da equipe"]]) {

@@ -268,3 +268,28 @@
     transition-property: none !important;
   }
 }
+
+/* The action colour is the green of the brand mark (owner, 30/11): every filled call to action of the product,
+   with dark ink on it (12:1 on #b7e78e), in the light and in the dark look. */
+.mono {
+  --cta: #b7e78e;
+  --cta-hover: #a5dc74;
+  --cta-pressed: #94d060;
+  --cta-ink: #151515;
+}
+.mono :is(button, a)[data-variant="primary"] {
+  color: var(--cta-ink);
+  background: var(--cta);
+  border-color: var(--cta);
+}
+.mono :is(button, a)[data-variant="primary"]:where(:hover):where(:not(:disabled, [aria-disabled="true"], [aria-busy="true"])) {
+  background: var(--cta-hover);
+  border-color: var(--cta-hover);
+}
+.mono :is(button, a)[data-variant="primary"]:where(:active):where(:not(:disabled, [aria-disabled="true"], [aria-busy="true"])) {
+  background: var(--cta-pressed);
+  border-color: var(--cta-pressed);
+}
+
+/* One corner for every button of the product (owner, 30/11): the pill shape takes the same radius as the rest. */
+.mono :is(button, a)[data-variant], .mono :is(button, a)[data-shape="pill"] { --btn-radius: var(--r-md); }

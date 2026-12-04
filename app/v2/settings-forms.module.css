@@ -70,3 +70,7 @@
   .paste textarea { font-size: 16px; }
   .form [data-size], .account label [data-size] { min-height: 44px; }
 }
+/* One day at a time: the closed days show their hours in a line (owner, 01/12/2026). */
+.dayLine { display: grid; grid-template-columns: 96px 1fr auto; align-items: center; gap: 12px; min-height: 44px; padding: 4px 0; border-bottom: 1px solid var(--line-soft); }
+.dayLine strong { font: 600 14px/1.3 var(--font); }
+.dayLine span { color: var(--muted); font: 400 14px/1.3 var(--font); }

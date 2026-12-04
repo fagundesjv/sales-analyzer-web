@@ -52,7 +52,7 @@ async function scenario(width) {
   }
   try {
     await page.goto(origin+"/#dashboard");
-    await page.locator(".sales-location").getByText("Dashboard",{exact:true}).waitFor();
+    await page.locator(".sales-location").getByText("Resultados",{exact:true}).waitFor();
     assert.equal(await exact("V2 · Homologação").count(),0);
     await page.goto(origin+"/#uso");
     await exact(blockText).waitFor();

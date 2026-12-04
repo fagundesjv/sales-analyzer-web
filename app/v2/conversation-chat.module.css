@@ -1,0 +1,2 @@
+/* Keep the complete customer theme while letting the host own the reader's height. */
+.history[data-conversation-chat] { display: flex; flex: 1; flex-direction: column; height: auto; min-height: 0; }

@@ -34,7 +34,7 @@ try {
     if (Number(process.env.SA_CPU) > 1) await (await ctx.newCDPSession(p)).send("Emulation.setCPUThrottlingRate", {rate:Number(process.env.SA_CPU)});
     await p.goto(preview.origin + "/abrir/adm");await p.getByRole("button", {name:"Conta de " + staffLogins.owner.name}).waitFor();
     await check(p, p.getByRole("button", {name:"Conta de " + staffLogins.owner.name}), "conta (" + reducedMotion + ")");
-    await p.goto(web.origin + "/equipe#contas/" + company("Brisa Decor").id + "/resumo");await p.getByRole("heading", {name:"Brisa Decor", level:1}).waitFor();
+    await p.goto(web.origin + "/dashboard#contas/" + company("Brisa Decor").id + "/resumo");await p.getByRole("heading", {name:"Brisa Decor", level:1}).waitFor();
     await check(p, p.getByRole("button", {name:"Mais ações", exact:true}), "ações da empresa (" + reducedMotion + ")");
     await ctx.close();
   }

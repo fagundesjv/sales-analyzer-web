@@ -3,6 +3,8 @@
 import {isIP} from "node:net";
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const routes = [
+  ["GET","crm"], ["POST","crm"], ["GET","crm/" + uuid], ["PUT","crm/" + uuid], ["POST","crm/" + uuid + "/activities"],
+  ["GET","finance"], ["POST","finance/services"], ["PUT","finance/services/" + uuid], ["PUT","finance/services/" + uuid + "/cost"], ["POST","finance/entries"], ["PUT","finance/entries/" + uuid], ["PUT","finance/settings"],
   ["POST","auth/session"], ["POST","auth/activation"], ["GET","session"], ["DELETE","session"],
   ["GET","team"], ["POST","team"], ["GET","team/managers"], ["PATCH","team/" + uuid], ["POST","team/" + uuid + "/code"],
   ["POST","factor/secret"], ["POST","factor"], ["POST","team/" + uuid + "/factor-reset"],
@@ -11,11 +13,11 @@ const routes = [
   ["GET","companies/" + uuid + "/invitations"], ["POST","companies/" + uuid + "/invitations"], ["POST","companies/" + uuid + "/invitations/" + uuid + "/resend"], ["DELETE","companies/" + uuid + "/invitations/" + uuid],
   ["PUT","companies/" + uuid + "/people/" + uuid + "/role"], ["POST","companies/" + uuid + "/people/" + uuid + "/removal"],
   ["PUT","companies/" + uuid + "/lines/" + uuid + "/members/" + uuid], ["DELETE","companies/" + uuid + "/lines/" + uuid + "/members/" + uuid],
-  ["POST","companies/" + uuid + "/lines/" + uuid + "/reading"], ["POST","companies/" + uuid + "/lines/" + uuid + "/daily"], ["GET","engine"], ["GET","attention"],
+  ["POST","companies/" + uuid + "/lines/" + uuid + "/reading"], ["POST","companies/" + uuid + "/lines/" + uuid + "/daily"], ["GET","engine"], ["GET","motor"], ["GET","motor/calls"], ["GET","attention"],
   ["POST","companies/" + uuid + "/payments"], ["POST","companies/" + uuid + "/payments/[1-9][0-9]{0,15}/undo"],
   ["POST","companies/" + uuid + "/requests/" + uuid + "/decline"], ["POST","companies/" + uuid + "/status"],
   ["GET","trials"], ["POST","trials"], ["POST","support"], ["DELETE","support"], ["GET","audit"],
-  ["GET","desk"], ["GET","desk/conversations"], ["GET","desk/wallets"], ["GET","desk/results"], ["GET","companies/" + uuid + "/sales"], ["GET","companies/" + uuid + "/attendance"],
+  ["GET","desk"], ["GET","desk/conversations"], ["GET","desk/wallets"], ["GET","desk/results"], ["GET","desk/pendencias"], ["POST","desk/pendencias"], ["GET","companies/" + uuid + "/sales"], ["GET","companies/" + uuid + "/attendance"],
   ["GET","proposal-terms"], ["PUT","proposal-terms"],
   ["GET","companies/" + uuid + "/conversations"], ["GET","desk/conversations/" + uuid], ["GET","desk/conversations/" + uuid + "/messages"], ["PUT","desk/conversations/" + uuid + "/favorite"], ["DELETE","desk/conversations/" + uuid + "/favorite"],
   ["GET","overview"], ["GET","runs"], ["GET","runs/" + uuid], ["GET","users"], ["GET","users/" + uuid], ["PATCH","users/" + uuid], ["GET","gains"],
@@ -27,6 +29,8 @@ const page = value => /^[1-9][0-9]{0,4}$/.test(value), limit = value => /^[1-9][
 const text = max => value => value.length <= max && !value.includes("\0");
 const period = {days:days(["1","7","14","30","90"]), from:date, to:date, all:only("true")};
 const queryRules = [
+  [/^crm$/, {archived:only("true"),q:text(120),stage:only("new","contact","proposal","account_created","analysis_done","follow_up","won","lost"),responsibleId:id,page}],
+  [/^finance$/, {from:value => /^20\d\d-(0[1-9]|1[012])$/.test(value),to:value => /^20\d\d-(0[1-9]|1[012])$/.test(value)}],
   [new RegExp("^companies/" + uuid + "/(?:report|attendance)$"), {days:days(["7","30","90"])}],
   [new RegExp("^companies/" + uuid + "/sales$"), {days:days(["7","30","90"]), page}],
   [new RegExp("^companies/" + uuid + "/lines/" + uuid + "/members/" + uuid + "$"), {confirm:only("true")}],
@@ -43,6 +47,10 @@ const queryRules = [
   [/^desk$/, {scope:only("equipe","minha","operacao"), q:text(80), page, limit}],
   [/^desk\/conversations$/, {scope:only("equipe","minha","operacao"), companyId:id, sellerId:id, filter:only("todos","mais30","risco","valor"), order:only("urgencia","valor"), page, limit}],
   [/^desk\/results$/, {days:days(["7","30","90"]), q:text(80), manager:value => value === "none" || value === "all" || id(value), filter:only("all","risk","won","stale","syncing"), sort:only("name","known","risk","won"), direction:only("asc","desc"), page, limit}],
+  [/^desk\/pendencias$/, {scope:only("equipe","minha","operacao"), q:text(80), estado:only("abertas","adiadas","todas"), severidade:only("alta","media")}],
+  [/^motor$/, {span:only("15m","1h","24h")}],
+  [/^motor\/calls$/, {stage:only("classify","draft","transcribe","image","document","chat","link"), provider:value => /^[a-z][a-z0-9_-]{0,39}$/.test(value), state:only("reserved","settled","refused","indeterminate"),
+    lane:only("principal","reserve","shadow"), companyId:id, failed:only("true"), beforeAt:value => value.length <= 40 && !Number.isNaN(Date.parse(value)), beforeId:id}],
   [/^overview$/, period], [/^gains$/, period],
   [/^runs$/, {q:text(120), status:only("active","completed","attention"), days:days(["7","14","30"]), companyId:id, page, limit}],
   [/^users$/, {...period, q:text(120), page, account:only("confirmed","pending","blocked"), connection:only("connected","other"), zoe:only("active","inactive"), companyId:id, role:only("manager","seller"),
@@ -162,4 +170,4 @@ export function createAdminBff({apiOrigin, webOrigin, serviceKey, adminKey, netw
 }
 
 /** The paths of the team's pages: they answer only when the door exists. */
-export const staffPage = /^\/equipe(?:\/[^/]{0,60}){0,3}\/?$/;
+export const staffPage = /^\/(?:dashboard|equipe)(?:\/[^/]{0,60}){0,3}\/?$/;

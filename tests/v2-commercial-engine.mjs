@@ -56,7 +56,7 @@ async function scenario(width){
     if(path==="automation/policies/"+line.id){if(body){assert.equal(body.version,policy.version);consents++;policy={...body,connectionId:line.id,version:policy.version+1};}return json(res,200,policy);}
     return json(res,404,{error:{message:"Indisponível"}});
   });
-  const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();page.setDefaultTimeout(12000);await page.addLocatorHandler(page.locator('button[aria-pressed="false"]',{hasText:"Leitura da Zoe"}),async()=>{await page.locator('button[aria-pressed="false"]',{hasText:"Leitura da Zoe"}).click();}); // Narrow screens keep the reading (orders, suggestion) in the "Leitura da Zoe" pane of the unified Web.
+  const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();page.setDefaultTimeout(12000);await page.addLocatorHandler(page.locator('button[aria-pressed="false"]',{hasText:"O que fazer"}),async()=>{await page.locator('button[aria-pressed="false"]',{hasText:"O que fazer"}).click();}); // Narrow screens keep the reading (orders, suggestion) in the "Leitura da Zoe" pane of the unified Web.
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await context.route(/^https?:/,route=>new URL(route.request().url()).origin===fixture.origin?route.continue():route.abort());
   const choose=async(label,option)=>{await page.getByRole("combobox",{name:label,exact:true}).click();await page.getByRole("option",{name:option,exact:true}).click();};
@@ -65,7 +65,7 @@ async function scenario(width){
     await page.goto(fixture.origin+"/#conversa/"+talk.id);await work.getByText(r.draftText,{exact:true}).waitFor();
     assert.equal(await page.getByText("Sugestão antiga da conversa",{exact:true}).count(),0);assert.equal(sends,0);
     await page.getByRole("button",{name:"Iniciar Foco da Zoe",exact:true}).click();await page.getByRole("button",{name:"Encerrar rodada",exact:true}).click();
-    await page.getByRole("button",{name:"Confirmar encerramento",exact:true}).click();await page.getByText(/Rodada encerrada/).waitFor();assert.equal(sends+internals,0);
+    await page.getByRole("button",{name:"Encerrar agora",exact:true}).click();await page.getByText(/Última rodada/).waitFor();assert.equal(sends+internals,0);
     await work.getByRole("button",{name:"Resolver e enviar sugestão",exact:true}).click();let dialog=page.getByRole("dialog",{name:"Enviar a sugestão da Zoe?",exact:true});
     await dialog.getByRole("button",{name:"Confirmar Resolver e enviar",exact:true}).dblclick();await dialog.waitFor({state:"hidden"});
     await work.getByText("Entrega incerta",{exact:true}).waitFor();assert.equal(sends,1);assert.equal(await work.getByRole("button",{name:"Resolver e enviar sugestão",exact:true}).count(),0);

@@ -18,7 +18,7 @@ async function page(web, {width = 1440} = {}) {
   return {p, ctx, errors, async clean(name) {assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), name + " ultrapassa " + width);}, async close() {assert.deepEqual(errors, []);await ctx.close();}};
 }
 async function signIn(t, web, who) {
-  const {p} = t;await p.goto(web.origin + "/equipe");await p.locator("#staff-email").fill(staffLogins[who].email);await p.locator("#staff-password").fill(staffLogins[who].password);await p.getByRole("button", {name:"Entrar"}).click();
+  const {p} = t;await p.goto(web.origin + "/dashboard");await p.locator("#staff-email").fill(staffLogins[who].email);await p.locator("#staff-password").fill(staffLogins[who].password);await p.getByRole("button", {name:"Entrar"}).click();
   await p.locator("#factor-code").fill(web.adm.codeFor(staffLogins[who].email));await p.getByRole("button", {name:"Entrar"}).click();await p.getByRole("heading", {name:"Visão geral", level:1}).waitFor();
 }
 const api = (p, path) => p.evaluate(async path => (await fetch("/api/admin/" + path)).json(), path);
@@ -30,7 +30,7 @@ const rowsOf = p => region(p).getByRole("table").locator("tbody tr");
 
 const web = await startOnboarding(bundle, {host, admin:true});
 try {
-  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#zoe");await p.getByRole("heading", {name:"Zoe", level:1}).waitFor();await region(p).getByRole("table").waitFor();
+  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#zoe");await p.getByRole("heading", {name:"Zoe", level:1}).waitFor();await region(p).getByRole("table").waitFor();
     const data = await api(p, "zoe"), tot = data.totals;
     // The six totals are the API's, in the words of the V1.
     const tiles = (await p.getByRole("list", {name:"Números da Zoe"}).innerText()).replace(/\s+/g, " ");
@@ -56,8 +56,8 @@ try {
     await p.reload();await region(p).getByRole("table").waitFor();assert.equal(await region(p).getByRole("group", {name:"O que listar"}).getByRole("button", {name:"Pedidos"}).getAttribute("aria-pressed"), "true", "o corte volta do endereço");
     await t.close();}
   // Who only sees reads it all; 390 and a tablet: nothing breaks.
-  {const t = await page(web), {p} = t;await signIn(t, web, "viewer");await p.goto(web.origin + "/equipe#zoe");await region(p).getByRole("table").waitFor();await t.close();}
-  for (const width of [390, 768]) {const t = await page(web, {width}), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#zoe");await region(p).getByRole("table").waitFor();await p.waitForTimeout(600);await t.clean("zoe " + width);await t.close();}
+  {const t = await page(web), {p} = t;await signIn(t, web, "viewer");await p.goto(web.origin + "/dashboard#zoe");await region(p).getByRole("table").waitFor();await t.close();}
+  for (const width of [390, 768]) {const t = await page(web, {width}), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#zoe");await region(p).getByRole("table").waitFor();await p.waitForTimeout(600);await t.clean("zoe " + width);await t.close();}
   const wrong = contract.report();assert.deepEqual(wrong, [], "respostas fora do contrato:\n" + wrong.join("\n"));
   console.log(contract.seen.size + " respostas conferidas no contrato da ADM, clientes da Zoe");
 } finally {await browser.close();await web.close();}

@@ -28,7 +28,7 @@ test("risk: the explanation and the cause as the API wrote them; null is no risk
 test("the suggested message: a button only when it is ready; the other states say it in a line or are no card", () => {
   const view = reply => replyView(an({reply}));
   assert.deepEqual(view({state:"ready", text:"Oi!", evidenceIds:[]}), {kind:"ready", text:"Oi!"});
-  assert.deepEqual(view({state:"writing", text:null, evidenceIds:[]}), {kind:"note", text:"Escrevendo…"});
+  assert.deepEqual(view({state:"writing", text:null, evidenceIds:[]}), {kind:"note", text:"A Zoe está escrevendo a sugestão desta conversa. Ela aparece aqui sozinha em instantes."});
   assert.deepEqual(view({state:"no_quota", text:null, evidenceIds:[]}), {kind:"note", text:"Limite do mês atingido"});
   assert.deepEqual(view({state:"unavailable", text:null, evidenceIds:[]}), {kind:"none"});assert.deepEqual(view(null), {kind:"none"});assert.deepEqual(view({state:"ready", text:"  ", evidenceIds:[]}), {kind:"none"}, "pronta sem texto não vira botão");
   assert.deepEqual(replyView(null), {kind:"none"});

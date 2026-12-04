@@ -6,3 +6,6 @@
 .status { display: grid; gap: var(--s-2); margin-top: var(--s-4); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); }
 .status p { margin: 0; color: var(--muted); font: var(--t-body); }
 .status progress { width: 100%; }
+
+/* Below the reading: the team numbers, the vocabulary and the pause, each across the page. */
+.more { grid-column: 1 / -1; display: grid; gap: 16px; }

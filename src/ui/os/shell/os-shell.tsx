@@ -26,6 +26,8 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import styles from "./os-shell.module.css";
+import { type PhoneMore, PhoneMoreSheet } from "./phone-more";
+import { History } from "lucide-react";
 
 /** One area of the product, as the rail shows it: an icon that opens the area. */
 export type RailArea = {
@@ -43,8 +45,10 @@ type Slots = {
   title: HTMLElement | null;
   actions: HTMLElement | null;
   setFocus: (on: boolean) => void;
+  closeNavigation: () => void;
 };
-const SlotContext = createContext<Slots>({ title: null, actions: null, setFocus: () => {} });
+const SlotContext = createContext<Slots>({ title: null, actions: null, setFocus: () => {}, closeNavigation: () => {} });
+export const useCloseNavigation = () => useContext(SlotContext).closeNavigation;
 
 /**
  * Asks the frame for room: while the open screen works on something wide, the column of the
@@ -102,7 +106,14 @@ type Props = {
   /** The address on screen: a new one closes what was opened over the page. */
   location: string;
   phoneAreas?: RailArea[];
+  /** A phone app: the tab bar ends in "Mais", a sheet with the rest, and the drawer menu is gone. */
+  phoneMore?: PhoneMore;
+  /** The open screen brings its own bar (a conversation): on a phone the frame's bar steps aside. */
+  phoneBarHidden?: boolean;
+  /** A screen reached from "Mais" (Ajustes): on a phone the bar starts with "‹ Mais", which opens the sheet again. */
+  phoneBackToMore?: boolean;
   onSearch: () => void;
+  searchLabel?: string;
   onBack: () => void;
   onForward: () => void;
   children: ReactNode;
@@ -156,9 +167,12 @@ export function OsShell(props: Props) {
   const hidden = choice ?? focus;
   /** In a narrow window the rail and the column open over the page. */
   const [navOpen, setNavOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const closeMore = useCallback(() => setMoreOpen(false), []);
   const [title, setTitle] = useState<HTMLElement | null>(null);
   const [actions, setActions] = useState<HTMLElement | null>(null);
-  const slots = useMemo(() => ({ title, actions, setFocus }), [title, actions, setFocus]);
+  const closeNavigation = useCallback(() => setNavOpen(false), []);
+  const slots = useMemo(() => ({ title, actions, setFocus, closeNavigation }), [title, actions, setFocus, closeNavigation]);
 
   const toggle = () => setChoice(!hidden);
 
@@ -185,7 +199,10 @@ export function OsShell(props: Props) {
   const controls = useRef<HTMLDivElement | null>(null);
   // Going somewhere closes what was open over the page.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the address is the signal
-  useEffect(() => setNavOpen(false), [location]);
+  useEffect(() => {
+    setNavOpen(false);
+    setMoreOpen(false);
+  }, [location]);
   // The menu opens over the page only in a narrow window: a window that grows closes it.
   useEffect(() => {
     const narrow = window.matchMedia(NARROW);
@@ -224,6 +241,8 @@ export function OsShell(props: Props) {
         data-fold={props.foldRail ? "" : undefined}
         data-nav-open={navOpen ? "" : undefined}
         data-phone-tabs={props.phoneAreas ? "" : undefined}
+        data-app={props.phoneMore ? "" : undefined}
+        data-phone-bar={props.phoneBarHidden ? "hidden" : undefined}
       >
         <a href="#os-page" className={styles.skip} onClick={(event) => { event.preventDefault(); document.getElementById("os-page")?.focus(); }}>
           Pular para o conteúdo
@@ -233,8 +252,8 @@ export function OsShell(props: Props) {
             <div className={styles.controls} ref={controls}>
               <IconButton
                 className={styles.menuButton}
-                label="Abrir o menu"
-                icon={MenuIcon}
+                label={props.phoneMore && column ? (props.columnLabel ?? "Abrir o menu") : "Abrir o menu"}
+                icon={props.phoneMore && column ? History : MenuIcon}
                 variant="ghost"
                 size="sm"
                 aria-expanded={navOpen}
@@ -278,6 +297,12 @@ export function OsShell(props: Props) {
                 </IconLink>
               ) : null}
             </div>
+            {props.phoneMore && props.phoneBackToMore ? (
+              <button type="button" className={styles.phoneBack} onClick={() => setMoreOpen(true)} aria-label={"Voltar para " + props.phoneMore.label}>
+                <ChevronLeft aria-hidden="true" />
+                <span>{props.phoneMore.label}</span>
+              </button>
+            ) : null}
             {props.back ? (
               <a href={props.back.href} onClick={props.back.onClick} className={styles.back} data-settings-back={props.back.mobileOnly || undefined} aria-label={"Voltar para " + props.back.label}>
                 <ArrowLeft aria-hidden="true" />
@@ -298,12 +323,12 @@ export function OsShell(props: Props) {
             <IconAction
               type="button"
               className={styles.search}
-              aria-label="Pedir ou buscar"
-              title="Pedir ou buscar"
+              aria-label={props.searchLabel ?? "Pedir ou buscar"}
+              title={props.searchLabel ?? "Pedir ou buscar"}
               onClick={props.onSearch}
             >
               <Search aria-hidden="true" />
-              <span className={styles.searchLabel}>Buscar na operação</span>
+              <span className={styles.searchLabel}>{props.searchLabel ?? "Buscar na operação"}</span>
               <kbd>⌘K</kbd>
             </IconAction>
           </div>
@@ -330,7 +355,7 @@ export function OsShell(props: Props) {
         </nav>
         <div className={styles.sheet}>
           {column ? (
-            <aside className={styles.column} aria-label={props.columnLabel} onClick={(event) => { if ((event.target as Element).closest("a")) setNavOpen(false); }}>
+            <aside className={styles.column} data-ds-v3="" aria-label={props.columnLabel} onClick={(event) => { if ((event.target as Element).closest("a")) setNavOpen(false); }}>
               <div className={styles.columnBody}>{column}</div>
               {props.columnFoot ? (
                 <div className={styles.columnFoot}>{props.columnFoot}</div>
@@ -355,8 +380,20 @@ export function OsShell(props: Props) {
                 <Icon size={19} aria-hidden="true" /><span>{label}</span>
               </a>
             ))}
+            {props.phoneMore ? (
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={moreOpen}
+                aria-current={moreOpen || props.phoneMore.owns?.includes(props.active ?? "") ? "page" : undefined}
+                onClick={() => setMoreOpen(true)}
+              >
+                <props.phoneMore.icon size={19} aria-hidden="true" /><span>{props.phoneMore.label}</span>
+              </button>
+            ) : null}
           </nav>
         )}
+        {props.phoneMore ? <PhoneMoreSheet more={props.phoneMore} open={moreOpen} onClose={closeMore} /> : null}
         <button
           type="button"
           className={styles.veil}

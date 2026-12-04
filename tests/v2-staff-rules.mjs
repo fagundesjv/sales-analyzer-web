@@ -61,7 +61,7 @@ test("the bar of the support says where, as whom, how long and whether it only l
   const session = (mode, role, minutes) => ({support:{name:"Suporte Sales Analyzer", mode, staffName:"Helena"}, workspace:{name:"Aurora Casa", role}, user:{name:"Ana Prado"}, expiresAt:at(minutes)});
   assert.equal(supportBar(session("inspect", "manager", 119), now).text, "Suporte em Aurora Casa, vendo como Ana Prado. Só olhando.");
   assert.equal(supportBar(session("operate", "manager", 119), now).text, "Suporte em Aurora Casa, vendo como Ana Prado. Operando.");
-  assert.equal(supportBar(session("operate", "seller", 60), now).looking, true, "como vendedor é só olhar, mesmo operando");
+  assert.equal(supportBar(session("operate", "seller", 60), now).looking, false, "o modo autorizado pelo servidor decide se o suporte opera");
   assert.equal(supportBar(session("inspect", "manager", 119), now).time, "Faltam 1 h 59");
   assert.equal(supportBar(session("inspect", "manager", 120), now).time, "Faltam 2 h");
   assert.equal(supportBar(session("inspect", "manager", 45), now).time, "Faltam 45 min");
@@ -199,12 +199,12 @@ test("the desk: who looks after accounts opens on theirs, the others on the oper
   assert.equal(deskQuery({view:"minha"}, "owner"), "desk?scope=minha");assert.equal(deskQuery({view:"operacao"}, "owner"), "desk?scope=operacao");assert.equal(deskQuery({view:"todas", q:" aurora ", page:2}, "owner"), "desk?scope=equipe&q=aurora&page=2");
   assert.equal(deskQuery({}, "account_manager"), "desk?scope=minha");assert.equal(deskQuery({view:"minha", q:"x".repeat(200)}, "owner").length < 120, true);
 });
-test("the family of the accounts has the three views, the results and the wallets; one is current", () => {
+test("the family of the accounts has the three views, the pending items, the results and the wallets; one is current", () => {
   const owner = deskFamily(routeOf("contas"), "owner"), manager = deskFamily(routeOf("contas"), "account_manager");
-  assert.deepEqual(owner.tabs.map(x => x.label), ["Minha carteira", "Operação", "Todas", "Resultados", "Carteiras"]);
+  assert.deepEqual(owner.tabs.map(x => x.label), ["Minha carteira", "Operação", "Todas", "Pendências", "Resultados", "Carteiras"]);
   assert.equal(owner.current, "todas");assert.equal(manager.current, "minha");
-  assert.equal(deskFamily(routeOf("contas?vista=operacao"), "owner").current, "operacao");assert.equal(deskFamily(routeOf("contas/resultados"), "owner").current, "resultados");assert.equal(deskFamily(routeOf("contas/carteiras"), "manager").current, "carteiras");
-  assert.deepEqual(owner.tabs.map(x => x.href), ["#contas?vista=minha", "#contas?vista=operacao", "#contas?vista=todas", "#contas/resultados", "#contas/carteiras"]);
+  assert.equal(deskFamily(routeOf("contas?vista=operacao"), "owner").current, "operacao");assert.equal(deskFamily(routeOf("contas/resultados"), "owner").current, "resultados");assert.equal(deskFamily(routeOf("contas/carteiras"), "manager").current, "carteiras");assert.equal(deskFamily(routeOf("contas/pendencias"), "owner").current, "pendencias");
+  assert.deepEqual(owner.tabs.map(x => x.href), ["#contas?vista=minha", "#contas?vista=operacao", "#contas?vista=todas", "#contas/pendencias", "#contas/resultados", "#contas/carteiras"]);
 });
 test("the words of the desk: a wait, a tier, where the team goes, how the rhythm was measured", () => {
   assert.deepEqual([waitText(12), waitText(60), waitText(135), waitText(1440), waitText(2900)], ["12 min", "1 h", "2 h 15", "1 dia", "2 dias"]);

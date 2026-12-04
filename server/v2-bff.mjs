@@ -19,7 +19,7 @@ const routes = [
   ["POST", "connections/" + uuid + "/provision"],
   ["GET", "connections/" + uuid + "/diagnostic-schedule"], ["PUT", "connections/" + uuid + "/diagnostic-schedule"],
   ["POST", "connections/" + uuid + "/pairing"], ["POST", "diagnostics"],
-  ["GET", "diagnostics"], ["GET", "summary"], ["GET", "cut-point"], ["GET", "conversations"], ["GET", "budget/usage"], ["GET","team"],
+  ["GET", "diagnostics"], ["GET", "summary"], ["GET", "overview"], ["GET", "performance"], ["GET", "team/" + uuid], ["PATCH", "team/" + uuid], ["GET", "zoe/operation"], ["PUT", "zoe/operation"], ["GET", "zoe/vocabulary"], ["PUT", "zoe/vocabulary"], ["GET", "focus/routine"], ["PUT", "focus/routine"], ["GET", "cut-point"], ["GET", "conversations"], ["GET", "budget/usage"], ["GET","team"],
   ["POST", "team/invitations"], ["POST", "team/invitations/accept"],
   ["GET", "catalog/items"], ["POST", "catalog/items"], ["PATCH", "catalog/items/" + uuid],
   ["GET","company/profile"], ["PATCH","company/profile"], ["POST","catalog/imports/preview"],
@@ -58,7 +58,7 @@ const uuidValue = new RegExp("^" + uuid + "$");
 const contextValue = new RegExp("^" + uuid + "/" + uuid + "$");
 const listQueries = {
   summary:["connectionId"], connections:["limit","cursor"], radar:["limit","cursor","q","outcome","order","passedStorePace"],
-  conversations:["limit","cursor","connectionId","q","outcome","favorite","passedStorePace"], "cut-point":["days"], diagnostics:["limit","cursor","connectionId"],
+  conversations:["limit","cursor","connectionId","q","outcome","favorite","passedStorePace","filter","period"], overview:["days","connectionId"], performance:["days"], "cut-point":["days"], diagnostics:["limit","cursor","connectionId"],
   returns:["limit","cursor","status","conversationId","throughDate"],
   "usage/sellers":["period","limit","cursor"], "support-history":["cursor"], "zoe/history":["limit","cursor"], "zoe/chat/history":["limit","cursor"], "budget/usage":["period"], team:["limit","cursor"],
   "catalog/items":["limit","cursor","q","kind","status"], pipelines:["limit","cursor"], alerts:["limit","cursor","kind","read"],
@@ -81,7 +81,17 @@ function queryFor(path, method, raw) {
   if (raw.length > (memory ? 8000 : commercial?4000:1200) || method !== "GET" || !Array.isArray(filters))
     throw fail(400, "Consulta indisponível.");
   const params = new URLSearchParams(raw);
+  // The filters of Conversas (backend conversation-filters.mjs): its own names, a period of hours or days, pages by position.
+  const conversationFilters = path === "conversations" && (params.has("filter") || params.has("period"));
   for (const [name,value] of params) {
+    if (path === "conversations" && ["filter","period","cursor"].includes(name)) {
+      if (params.getAll(name).length !== 1 ||
+          (name === "filter" && !conversationFilterNames.includes(value)) ||
+          (name === "period" && !["24h","48h","7d","30d"].includes(value)) ||
+          (name === "cursor" && (conversationFilters ? !/^(?:0|[1-9]\d{0,3})$/.test(value) : !uuidValue.test(value))))
+        throw fail(400, "Filtro ou paginação inválida.");
+      continue;
+    }
     if (!filters.includes(name) || params.getAll(name).length !== 1 ||
         (name === "q" && (value.length > (memory ? 2000 : 80) || value.includes("\0"))) ||
         (name === "limit" && (!/^(?:[1-9][0-9]?|100)$/.test(value) || ((memory || path === "zoe/history" || path === "zoe/chat/history" || path === "alerts" || pipelineBoard || pipelineStage) && Number(value) > 50))) ||
@@ -144,6 +154,8 @@ async function bodyOf(req, limit, deleteBody = false) {
   catch { throw fail(400, "Confira os dados do formulário."); }
 }
 
+const conversationFilterNames = ["todas","precisam","esperando","quentes_esperando","esperando_30","em_risco","passou_do_corte","follow_up","hoje","novos_hoje",
+  "vendas_hoje","vendas","quentes","mornos","frios","sem_temperatura","ganhos","perdidos","resolvidos","anexos_cliente","pdf_cliente","imagem_cliente"];
 export function createV2Bff({apiOrigin, webOrigin, serviceKey, adminKey, network = "loopback"}) {
   const api = new URL(apiOrigin);
   const browserOrigin = new URL(webOrigin);

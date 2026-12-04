@@ -56,7 +56,7 @@ async function scenario(role,width) {
     if(path==="alerts/settings") return json(res,role==="manager" ? 200 : 403,
       role==="manager" ? {risk:true,loss:true,disconnected:true,version:1} : {error:{code:"forbidden"}});
     const query=new URL(req.url,"http://localhost").searchParams;
-    if (path==="radar" && state.radar && !query.has("q") && !query.has("outcome"))
+    if (path==="radar" && state.radar && !query.has("q") && [null,"open"].includes(query.get("outcome")))
       return json(res,200,{items:[{id:wonId,title:"Negociação em aberto",summary:"Pedido de orçamento",priority:"high"}],nextCursor:null});
     if (path==="returns" && state.taskStatus===query.get("status") && !query.has("throughDate"))
       return json(res,200,{items:[{id:wonId,conversationId:wonId,title:"Retorno existente",dueDate:"2027-01-10",status:state.taskStatus}],nextCursor:null});
@@ -68,6 +68,11 @@ async function scenario(role,width) {
     if(["radar","returns","catalog/items","alerts","team","diagnostics","zoe/history"].includes(path))
       return json(res,200,empty);
     if(path==="pipelines") return json(res,200,{...empty,defaultPipelineId:null});
+    // Resultados › Visão geral, nothing measured yet.
+    if(path==="overview") return json(res,200,{days:7,cards:{conversations:{value:state.conversations.length,series:[0,0,0,0,0,0,state.conversations.length]},interested:{value:0,series:[0,0,0,0,0,0,0]},sales:{value:0,series:[0,0,0,0,0,0,0]},firstReply:{minutes:null,measured:0,series:[null,null,null,null,null,null,null]}},
+      funnel:[{id:"conversas",label:"Conversas",value:state.conversations.length},{id:"interesse",label:"Interesse",value:0},{id:"cotacao",label:"Cotação",value:0},{id:"vendas",label:"Vendas",value:0}],
+      rhythm:Array.from({length:7},(_,i)=>({day:new Date(Date.now()-(6-i)*86400000).toISOString().slice(0,10),conversations:0,sales:0,firstReply:null})),perLine:[],products:[],team:{handled:0,total:0},act:{noReturn:0,atRisk:0},
+      zoe:{valueAtRisk:0,opportunitiesAtRisk:0,waiting:0,waitingLate:0,hotWaiting:0,favorites:0,temperatures:{quente:0,morno:0,frio:0},queue:[]}});
     if(path==="summary") return json(res,200,{conversations:state.conversations.length,opportunities:0,
       pendingWins:{count:0,amountCents:"0"},confirmedWins:{count:0,amountCents:"0"}});
     if(path==="focus") return json(res,200,{round:null});
@@ -123,13 +128,13 @@ async function scenario(role,width) {
       "WhatsApp ainda não configurado" : "Nenhum número atribuído",{exact:true}).waitFor();
     if(role==="manager" && !selfServe)
       assert.equal(await page.getByRole("button",{name:"Conectar WhatsApp"}).count(),0);
-    await open("radar","Veja quais conversas retomar primeiro");
+    // The Radar became the "Precisam de você" filter of Conversas; its first access is Negociações' now.
+    await open("oportunidades","Acompanhe suas primeiras negociações");
     assert.equal(await page.getByRole("searchbox",{name:"Buscar oportunidade"}).count(),0);
     const channelAction = role==="manager" ? selfServe ? "Conectar WhatsApp" : "Ver WhatsApps" : "Ver meus WhatsApps";
     assert.equal(await page.getByRole("link",{name:channelAction}).getAttribute("href"),"#whatsapps");
     if(role==="manager" && selfServe) {
       const descriptions=[
-        ["radar","Conecte o WhatsApp para a Zoe identificar quais clientes precisam de uma resposta primeiro."],
         ["oportunidades","Conecte o WhatsApp para a Zoe encontrar pedidos de orçamento, objeções e sinais de compra nas conversas."],
         ["alertas","Conecte o WhatsApp para acompanhar riscos de perda e interrupções da conexão."],
       ];
@@ -138,7 +143,7 @@ async function scenario(role,width) {
         await page.getByText(description,{exact:true}).waitFor();
         assert.equal(await page.getByRole("link",{name:channelAction}).getAttribute("href"),"#whatsapps");
       }
-      await page.goto(web.origin+"/#radar");
+      await page.goto(web.origin+"/#oportunidades");
     }
     state.radar=true;
     await page.reload();
@@ -206,7 +211,7 @@ async function scenario(role,width) {
     await page.goto(web.origin+"/#entrada");
     await page.getByText("Sua linha está pronta para a primeira análise",{exact:true}).waitFor();
     await page.getByRole("link",{name:"Analisar conversas"}).waitFor();
-    for (const [hash,title] of [["radar","Veja quais conversas retomar primeiro"],["oportunidades","Acompanhe suas primeiras negociações"]]) {
+    for (const [hash,title] of [["oportunidades","Acompanhe suas primeiras negociações"]]) {
       await open(hash,title,false);
       await page.getByRole("link",{name:"Analisar conversas"}).waitFor();
       // Where a reading is running or stopped the way on is the conversations; a finished one that found nothing offers the manager the period of the analysis (in the Zoe configuration).
@@ -238,8 +243,8 @@ async function scenario(role,width) {
     assert.equal(await page.locator('[data-preview="inbox"]').count(),0);
     await page.getByRole("button",{name:"Mostrar todas"}).click();
     await page.getByRole("link",{name:/Marina Costa/}).waitFor();
-    await open("dashboard","Nenhuma oportunidade no Radar",false);
-    await page.getByRole("link",{name:"Abrir conversas",exact:true}).click();
+    await open("dashboard","Ninguém esperando resposta agora",false);
+    await page.getByRole("link",{name:"Abrir conversas"}).first().click();
     await page.getByRole("link",{name:/Marina Costa/}).waitFor();
     state.conversations=[];
     await page.goto(web.origin+"/#conversa/invalid");
@@ -358,8 +363,8 @@ async function scenario(role,width) {
     } else assert.equal(await button("Adicionar serviço").count(),0);
     state.wins=false;
     await open("resultados","Ganhos aparecerão aqui");
-    await clickLink("Abrir Radar");
-    await visible("Veja quais conversas retomar primeiro");
+    await clickLink("Abrir conversas");
+    await page.waitForURL(/#entrada/);
     await page.goto(web.origin+"/#conversa/"+wonId);
     await visible("Conversa indisponível");
     await clickLink("Voltar às conversas");

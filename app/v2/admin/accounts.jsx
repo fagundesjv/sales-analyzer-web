@@ -13,6 +13,7 @@ import {EditDialog, ManagerDialog, ReasonDialog, ReleaseDialog, SupportDialog, s
 import {HistoryPane, LinesPane, PeoplePane, PlanPane, RhythmPane, SummaryPane, UsagePane} from "./account-panes";
 import {useCounting, useEveryMinute} from "./desk";
 import {Mesa} from "./mesa";
+import {Painel} from "./painel";
 
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
@@ -179,6 +180,7 @@ function Cadastro({session, here}) {
 /** The accounts: the desk (my wallet, the operation, all) in two columns, and the pages Resultados and Carteiras. */
 export function Accounts({session, route, onSession}) {
   const here = routeOf(route);
+  if (here.id === "painel") return <Painel session={session} here={here} />;
   if (here.id === "cadastro") return <Cadastro session={session} here={{...here, id:""}} />;
   // An account with a page of its file (`contas/<id>/resumo`, `/pessoas`, …) opens the records; the account alone opens the desk.
   if (uuid.test(here.id) && here.tab) return <Cadastro session={session} here={here} />;

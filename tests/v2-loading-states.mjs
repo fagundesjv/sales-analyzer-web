@@ -57,7 +57,6 @@ async function scenario(role,width) {
   try {
     for (const [hash,endpoint,preview,selector] of [
       ["tarefas","returns","returns",'button'],
-      ["radar","radar","radar",'input[placeholder="Buscar contato ou sinal…"]'],
       ["oportunidades","radar","deals",'input[placeholder="Buscar contato ou sinal…"]'],
       ["alertas","alerts","alerts",'select[aria-label="Tipo de alerta"]'],
       ["dashboard","summary","dashboard",'[aria-label="Operação comercial"]'],
@@ -114,14 +113,12 @@ async function scenario(role,width) {
 
     // Visit all three tabs through the same navigation that customers use.
     analyzed=true;
-    await page.goto(web.origin+"/#radar");
-    const tabs=page.getByRole("navigation",{name:"Seções de Radar"});
-    await page.getByRole("heading",{name:"Nenhuma conversa para priorizar"}).waitFor();
-    await tabs.getByRole("link",{name:"Negociações"}).click();
+    // The Radar became the "Precisam de você" filter of Conversas; Negociações lives in Resultados and Alertas in Ajustes.
+    await page.goto(web.origin+"/#oportunidades");
     await page.getByRole("heading",{name:"Nenhuma negociação identificada"}).waitFor();
     await page.getByRole("link",{name:"Abrir conversas",exact:true}).waitFor();
     await capture("negociacoes-sem-sinais");
-    await tabs.getByRole("link",{name:"Alertas"}).click();
+    await page.goto(web.origin+"/#alertas");
     await page.getByRole("heading",{name:"Nenhum alerta por enquanto"}).waitFor();
     assert.equal(await page.getByRole("button",{name:"Regras de alerta"}).count(),role==="manager" ? 1 : 0);
     await capture("alertas-sem-sinais");
@@ -134,7 +131,7 @@ async function scenario(role,width) {
     });
     populated=true;
     await page.goto("about:blank");
-    await page.goto(web.origin+"/#radar");
+    await page.goto(web.origin+"/#oportunidades");
     const search=page.getByPlaceholder("Buscar contato ou sinal…");
     const old=page.locator("a").filter({hasText:"Negociação da empresa A"});
     await old.first().waitFor();
@@ -147,7 +144,7 @@ async function scenario(role,width) {
       assert.ok(await search.evaluate(el=>el===document.activeElement),"A busca deve preservar o foco.");
       const hit=await old.last().boundingBox();
       await page.mouse.click(hit.x+hit.width/2,hit.y+hit.height/2);
-      assert.equal(new URL(page.url()).hash,"#radar","Um toque em resultado antigo não pode abrir a conversa.");
+      assert.equal(new URL(page.url()).hash,"#oportunidades","Um toque em resultado antigo não pode abrir a conversa.");
       await search.focus();
       await old.first().evaluate(el=>el.focus());
       assert.ok(await search.evaluate(el=>el===document.activeElement));

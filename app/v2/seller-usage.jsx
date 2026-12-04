@@ -119,7 +119,7 @@ function OwnUsage({member, period, context, past, showCurrent}) {
       action={<Button variant="primary" onClick={showCurrent}>Ver mês atual</Button>} /> :
     <EmptyState size="page" icon={Trophy} preview="gains" title="Nenhum ganho confirmado neste mês"
       description="Registre a venda na conversa. Ela aparece aqui depois que o gestor confirma."
-      action={<ButtonLink href="#radar" variant="primary">Abrir Radar</ButtonLink>} />;
+      action={<ButtonLink href="#entrada" variant="primary">Abrir conversas</ButtonLink>} />;
   return <DetailSection title="Meus ganhos registrados">
     <dl className={css.ownWins} aria-label="Meus resultados no mês">
       <div><dt>Valor confirmado</dt><dd>{currency(member.recordedAmountCents)}</dd></div>

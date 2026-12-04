@@ -18,7 +18,7 @@ async function page(web, {width = 1440} = {}) {
   return {p, ctx, errors, async clean(name) {assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), name + " ultrapassa " + width);}, async close() {assert.deepEqual(errors, []);await ctx.close();}};
 }
 async function signIn(t, web, who) {
-  const {p} = t;await p.goto(web.origin + "/equipe");await p.locator("#staff-email").fill(staffLogins[who].email);await p.locator("#staff-password").fill(staffLogins[who].password);await p.getByRole("button", {name:"Entrar"}).click();
+  const {p} = t;await p.goto(web.origin + "/dashboard");await p.locator("#staff-email").fill(staffLogins[who].email);await p.locator("#staff-password").fill(staffLogins[who].password);await p.getByRole("button", {name:"Entrar"}).click();
   await p.locator("#factor-code").fill(web.adm.codeFor(staffLogins[who].email));await p.getByRole("button", {name:"Entrar"}).click();await p.getByRole("heading", {name:"Visão geral", level:1}).waitFor();
 }
 const api = (p, path) => p.evaluate(async path => (await fetch("/api/admin/" + path)).json(), path);
@@ -33,7 +33,7 @@ const names = p => listOf(p).locator("tbody th a").allInnerTexts();
 const web = await startOnboarding(bundle, {host, admin:true}), product = await startOnboarding(bundle, {host:"onboarding-produto.localhost", admin:true, examples:false});
 try {
   // Processamentos: the three counts are the API's, the list is the API's first twenty, and the engine of the companies is still under it.
-  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#zoe/processamentos");await p.getByRole("heading", {name:"Processamentos", level:1}).waitFor();await listOf(p).waitFor();
+  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#zoe/processamentos");await p.getByRole("heading", {name:"Processamentos", level:1}).waitFor();await listOf(p).waitFor();
     const all = await api(p, "runs?days=30&limit=20"), counts = {};for (const status of ["active", "completed", "attention"]) counts[status] = (await api(p, "runs?status=" + status + "&days=30&limit=1")).total;
     for (const [label, status] of [["Em andamento", "active"], ["Concluídas", "completed"], ["Precisam de atenção", "attention"]]) await settle(p, async () => (await tile(p, label).innerText()).includes(n(counts[status])));
     await settle(p, async () => (await rowsOf(p).count()) === all.items.length);assert.deepEqual(await names(p), all.items.map(x => x.company), "a ordem é a da API");
@@ -57,21 +57,21 @@ try {
     await t.close();}
 
   // Erros e alertas: only what needs a person, with its own page, its own place in the menu, and the way in from the overview.
-  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/equipe#geral");await p.getByRole("region", {name:"Saúde agora"}).waitFor();
+  {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#geral");await p.getByRole("region", {name:"Conexão das empresas"}).waitFor();
     const attention = (await api(p, "runs?status=attention&days=30&limit=20")), menu = p.getByRole("navigation", {name:"Central ADM"});
-    await p.getByRole("list", {name:"Números do período"}).getByRole("link", {name:/Precisam de atenção/}).click();await p.getByRole("heading", {name:"Erros e alertas", level:1}).waitFor();assert.equal(await menu.getByRole("link", {name:/^Erros e alertas/}).getAttribute("aria-current"), "page");
+    await p.getByRole("link", {name:"Ver erros e alertas", exact:true}).click();await p.getByRole("heading", {name:"Erros e alertas", level:1}).waitFor();assert.equal(await menu.getByRole("link", {name:/^Erros e alertas/}).getAttribute("aria-current"), "page");
     assert.equal((await p.getByLabel("Caminho").innerText()).replace(/\s+/g, ""), "CentralADM›Errosealertas");await settle(p, async () => (await rowsOf(p).count()) === attention.total);assert.equal(await p.getByRole("combobox", {name:"Situação", exact:true}).count(), 0, "a página é só do que precisa de uma pessoa");
     assert.deepEqual(await names(p), attention.items.map(x => x.company));for (const text of await rowsOf(p).allInnerTexts()) assert.match(text, /Parada|Com falha/);assert.ok((await listOf(p).innerText()).includes(attention.items.find(x => x.error).error), "o erro aparece na linha");
     assert.equal(await tile(p, "Em andamento").count(), 0);assert.match(await tile(p, "Precisam de atenção").innerText(), new RegExp(String(attention.total)));
     // The run that is going on, from the overview, opens in its page.
-    await p.goto(web.origin + "/equipe#geral");await p.getByRole("region", {name:"Em andamento agora"}).getByRole("listitem").first().getByRole("link").click();await p.getByRole("heading", {name:"Processamentos", level:1}).waitFor();await p.getByRole("dialog", {name:/^Processamento de /}).waitFor();
+    await p.goto(web.origin + "/dashboard#geral");await p.getByRole("region", {name:"Em andamento agora"}).getByRole("listitem").first().getByRole("link").click();await p.getByRole("heading", {name:"Processamentos", level:1}).waitFor();await p.getByRole("dialog", {name:/^Processamento de /}).waitFor();
     await t.close();}
-  {const t = await page(product), {p} = t;await signIn(t, product, "owner");const menu = p.getByRole("navigation", {name:"Central ADM"});await p.goto(product.origin + "/equipe#erros");await p.getByRole("heading", {name:"Erros e alertas", level:1}).waitFor();
+  {const t = await page(product), {p} = t;await signIn(t, product, "owner");const menu = p.getByRole("navigation", {name:"Central ADM"});await p.goto(product.origin + "/dashboard#erros");await p.getByRole("heading", {name:"Erros e alertas", level:1}).waitFor();
     assert.ok((await menu.getByRole("link").allInnerTexts()).map(x => x.trim()).includes("Erros e alertas"), "o produto lista a tela que tem");assert.equal(await p.getByRole("img", {name:/exemplo/i}).count(), 0, "e nenhum exemplo");await t.close();}
   // Who only sees reads it all; 390 and a tablet: nothing breaks.
-  {const t = await page(web), {p} = t;await signIn(t, web, "viewer");await p.goto(web.origin + "/equipe#zoe/processamentos");await p.getByRole("table", {name:"Motor por empresa"}).waitFor();await settle(p, async () => (await rowsOf(p).count()) > 0);await t.close();}
+  {const t = await page(web), {p} = t;await signIn(t, web, "viewer");await p.goto(web.origin + "/dashboard#zoe/processamentos");await p.getByRole("table", {name:"Motor por empresa"}).waitFor();await settle(p, async () => (await rowsOf(p).count()) > 0);await t.close();}
   for (const width of [390, 768]) {const t = await page(web, {width}), {p} = t;await signIn(t, web, "owner");
-    for (const [hash, heading] of [["zoe/processamentos", "Processamentos"], ["erros", "Erros e alertas"]]) {await p.goto(web.origin + "/equipe#" + hash);await p.getByRole("heading", {name:heading, level:1}).waitFor();await settle(p, async () => (await rowsOf(p).count()) > 0);await p.waitForTimeout(500);await t.clean(hash + " " + width);}
+    for (const [hash, heading] of [["zoe/processamentos", "Processamentos"], ["erros", "Erros e alertas"]]) {await p.goto(web.origin + "/dashboard#" + hash);await p.getByRole("heading", {name:heading, level:1}).waitFor();await settle(p, async () => (await rowsOf(p).count()) > 0);await p.waitForTimeout(500);await t.clean(hash + " " + width);}
     await t.close();}
   const wrong = contract.report();assert.deepEqual(wrong, [], "respostas fora do contrato:\n" + wrong.join("\n"));
   console.log(contract.seen.size + " respostas conferidas no contrato da ADM, processamentos");

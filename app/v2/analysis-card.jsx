@@ -1,8 +1,10 @@
 "use client";
-import {Badge, Button, ButtonLink} from "@content-ventures/design-system/v3";
+import {useState} from "react";
+import {Badge, Button} from "@content-ventures/design-system/v3";
+import {Check, Copy, Eye} from "lucide-react";
 import {money} from "../../lib/operation";
 import {inboxHref} from "../../lib/inbox";
-import {analysisState, citedMessages, isNotCommercial, quotedWords, replyView, riskView, rowTemperature, saleWords, stageWords, stepKindWords, stepPriorityWords, temperatureTones, temperatureWords} from "../../lib/analysis-rules.mjs";
+import {analysisState, citedMessages, isNotCommercial, replyView, riskView, rowTemperature, saleWords, temperatureTones, temperatureWords} from "../../lib/analysis-rules.mjs";
 import {MemoryLinks, memoryReferences} from "./memory-source";
 import css from "./analysis.module.css";
 
@@ -12,12 +14,12 @@ export function TemperaturePill({item}) {
   return value ? <Badge tone={temperatureTones[value]} dot>{temperatureWords[value]}</Badge> : null;
 }
 
-/** The statements of the reading point at messages of the conversation; each one is a link to the message, and the ones the page does not have are left out. */
-function Cited({item, ids}) {
+/** The statements of the reading point at messages of the conversation: small numbered links beside the sentence, never a column of the same words. */
+function Cited({item, ids, label = "Trechos da conversa", name}) {
   const messages = citedMessages(ids, item.evidence);
   if (!messages.length) return null;
-  return <span className={css.cited}>{messages.map((message, index) => <a key={message.externalId} href={inboxHref(item.id) + "/evidencia/" + encodeURIComponent(message.externalId)}
-    aria-label={"Ver o trecho citado" + (messages.length > 1 ? " " + (index + 1) : "")}>Ver o trecho</a>)}</span>;
+  return <span className={css.cited} role="group" aria-label={label}>{messages.map((message, index) => <a key={message.externalId} href={inboxHref(item.id) + "/evidencia/" + encodeURIComponent(message.externalId)}
+    aria-label={name ? name + " " + (index + 1) : "Ver o trecho citado" + (messages.length > 1 ? " " + (index + 1) : "")} title="Ver na conversa"><Eye size={13} aria-hidden="true" /></a>)}</span>;
 }
 
 /**
@@ -28,49 +30,71 @@ function Cited({item, ids}) {
 // behaviour (26/11): sources of the text, a stale suggestion that never offers its old words, the waiting states and a refresh.
 // The live wording for "writing" and "no_quota" (lib/analysis-rules.mjs); the Codex one for a suggestion that is not available yet.
 const replyWaiting = {unavailable: "A sugestão desta leitura ainda não está disponível."};
-function SuggestedReply({item, onUseReply, refresh, context, title = "Mensagem sugerida"}) {
+function CopyReply({text}) {
+  const [copied, setCopied] = useState(false);
+  return <><Button size="sm" variant="primary" onClick={() => navigator.clipboard?.writeText(text).then(() => {setCopied(true);setTimeout(() => setCopied(false),2500);}, () => {})}>
+    {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}{copied ? "Copiada" : "Copiar mensagem"}</Button>
+    <small className={css.muted}>Cole no WhatsApp do celular.</small></>;
+}
+/** The suggested message lives in the conversation, right above the reply (owner, 30/11): the words, where they came from, and one button. */
+export function ReplyDock({item, onUseReply, onWrite, refresh, context, title = "Sugestão da Zoe", children}) {
   const reply = item.analysis?.reply;
-  if (!reply || (reply.state === "unavailable" && !item.pendingRevision)) return null;
+  const has = reply && !(reply.state === "unavailable" && !item.pendingRevision);
+  // Refused by the quality check (it only postponed, or asked the client to repeat): say so, the team writes this one (owner, 01/12/2026).
+  if (!has) return onWrite ? <section className={css.dock} aria-label="Responder">
+    {reply?.state === "unavailable" && <p className={css.muted} role="status">A Zoe não achou uma mensagem boa o bastante para esta conversa. Escreva a sua resposta.</p>}
+    <div className={css.dockActions} data-alone><Button size="sm" variant="secondary" onClick={onWrite}>Escrever resposta</Button></div></section> : null;
   const stale = Boolean(item.pendingRevision);
   const ready = !stale && reply.state === "ready" && Boolean(reply.text?.trim());
   const memory = memoryReferences(item.analysis?.memorySources), memoryIds = new Set(memory.map(source => source.reference));
   const ids = [...new Set(reply.evidenceIds ?? [])].filter(id => !memoryIds.has(id));
   const evidence = item.evidence ?? [];
   const sources = ids.filter(id => evidence.some(message => message.externalId === id));
-  const missing = sources.length < ids.length;
-  return <section className={css.reply} aria-label={title}><h4>{stale ? "Sugestão desatualizada" : title}</h4>
-    {ready ? <><p>{reply.text}</p>
-      {sources.length > 0 && <nav aria-label="Fontes da sugestão">{sources.map((id, index) => <ButtonLink key={id} size="sm" variant="ghost"
-        href={inboxHref(item.id) + "/evidencia/" + encodeURIComponent(id)}>Ver fonte {index + 1}</ButtonLink>)}</nav>}
-      {(missing || ids.length === 0 && memory.length === 0) && <p className={css.muted} role="status">Parte das fontes da sugestão está fora desta leitura. Consulte o histórico antes de usar o texto.</p>}
-      {context && <MemoryLinks context={context} sources={item.analysis?.memorySources} />}
-      {onUseReply ? <Button size="sm" variant="secondary" onClick={() => onUseReply(reply.text)}>Usar na resposta</Button> : <small>O envio de texto está indisponível nesta conversa.</small>}
-      <small>Você revisa e confirma antes de enviar. A Zoe nunca envia sozinha.</small></> :
-      <><p className={css.muted} role="status">{stale ? "A conversa mudou após esta sugestão. Atualize a leitura antes de usar o texto." : (replyView(item.analysis).kind === "note" ? replyView(item.analysis).text : replyWaiting.unavailable)}</p>
-        {refresh && <Button size="sm" variant="ghost" onClick={() => refresh()}>Atualizar sugestão</Button>}</>}
+  // The V1's layout (conversation-suggestion.tsx): a card with the Zoe, "Não enviada" and the words, the actions in a column beside it.
+  return <section className={css.dock} aria-label={title}>
+    <div className={css.dockLayout}>
+      <div className={css.dockCard}>
+        <div className={css.dockIdentity}><img src="/assets/idle_thumbnail.png" width="24" height="24" alt="" />
+          <h4 className={css.dockLabel}>{stale ? "Sugestão desatualizada" : title}</h4></div>
+        {ready ? <p>{reply.text}</p> : <p className={css.muted} role="status">{stale ? "Atualize para ver a nova sugestão." : (replyView(item.analysis).kind === "note" ? replyView(item.analysis).text : replyWaiting.unavailable)}</p>}
+        {ready && (sources.length < ids.length || (ids.length === 0 && memory.length === 0)) && <small className={css.muted} role="status">Parte das fontes da sugestão está fora desta leitura. Confira a conversa antes de usar o texto.</small>}
+        {context && ready && <MemoryLinks context={context} sources={item.analysis?.memorySources} />}
+      </div>
+      <div className={css.dockActions}>
+        {ready ? (onUseReply ? <Button size="sm" variant="primary" onClick={() => onUseReply(reply.text)}>Usar na resposta</Button> : <CopyReply text={reply.text} />)
+          : refresh && reply.state !== "writing" && <Button size="sm" variant="secondary" onClick={() => refresh()}>Atualizar sugestão</Button>}
+        {onWrite && !ready && <Button size="sm" variant="secondary" onClick={onWrite}>Escrever resposta</Button>}
+      </div>
+    </div>
+    {children && <div className={css.dockQuick}>{children}</div>}
   </section>;
 }
 
-export function AnalysisCard({item, onUseReply, hideReply = false, refresh, context, replyTitle}) {
+/** The side of a conversation: what to do now and what the Zoe understood, with the details in sight in a few short lines. */
+export function AnalysisCard({item, summary}) {
   const state = analysisState(item);
-  if (state === "off") return null;
-  if (state === "pending") return <section className={css.card} aria-label="Análise da Zoe"><header className={css.head}><h3>Análise da Zoe</h3></header>
-    <p className={css.muted}>Ainda não medida. Esta conversa foi lida antes da análise completa e ganha estes campos na próxima mudança dela.</p></section>;
-  const a = item.analysis, risk = riskView(a), step = a.step, sale = a.sale && ["confirmed", "probable", "cancelled"].includes(a.sale.status) ? a.sale : null;
+  if (state === "off") return summary ? <section className={css.card} aria-label="O que a Zoe entendeu"><h3 className={css.label}>O que a Zoe entendeu</h3><p className={css.summary}>{summary}</p></section> : null;
+  if (state === "pending") return <section className={css.card} aria-label="Análise da Zoe"><h3 className={css.label}>O que a Zoe entendeu</h3>
+    {summary && <p className={css.summary}>{summary}</p>}
+    <p className={css.muted}>A análise completa chega na próxima mensagem desta conversa.</p></section>;
+  const a = item.analysis, risk = riskView(a), step = a.step, outcome = item.outcome;
+  const sale = !outcome && a.sale && ["confirmed", "probable", "cancelled"].includes(a.sale.status) ? a.sale : null;
+  const urgent = step && ["agora", "hoje"].includes(step.priority);
+  const facts = [
+    risk?.has && ["Risco", <>{risk.cause || risk.text}{risk.wait && <small> · esperando há {risk.wait}</small>}</>],
+    a.commitment && ["O cliente disse", <><q>{a.commitment.text}</q> <Cited item={item} ids={a.commitment.evidenceIds} /></>],
+    a.quoted && ["Valor citado", <><strong>{money(a.quoted.amountCents)}</strong> <Cited item={item} ids={[a.quoted.evidenceId]} /></>],
+    sale && ["Venda", <>{saleWords[sale.status]} <Cited item={item} ids={sale.evidenceIds} /></>],
+  ].filter(Boolean);
   return <section className={css.card} aria-label="Análise da Zoe">
-    <header className={css.head}><h3>Análise da Zoe</h3>
-      <span className={css.tags}>{isNotCommercial(a) && <Badge tone="gray">Não comercial</Badge>}
-        <Badge tone={temperatureTones[a.temperature]} dot>{temperatureWords[a.temperature]}</Badge>
-        {a.stage !== "non_commercial" && stageWords[a.stage] && <span className={css.stage}>{stageWords[a.stage]}</span>}</span></header>
-    {a.temperatureReason && <p className={css.reason}>{a.temperatureReason}</p>}
-    <dl className={css.rows}>
-      {risk && <div><dt>Risco</dt><dd>{risk.text}{risk.has && <> {risk.cause && <strong>{risk.cause}</strong>}{risk.wait && <small> · Esperando há {risk.wait}</small>}</>}</dd></div>}
-      {step && <div><dt>Próximo passo</dt><dd><span className={css.stepLine}><strong>{step.title}</strong>{stepPriorityWords[step.priority] && <Badge tone={step.priority === "agora" ? "red" : "gray"}>{stepPriorityWords[step.priority]}</Badge>}</span>
-        <span>{step.action}</span><small>{stepKindWords[step.kind]}{step.reason ? " · " + step.reason : ""} <Cited item={item} ids={step.evidenceIds} /></small></dd></div>}
-      {a.commitment && <div><dt>O que o cliente disse</dt><dd><q>{a.commitment.text}</q> <Cited item={item} ids={a.commitment.evidenceIds} /></dd></div>}
-      {a.quoted && <div><dt>Valor citado</dt><dd><strong>{money(a.quoted.amountCents)}</strong><small> · {quotedWords[a.quoted.kind]} <Cited item={item} ids={[a.quoted.evidenceId]} /></small></dd></div>}
-      {sale && <div><dt>Venda</dt><dd>{saleWords[sale.status]} <small>· Só vira ganho quando uma pessoa registra o desfecho. <Cited item={item} ids={sale.evidenceIds} /></small></dd></div>}
-    </dl>
-    {!hideReply && <SuggestedReply item={item} onUseReply={onUseReply} refresh={refresh} context={context} title={replyTitle} />}
+    {step && <section className={css.next} aria-label="O que fazer agora"><h3 className={css.label}>O que fazer agora</h3>
+      <div className={css.step}><span className={css.stepTitle}><strong>{step.title}</strong>{urgent && <Badge tone={step.priority === "agora" ? "red" : "amber"} dot>{step.priority === "agora" ? "Agora" : "Hoje"}</Badge>}</span>
+        {step.action && step.action !== step.title && <p>{step.action} <Cited item={item} ids={step.evidenceIds} /></p>}</div>
+    </section>}
+    <section className={css.understood} aria-label="O que a Zoe entendeu"><header className={css.head}><h3 className={css.label}>O que a Zoe entendeu</h3>
+      {isNotCommercial(a) ? <Badge tone="gray">Não é venda</Badge> : <Badge tone={temperatureTones[a.temperature]} dot>{temperatureWords[a.temperature]}</Badge>}</header>
+      {summary ? <p className={css.summary}>{summary}</p> : a.temperatureReason && <p className={css.summary}>{a.temperatureReason}</p>}
+      {facts.length > 0 && <dl className={css.facts}>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+    </section>
   </section>;
 }

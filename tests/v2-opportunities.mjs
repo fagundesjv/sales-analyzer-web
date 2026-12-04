@@ -61,7 +61,7 @@ async function scenario(width, enabled) {
     return json(res, 404, {});
   });
   const context = await browser.newContext({viewport:{width, height:width < 600 ? 844 : 900}});
-  const page = await context.newPage(); page.setDefaultTimeout(10000);await page.addLocatorHandler(page.locator('button[aria-pressed="false"]',{hasText:"Leitura da Zoe"}),async()=>{await page.locator('button[aria-pressed="false"]',{hasText:"Leitura da Zoe"}).click();}); // Narrow screens keep the reading (orders, suggestion) in the "Leitura da Zoe" pane of the unified Web.
+  const page = await context.newPage(); page.setDefaultTimeout(10000);await page.addLocatorHandler(page.locator('button[aria-pressed="false"]',{hasText:"O que fazer"}),async()=>{await page.locator('button[aria-pressed="false"]',{hasText:"O que fazer"}).click();}); // Narrow screens keep the reading (orders, suggestion) in the "Leitura da Zoe" pane of the unified Web.
   const errors = []; page.on("pageerror", error => errors.push(error.message));
   await context.route(/^https?:/, route => {
     if (new URL(route.request().url()).origin === fixture.origin) return route.continue();
@@ -90,13 +90,13 @@ async function scenario(width, enabled) {
   try {
     await page.goto(fixture.origin + "/#entrada/todos/" + item.id);
     if (!enabled) {
-      await page.getByRole("button", {name:"Desfecho", exact:true}).waitFor();
+      await page.getByRole("button", {name:/^(Registrar venda|Alterar registro)$/}).waitFor();
       assert.equal(await panel.count(), 0); assert.equal(state.calls, 0);
       return;
     }
     await selected.getByText(/Pedido legado/).waitFor();
     assert.equal(await selected.getByRole("button", {name:"Registrar ganho"}).count(), 0);
-    assert.equal(await page.getByRole("button", {name:"Desfecho", exact:true}).count(), 0);
+    assert.equal(await page.getByRole("button", {name:/^(Registrar venda|Alterar registro)$/}).count(), 0);
     await create("Compra A"); await win("100,00");
     await totals.getByText("1 venda", {exact:true}).waitFor();
     await create("Compra B"); await win();

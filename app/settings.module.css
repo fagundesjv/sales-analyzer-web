@@ -74,3 +74,9 @@
 @media (max-width: 640px) {
   .views a { min-height: 44px; flex: 1; font: var(--t-small-strong); }
 }
+
+/* Phone app: the bar names the section; the way to the other sections is "‹ Mais". */
+@media (max-width: 600px) {
+  .desktopTitle { display: inline; font: 600 16px/1.2 var(--font); }
+  .switcher { display: none; }
+}

@@ -1,9 +1,11 @@
 // The team's side of the API, in memory, in the shape of the package's contract (openapi-adm.json): staff and roles, companies,
 // the invoiced flow, the support session, the team and the audit. Values here are test values and mean nothing outside this file.
+import {createInternalConsole} from "./internal-console.mjs";
 import {createHmac, randomBytes, randomUUID} from "node:crypto";
 import {createUsers} from "./admin-users.mjs";
 import {createInbox} from "./admin-inbox.mjs";
 import {createPanels} from "./admin-panels.mjs";
+import {createMotor} from "./admin-motor.mjs";
 const ago = hours => new Date(Date.now() - hours * 3600000).toISOString(), day = days => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
 const token = () => randomBytes(32).toString("hex"), code = () => randomBytes(24).toString("hex");
 export const staffLogins = {
@@ -60,6 +62,7 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
     for (const line of other.lines) {if (line.members.some(m => m.id === was.id)) line.members = line.members.map(m => m.id === was.id ? {id:luisa.id, name:luisa.name} : m);if (line.responsible === was.name) line.responsible = luisa.name;if (line.name === "WhatsApp de " + was.name.split(" ")[0]) line.name = "WhatsApp de " + luisa.name.split(" ")[0];}}
   const aurora = [...companies.values()][0];
   aurora.invitations.push({id:randomUUID(), email:"novo.vendedor@auroracasa.test", role:"seller", expiresAt:ago(-30), delivered:true, byTeam:false}, {id:randomUUID(), email:"sem.entrega@auroracasa.test", role:"manager", expiresAt:ago(-12), delivered:false, byTeam:true});
+  let motor = null;
   const open = workspaceId => [...companies.values()].find(x => x.id === workspaceId);
   const view = c => ({id:c.id, name:c.name, situation:c.situation, state:stateOf[c.situation], version:c.version, exempt:c.situation === "exempt", paidDay:c.paidDay, trialLastDay:c.trialLastDay,
     daysLeft:c.daysLeft ?? (c.paidDay ? Math.round((Date.parse(c.paidDay) - Date.parse(day(0))) / 86400000) : null), access:c.access, inUse:c.inUse, reserved:c.reserved ?? 0, over:c.access !== null && c.inUse + (c.reserved ?? 0) > c.access,
@@ -139,6 +142,7 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
   const sessionOf = who => ({staff:{id:who.staff.id, name:who.staff.name, email:who.staff.email, role:who.staff.role}, expiresAt:new Date(Date.now() + 2 * 3600000).toISOString(), support:who.support ? {workspaceId:who.support.workspaceId, mode:who.support.mode, expiresAt:who.support.expiresAt} : null, secondFactor:{state:!who.staff.factor?.confirmed ? "enroll" : who.verified ? "verified" : "required", reserveLeft:who.staff.factor?.confirmed ? who.staff.factor.reserve.length : null}});
   const stale = (res, c, data) => data.version !== c.version ? (error(res, 409, "stale_account", "A conta mudou enquanto você olhava."), true) : false;
   const dropStaff = row => {for (const [key, one] of sessions) if (one.staff.id === row.id) {if (one.support) endSupport(one.support.token);sessions.delete(key);}};
+  const internalConsole = createInternalConsole({json,body,error,staff,companies});
   async function handle(req, res, path, url) {
     if (req.headers["x-admin-key"] !== adminKey) return error(res, 404, "not_found", "Operação indisponível.");
     const method = req.method;
@@ -161,6 +165,8 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
     const who = one.staff;
     // Without the second factor the login opens the session and the two routes of the factor, and nothing else.
     if (!one.verified && !["session", "factor/secret", "factor"].includes(path)) return error(res, 403, "second_factor_required", "Falta o segundo fator.");
+    if (/^(crm|finance)(\/|$)/.test(path) && await internalConsole(req,res,path,url,who)) return;
+    if (/^(?:ai\/|engine$|motor(?:\/|$)|overview$|runs(?:\/|$)|attention$|zoe$|audit$)/.test(path) && who.role !== "owner") return refuse(res);
     if (path === "factor/secret" && method === "POST") {
       if (who.factor?.confirmed) return error(res, 409, "factor_exists", "Já existe um segundo fator.");
       const secret = Array.from({length:32}, () => alphabet[randomBytes(1)[0] % 32]).join("");
@@ -198,13 +204,13 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
       if (mode === "operate" && !(typeof data.reason === "string" && data.reason.length >= 5 && data.reason.length <= 240)) return error(res, 400, "invalid_request", "Conte o motivo, de 5 a 240 caracteres.");
       const target = data.personId ? c.crew.find(x => x.id === data.personId) : c.crew.find(x => x.role === "manager");
       if (!target) return error(res, 404, "not_found", "Pessoa não encontrada.");
-      if (mode === "operate" && target.role === "seller") return error(res, 409, "support_read_only", "A visão do vendedor é só de leitura.");
+      if (mode === "operate" && target.role === "seller" && !["owner","account_manager"].includes(who.role)) return error(res, 409, "support_read_only", "A gestão pela visão do vendedor exige dono da ADM.");
       // Where the team goes is part of the request, and the conversation has to be of this company and visible to the person looked at.
       if (data.destination !== undefined && !["inicio", "whatsapps", "zoe", "conversa"].includes(data.destination)) return error(res, 400, "invalid_request", "Destino inválido.");
       if ((data.destination === "conversa") !== (data.conversationId !== undefined)) return error(res, 400, "invalid_request", "A conversa vai junto do destino \"conversa\".");
       if (data.conversationId !== undefined && !deskWaits(c).some(w => w.id === data.conversationId && (target.role === "manager" || w.sellerId === target.id))) return error(res, 404, "not_found", "Conversa não encontrada.");
       if (one.support) endSupport(one.support.token);
-      const until = Date.now() + (/^rápido/i.test(data.reason ?? "") ? 4 * 60000 : 2 * 3600000), made = openSupport({company:c, person:target, mode, staffName:who.name, until, waits:deskWaits(c)});
+      const until = Date.now() + (/^rápido/i.test(data.reason ?? "") ? 4 * 60000 : 2 * 3600000), made = openSupport({company:c, person:target, mode, staffName:who.name, until, waits:deskWaits(c),manage:mode === "operate" && ["owner","account_manager"].includes(who.role)});
       one.support = {token:made.token, workspaceId:c.id, mode, expiresAt:new Date(until).toISOString(), viewed:{id:target.id, role:target.role}};
       note(who, c.id, "support_start", {viewed:one.support.viewed, reason:data.reason ?? null, route:data.destination ?? "inicio", target:data.conversationId ?? null});
       return json(res, 201, {token:made.token, workspace:{id:c.id, name:c.name}, person:{id:target.id, name:target.name, role:target.role}, mode, context:target.id + "/" + c.id, expiresAt:one.support.expiresAt, destination:{place:data.destination ?? "inicio", conversationId:data.conversationId ?? null}});
@@ -289,6 +295,37 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
       const {page, limit, shown} = pageOf(list, url);
       return json(res, 200, {total:list.length, page, limit, sellers:sellersOfWaits(list), items:shown.slice(0, 50).map(w => ({id:w.id, companyId:w.companyId, company:w.company, contact:w.contact, temperature:null, waitMinutes:w.waitMinutes, waitingSince:w.waitingSince, valueCents:w.valueCents, atRisk:w.atRisk, sellerId:w.sellerId, seller:w.seller, lineId:w.lineId, line:w.line, interest:null, why:w.why, lastMessage:w.lastMessage, step:null, riskCause:w.riskCause}))});
     }
+    // The pending items of every client, with what the team did with each (the API's staff_attention_log): warned, a note, put off, taken back.
+    if (path === "desk/pendencias") {
+      const key = (c, k) => c + ":" + k, log = control.attentionLog ??= new Map(), now = Date.now();
+      if (method === "POST") {
+        if (!may(who, "operate")) return refuse(res);
+        const b = await body(req), kinds = ["whatsapp_desconectado", "leitura_falhando", "leitura_atrasada", "zoe_desligada", "zoe_pausada", "plano_vencendo", "pedido_liberacao", "plano_vencido", "dono_ausente", "sem_gerente"];
+        const keys = Object.keys(b ?? {}), said = typeof b?.note === "string" ? b.note.trim() : null;
+        if (!b || keys.some(k => !["companyId", "kind", "action", "note", "hours"].includes(k)) || !kinds.includes(b.kind) || !["avisado", "nota", "adiado", "retomado"].includes(b.action) || (b.action === "adiado") !== (b.hours !== undefined) || (b.hours !== undefined && ![4, 24, 72, 168].includes(b.hours)) || (b.note !== undefined && (!said || said.length > 500))) return error(res, 400, "invalid_request", "Confira os dados.");
+        if (b.action === "nota" && !said) return error(res, 400, "note_required", "Escreva a anotação.");
+        if (!companies.has(b.companyId)) return error(res, 404, "not_found", "Registro indisponível neste acesso.");
+        const entry = {id:String(Math.round(now) + log.size), action:b.action, note:said || null, until:b.action === "adiado" ? new Date(now + b.hours * 3600000).toISOString() : null, source:"equipe", by:who.name, at:new Date(now).toISOString()};
+        log.set(key(b.companyId, b.kind), [entry, ...(log.get(key(b.companyId, b.kind)) ?? [])].slice(0, 5));note(who, b.companyId, "attention_" + b.action, {reason:b.kind});
+        return json(res, 201, entry);
+      }
+      if (method === "GET") {
+        const p = url.searchParams, scope = p.get("scope") ?? "equipe", estado = p.get("estado") ?? "abertas", sev = p.get("severidade"), q = (p.get("q") ?? "").toLowerCase();
+        if (!["equipe", "minha", "operacao"].includes(scope) || !["abertas", "adiadas", "todas"].includes(estado) || (sev && !["alta", "media"].includes(sev))) return error(res, 400, "invalid_request", "Consulta inválida.");
+        const stateOf = history => {const last = history.find(e => e.action !== "nota");
+          if (!last || last.action === "retomado" || (last.action === "adiado" && Date.parse(last.until) <= now)) return {state:"nova", since:null, until:null};
+          return last.action === "adiado" ? {state:"adiada", since:last.at, until:last.until} : {state:"avisada", since:last.at, until:null};};
+        const weight = {nova:0, avisada:1, adiada:2};
+        const every = inScope([...companies.values()].map(rowOf), scope, who).sort(deskOrder).flatMap(r => {const seen = new Set();return r.issues.flatMap(i => {
+          if (seen.has(i.kind)) return [];seen.add(i.kind);const same = r.issues.filter(x => x.kind === i.kind).length, history = log.get(key(r.account.id, i.kind)) ?? [];
+          return [{id:key(r.account.id, i.kind), companyId:r.account.id, company:r.account.name, tier:r.tier, managerId:r.account.managerId, managerName:r.account.managerName, owner:{name:r.account.owner.name, phone:r.account.owner.phone},
+            kind:i.kind, severity:i.severity, title:same > 1 ? same + " WhatsApps desconectados" : i.title, detail:i.detail, destination:i.destination ?? null, actionLabel:i.actionLabel, ...stateOf(history), history}];});})
+          .filter(i => !q || (i.company + " " + i.owner.name + " " + i.title).toLowerCase().includes(q)).sort((a, b) => weight[a.state] - weight[b.state] || Number(b.severity === "alta") - Number(a.severity === "alta"));
+        const open = every.filter(i => i.state !== "adiada"), shown = (estado === "abertas" ? open : estado === "adiadas" ? every.filter(i => i.state === "adiada") : every).filter(i => !sev || i.severity === sev);
+        return json(res, 200, {now:new Date(now).toISOString(), me:{id:who.id, name:who.name}, counts:{abertas:open.length, alta:open.filter(i => i.severity === "alta").length, novas:open.filter(i => i.state === "nova").length,
+          avisadas:open.filter(i => i.state === "avisada").length, adiadas:every.length - open.length, contas:new Set(open.map(i => i.companyId)).size}, items:shown.slice(0, 200), total:shown.length});
+      }
+    }
     if (path === "desk/wallets" && method === "GET") {
       const rows = [...companies.values()].map(rowOf), managers = staff.filter(x => ["owner", "account_manager"].includes(x.role) && x.active && x.activated);
       const wallet = (manager, active) => {
@@ -335,6 +372,8 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
         waiting:pace ? {total:deskWaits(c).length, above:deskWaits(c).filter(w => w.waitMinutes > 30).length, within:deskWaits(c).filter(w => w.waitMinutes <= 30).length, insufficient:0} : null});
     }
     if (path === "engine" && method === "GET") return json(res, 200, engineOf());
+    if (path === "motor" && method === "GET") {const span = url.searchParams.get("span") ?? "1h";if (!["15m", "1h", "24h"].includes(span)) return error(res, 400, "invalid_request", "Consulta inválida.");return json(res, 200, (motor ??= createMotor(companies)).now(span, engineOf()));}
+    if (path === "motor/calls" && method === "GET") return json(res, 200, (motor ??= createMotor(companies)).log(url.searchParams));
     if (path === "attention" && method === "GET") return json(res, 200, {items:attention.filter(x => !url.searchParams.get("companyId") || x.companyId === url.searchParams.get("companyId")), nextCursor:null});
     const reset = path.match(/^team\/([^/]+)\/factor-reset$/);
     if (reset && method === "POST") {

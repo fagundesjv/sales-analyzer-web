@@ -37,7 +37,7 @@ const focusOf = async () => {const answer = await adm("usage?days=1&sort=focus&p
 
 try {
   await step("entrar: o dono fictício na Central ADM e a vendedora de exemplo na V2", async () => {
-    await sp.goto(web.origin + "/equipe");await sp.locator("#staff-email").fill(owner.email);await sp.locator("#staff-password").fill(owner.password);await sp.getByRole("button", {name:"Entrar"}).click();
+    await sp.goto(web.origin + "/dashboard");await sp.locator("#staff-email").fill(owner.email);await sp.locator("#staff-password").fill(owner.password);await sp.getByRole("button", {name:"Entrar"}).click();
     await sp.locator("#factor-code").waitFor();let at = Math.max(Math.floor(Date.now() / 30000), (factor.lastStep ?? 0) + 1);while (at > Math.floor(Date.now() / 30000) + 1) await sp.waitForTimeout(2000);
     await sp.locator("#factor-code").fill(totp(factor.secret, 0, at));await sp.getByRole("button", {name:"Entrar"}).click();await writeFile(factorFile, JSON.stringify({...factor, lastStep:at}), {mode:0o600});await chmod(factorFile, 0o600);await sp.getByRole("heading", {name:"Visão geral", level:1}).waitFor();
     await cp.goto(web.origin + "/");await cp.locator("#login-email").fill(people.vendedora.email);await cp.locator("#login-senha").fill(people.vendedora.senha);await cp.getByRole("button", {name:"Entrar", exact:true}).click();await cp.locator("#login-senha").waitFor({state:"detached"});
@@ -62,19 +62,19 @@ try {
     const now = await focusOf(), gained = (now.summary.focusMs ?? 0) - (baseline.summary.focusMs ?? 0);assert.ok(gained >= 4000 && gained <= 20000, "foco ganho em ms: " + gained);return "foco ganho em 7 s de rodada: " + gained + " ms";
   });
   await step("pausar e retomar pela tela, com a versão da API", async () => {
-    await cp.getByRole("button", {name:"Pausar rodada"}).click();await cp.getByText("Pausado", {exact:true}).waitFor();let r = (await v2("focus")).data.round;assert.equal(r.status, "paused");
+    await cp.getByRole("button", {name:"Pausar rodada"}).click();await cp.getByText("Pausada", {exact:true}).waitFor();let r = (await v2("focus")).data.round;assert.equal(r.status, "paused");
     const paused = await pulse();assert.equal(paused.roundId, round.id, "pausada, ainda está na tela");const before = (await focusOf()).summary.focusMs;await cp.waitForTimeout(4000);await pulse();
     assert.equal((await focusOf()).summary.focusMs, before, "pausada, a API não conta foco");
     await cp.getByRole("button", {name:"Retomar rodada"}).click();await cp.getByText("Em andamento", {exact:true}).waitFor();r = (await v2("focus")).data.round;assert.equal(r.status, "running");assert.ok(r.version > round.version);
   });
   await step("encerrar pela tela: o sinal volta sem rodada", async () => {
-    await cp.getByRole("button", {name:"Encerrar rodada"}).click();await cp.getByRole("button", {name:"Confirmar encerramento"}).click();await cp.getByRole("button", {name:"Iniciar Foco da Zoe"}).waitFor();
+    await cp.getByRole("button", {name:"Encerrar rodada"}).click();await cp.getByRole("button", {name:"Encerrar agora"}).click();await cp.getByRole("button", {name:"Iniciar Foco da Zoe"}).waitFor();
     const r = (await v2("focus")).data.round;assert.equal(r.status, "finished");assert.ok(r.finishedAt);const sent = await pulse();assert.equal(sent.roundId, null);return "tempo ativo da rodada: " + r.activeMs + " ms";
   });
   await step("o painel Uso e foco do gestor da plataforma mostra o foco e a rodada", async () => {
     const data = await focusOf(), row = data.items.find(x => x.id === personId);assert.ok(row, "a pessoa está na lista");assert.ok((row.focusMs ?? 0) > (baseline.items.find(x => x.id === personId)?.focusMs ?? 0), "o foco dela subiu");
     assert.ok(data.rounds.some(x => x.id === round.id || (Math.abs(Date.parse(x.startedAt) - Date.parse(round.startedAt)) < 5000 && x.activeMs > 0)), "a rodada aparece em 'Rodadas de foco' (veio " + data.rounds.length + ")");
-    await sp.goto(web.origin + "/equipe#usuarios/uso");await sp.getByRole("heading", {name:"Uso e foco", level:2}).waitFor();await sp.getByRole("button", {name:/^Ver as rodadas de /}).first().waitFor();
+    await sp.goto(web.origin + "/dashboard#usuarios/uso");await sp.getByRole("heading", {name:"Uso e foco", level:2}).waitFor();await sp.getByRole("button", {name:/^Ver as rodadas de /}).first().waitFor();
     return "rodadas na lista da pessoa: " + data.rounds.length + "; foco do dia agora " + data.summary.focusMs + " ms";
   });
   await step("sem erro de página", async () => {assert.deepEqual(errors, []);});

@@ -25,28 +25,29 @@ async function scenario(width) {
   const panel=page.getByRole("region",{name:"Envio pelo WhatsApp"});
   const editor=panel.getByRole("textbox",{name:"Mensagem de WhatsApp"});
   const log=page.getByRole("region",{name:"Mensagens da conversa"});
-  const act=panel.getByRole("button",{name:"Ativar atendimento"});
+  // The reply starts from the dock above the composer; the delivery is confirmed at the first send (owner, 30/11).
+  const act=page.getByRole("button",{name:"Escrever resposta"});
   async function shot(name) {
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     if (evidence) await page.screenshot({path:evidence+"/"+name+"-"+width+".png",animations:"disabled"});
   }
-  async function activate(line,cancel=false) {
+  async function activate(line,cancel=false,label="Simular envio") {
     const before=state.starts;
-    assert.equal(await editor.count(),0);
-    await act.click();
-    const dialog=page.getByRole("dialog");
+    // After a canceled confirmation the box stays open with its words; otherwise "Escrever resposta" opens it.
+    if (!(await editor.count())) await act.click();
+    await editor.waitFor();
+    assert.equal(state.starts,before,"abrir o campo não ativa nada");
+    if (!cancel) return;
+    await editor.fill("Só conferindo o destino.");
+    await panel.getByRole("button",{name:label,exact:true}).click();
+    const dialog=page.getByRole("dialog",{name:"Confirmar envio",exact:true});
     for (const value of [line.title,line.destination,line.lineName]) await dialog.getByText(value,{exact:true}).first().waitFor();
     assert.equal(state.starts,before);
-    if (cancel) {
-      await shot("confirmar-destino");
-      await page.keyboard.press("Escape");
-      await dialog.waitFor({state:"hidden"});
-      assert.equal(state.starts,before);
-      return;
-    }
-    await dialog.getByRole("button",{name:"Confirmar e ativar"}).click();
-    await editor.waitFor();
-    assert.equal(state.starts,before+1);
+    await shot("confirmar-destino");
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({state:"hidden"});
+    assert.equal(state.starts,before);
+    await editor.fill("");
   }
   async function send(text,status,label) {
     state.nextStatus=status;
@@ -54,6 +55,9 @@ async function scenario(width) {
     await editor.fill(text);
     const response=page.waitForResponse(r=>r.url().endsWith("/attendance/messages") && r.request().method()==="POST");
     await panel.getByRole("button",{name:label,exact:true}).click();
+    // The first send asks to confirm the destination, then goes out.
+    const dialog=page.getByRole("dialog",{name:"Confirmar envio"});
+    if (await dialog.waitFor({timeout:1500}).then(()=>true,()=>false)) await dialog.getByRole("button",{name:"Confirmar e enviar"}).click();
     assert.equal((await response).status(),expected);
     await log.getByText(text,{exact:true}).waitFor();
   }
@@ -74,7 +78,6 @@ async function scenario(width) {
     assert.equal(await editor.count(),0);
 
     await open(real);
-    await panel.getByText("Envio real",{exact:true}).waitFor();
     await activate(real);
     await send("Combinado para sexta.","accepted","Enviar mensagem");
     await log.getByText(/Aceita pelo provedor/).waitFor();
@@ -121,18 +124,23 @@ async function scenario(width) {
     assert.equal(state.calls.length,requests);
     await page.clock.install();
     state.ttl=60000;
+    // The confirmation expires; the draft stays in the box, and the next send asks to confirm the destination again.
     await activate(real);
+    await send("Antes de expirar.","accepted","Enviar mensagem");
+    const confirmedRequests=state.calls.length;
     await editor.fill("Rascunho antes de expirar");
     await page.clock.fastForward(61000);
-    await act.waitFor();
-    assert.equal(await editor.count(),0);
-    assert.equal(state.calls.length,requests);
-    state.ttl=600000;
-    await activate(real);
     assert.equal(await editor.inputValue(),"Rascunho antes de expirar");
+    await panel.getByRole("button",{name:"Enviar mensagem",exact:true}).click();
+    const again=page.getByRole("dialog",{name:"Confirmar envio"});await again.waitFor();
+    assert.equal(state.calls.length,confirmedRequests,"autorização vencida não envia");
+    await page.keyboard.press("Escape");await again.waitFor({state:"hidden"});
+    assert.equal(await editor.inputValue(),"Rascunho antes de expirar");
+    state.ttl=600000;
     await page.clock.resume();
+    // Without sending from here, nothing under the conversation offers it.
     await open(unavailable);
-    await panel.getByText(/indisponível nesta conversa/).waitFor();
+    await log.waitFor();
     assert.equal(await act.count(),0);
     assert.equal(await editor.count(),0);
 

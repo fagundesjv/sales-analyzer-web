@@ -1,0 +1,11 @@
+{
+  "name": "Zoe · Sales Analyzer",
+  "short_name": "Zoe",
+  "start_url": "/#entrada",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [{ "src": "/assets/sales-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
