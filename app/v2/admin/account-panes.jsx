@@ -66,14 +66,17 @@ function Invitations({company, role, revision}) {
     {dialog && <InviteDialog company={company} close={() => setDialog(false)} done={() => {setDialog(false);setNote("Convite enviado.");setAgain(x => x + 1);}} />}</Block>;
 }
 
-export function PeoplePane({file, role, revision, reload}) {
+export function PeoplePane({file, role, revision, reload, query='', onRename}) {
   const {company} = file;
+  const people = file.people.filter(person => !query || (person.name + ' ' + person.email).toLocaleLowerCase('pt-BR').includes(query.trim().toLocaleLowerCase('pt-BR')));
   return <>
     <Block title="Pessoas" meta={plural(file.people.length, "pessoa", "pessoas")}>
-      <ul className={css.cardList + " " + css.peopleRows} aria-label="Pessoas da conta">{file.people.map(person => <li key={person.id}>
+      <ul className={css.cardList + " " + css.peopleRows} aria-label="Pessoas da conta">{people.map(person => <li key={person.id}>
         <span className={css.who2}><b>{person.name}</b><span>{person.email} · {person.role === "manager" ? "gestor" : "vendedor"} · {person.occupies ? "ocupa um acesso" : "não ocupa acesso"}</span></span>
         {person.suspended && <State tone="red" word="Suspensa" />}
+        {onRename && can(role, 'operate') && <Button size="sm" variant="ghost" onClick={() => onRename(person)} aria-label={'Editar nome de ' + person.name}>Editar nome</Button>}
         <PersonActions person={{id:person.id, name:person.name, email:person.email, suspended:person.suspended}} company={{id:company.id, name:company.name}} memberRole={person.role} role={role} onChanged={reload} /></li>)}</ul>
+      {!people.length && <p className={css.muted}>{query ? 'Nenhuma pessoa corresponde à busca.' : 'Nenhuma pessoa vinculada.'}</p>}
     </Block>
     <Invitations company={company} role={role} revision={revision} />
   </>;

@@ -16,7 +16,7 @@ import {ClientAccountSearch} from "./account-search";
 import {clientAccountSearch} from "../../../lib/client-account-search.mjs";
 
 const area = (id, label, icon) => ({id, label, icon, href:"#" + id});
-const titles = {geral:"Visão geral", erros:"Erros e alertas", contas:"Contas de clientes", usuarios:"Usuários", crm:"CRM comercial", financeiro:"Financeiro", zoe:"Zoe", ajustes:"Ajustes"};
+const titles = {geral:"Visão geral", erros:"Erros e alertas", contas:"Contas de clientes", usuarios:"Usuários", resultados:"Resultados dos clientes", faturas:"Faturas dos clientes", crm:"CRM comercial", financeiro:"Financeiro", zoe:"Zoe", ajustes:"Ajustes"};
 
 /**
  * The menu of the V1's Central, in its groups: the overview and the alerts first, then Gestão and Inteligência. The internal shared CRM is available to the commercial team (owner, 2026-12-04).
@@ -24,7 +24,7 @@ const titles = {geral:"Visão geral", erros:"Erros e alertas", contas:"Contas de
  */
 export const menu = [
   {id:"inicio", items:[{id:"geral", label:"Visão geral", icon:LayoutDashboard, href:"#geral"}, {id:"erros", label:"Erros e alertas", icon:TriangleAlert, href:"#erros"}]},
-  {id:"gestao", label:"Gestão", items:[{id:"painel", label:"Painel das contas", icon:Gauge, href:"#contas/painel"}, {id:"contas", label:"Contas de clientes", icon:Building2, href:"#contas"}, {id:"usuarios", label:"Usuários", icon:Users, href:"#usuarios"}, {id:"financeiro", label:"Financeiro", icon:Banknote, href:"#financeiro"}]},
+  {id:"gestao", label:"Gestão", items:[{id:"painel", label:"Painel das contas", icon:Gauge, href:"#contas/painel"}, {id:"contas", label:"Contas de clientes", icon:Building2, href:"#contas"}, {id:"resultados", label:"Resultados dos clientes", icon:ChartColumn, href:"#resultados"}, {id:"faturas", label:"Faturas dos clientes", icon:FileText, href:"#faturas"}, {id:"usuarios", label:"Usuários", icon:Users, href:"#usuarios"}, {id:"financeiro", label:"Financeiro", icon:Banknote, href:"#financeiro"}]},
   {id:"comercial", label:"Comercial", items:[{id:"crm",label:"CRM compartilhado",icon:ChartColumn,href:"#crm"}]},
   {id:"inteligencia", label:"Inteligência", items:[{id:"relatorios", label:"Relatórios", icon:FileText, href:"#relatorios", soon:true}, {id:"zoe", label:"Zoe", icon:Sparkles, href:"#zoe"}, {id:"processamentos", label:"Processamentos", icon:ChartColumn, href:"#zoe/processamentos"}, {id:"motor", label:"Motor da Zoe", icon:Activity, href:"#zoe/motor"}]}
 ];
