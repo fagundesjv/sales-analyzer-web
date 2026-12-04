@@ -1,5 +1,7 @@
 import http from "node:http";
 import {createV2Bff} from "./v2-bff.mjs";
+import {preparePdfAssets} from '../scripts/pdf-assets.mjs';
+import {fileURLToPath} from 'node:url';
 
 const port = Number(process.env.SALES_WEB_PORT || 4319);
 const hostname = "127.0.0.1";
@@ -11,6 +13,7 @@ const handleApi = createV2Bff({
   adminKey: process.env.SA_ADMIN_KEY,
 });
 process.env.SALES_WEB_MODE = "integrated";
+await preparePdfAssets(fileURLToPath(new URL('../public/',import.meta.url)));
 const {default: next} = await import("next");
 const app = next({dev: process.env.NODE_ENV !== "production", hostname, port});
 await app.prepare();
