@@ -37,6 +37,8 @@ jobs:
           node tests/v2-suggestion.mjs "$PACKAGE_DIR"
           node tests/v2-loading-states.mjs "$PACKAGE_DIR"
           node tests/v2-internal-console.mjs "$PACKAGE_DIR"
+          node tests/v2-overview.mjs "$PACKAGE_DIR"
+          node tests/v2-mobile-adjustments.mjs "$PACKAGE_DIR"
           sha256sum .artifacts/*.tar.gz > .artifacts/SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

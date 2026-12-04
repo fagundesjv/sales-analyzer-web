@@ -285,3 +285,9 @@
 @media (max-width: 600px) {
   :global(.settings-content) .tile { display: none; }
 }
+@media (max-width: 600px) {
+  /* Under the strip of sections the bar and the chip already name the page: no third title. */
+  :global(.sales-page:has(.sales-context-nav)) .head .titleRow { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :global(.sales-page:has(.sales-context-nav)) .head[data-line] { border-bottom: 0; padding-bottom: 0; }
+  :global(.sales-page) .tile { display: none; }
+}

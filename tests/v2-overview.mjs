@@ -38,7 +38,10 @@ try {
       assert.match(await figure(health,"Usuários dos clientes"),new RegExp(n(ov.totalUsers)));
       await health.getByRole("img").waitFor();await runs.getByRole("img").waitFor();
       const chart=volume.getByRole("group",{name:/^Mensagens processadas no período/});
-      await chart.focus();await chart.press("Home");await chart.press("ArrowRight");
+      await p.mouse.move(0,0);await chart.focus();await chart.press("Home");
+      // Wait for the first keyboard selection to commit before advancing to the second point.
+      await p.waitForFunction(day => document.querySelector('[aria-label^="Mensagens processadas no período."] [aria-live="polite"]')?.textContent.includes(day), an.daily[0].day);
+      await chart.press("ArrowRight");
       await p.waitForFunction(day => document.querySelector('[aria-label^="Mensagens processadas no período."] [aria-live="polite"]')?.textContent.includes(day), an.daily[1].day);
       await chart.press("Escape");
       // The canonical charts expose their measured points in accessible tables as well as graphics.
