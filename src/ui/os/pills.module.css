@@ -70,3 +70,9 @@
 @media (pointer: coarse), (max-width: 640px) {
   .pills .pill, .pills[data-size="sm"] .pill { min-height: 44px; }
 }
+/* Phone app: a row of filters stays on one line and scrolls sideways. */
+@media (max-width: 600px) {
+  .pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; padding-inline-end: 40px; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+  .pills::-webkit-scrollbar { display: none; }
+  .pills > * { flex: none; }
+}

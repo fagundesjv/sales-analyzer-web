@@ -5,13 +5,13 @@
   .sales-theme-switch, .sales-product-entry { display: none !important; }
   /* The sections of an area (Visão geral · Ganhos · …) are a strip of chips that scrolls sideways. */
   .sales-context-nav {
-    flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none;
-    margin-inline: calc(-1 * var(--page-gutter, 16px)); padding: 2px var(--page-gutter, 16px) 10px; width: auto;
+    display: flex; grid-auto-flow: unset; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none;
+    box-sizing: border-box; width: 100vw; max-width: 100vw; margin-inline: calc(50% - 50vw); padding: 2px 56px 10px 16px;
     border-bottom: 0; scroll-snap-type: x proximity;
   }
   .sales-context-nav::-webkit-scrollbar { display: none; }
   .sales-context-nav a {
-    flex: none; width: auto; min-width: max-content; max-width: none; white-space: nowrap; scroll-snap-align: start; padding: 7px 14px; border-radius: 999px;
+    flex: none; width: auto; min-width: max-content; max-width: none; min-height: 44px; padding: 0 14px !important; display: inline-flex; align-items: center; white-space: nowrap; scroll-snap-align: start; border-radius: 999px;
     border: .5px solid var(--line); font: 500 13px/1.2 var(--font); touch-action: manipulation;
   }
   .sales-context-nav a[aria-current] { border-color: transparent; background: var(--ink); color: var(--paper); }

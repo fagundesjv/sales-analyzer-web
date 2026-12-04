@@ -35,3 +35,7 @@
 @media (max-width: 600px) {
   .search > div { min-height: 38px; border-color: transparent; border-radius: 10px; background: var(--well, var(--paper-sunken)); box-shadow: none; }
 }
+@media (max-width: 600px) {
+  .open, .shortcut, .option, .periods button { min-height: 44px; }
+  .groups { max-height: none; overflow: visible; }
+}

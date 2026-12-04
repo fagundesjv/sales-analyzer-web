@@ -167,6 +167,13 @@ export function SalesFrame({
   children,
 }) {
   const [searching, setSearching] = useState(false);
+  // On a phone the strip of sections scrolls sideways: the open one is always in sight.
+  useEffect(() => {
+    if (!window.matchMedia("(max-width: 600px)").matches) return;
+    const active = document.querySelector(".sales-context-nav a[aria-current]");
+    const strip = active?.parentElement;
+    if (strip) strip.scrollLeft = active.offsetLeft - strip.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2;
+  }, [route]);
   useEffect(() => {
     const shortcut = (event) => {
       if (event.defaultPrevented || event.isComposing) return;

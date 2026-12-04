@@ -1,6 +1,8 @@
 "use client";
-import {Popover} from "@content-ventures/design-system/v3";
+import {useState} from "react";
+import {BottomSheet, Popover} from "@content-ventures/design-system/v3";
 import {ChevronDown, SlidersHorizontal, X} from "lucide-react";
+import {useMedia} from "../../lib/onboarding-view";
 import css from "./inbox-filters.module.css";
 
 /**
@@ -37,6 +39,8 @@ export function inboxPath({filter, period, favorite, line, query}) {
 }
 
 export function InboxFilters({state, onChange, counts, lines = [], cutOn, search}) {
+  const mobile = useMedia("(max-width: 600px)");
+  const [open, setOpen] = useState(false);
   const {filter, period, favorite, line} = state;
   const set = change => onChange({...state, ...change});
   const inGroups = !["precisam","todas"].includes(filter);
@@ -49,13 +53,9 @@ export function InboxFilters({state, onChange, counts, lines = [], cutOn, search
           onClick={() => set({filter:id, favorite:fav})}>{fav ? "Favoritas" : filterWords[id]}
           {!fav && number(counts?.[id]) && <span className={css.count} data-hot={id === "precisam" && counts[id] > 0 || undefined}>{number(counts[id])}</span>}</button>)}
       </div>;
-  return <div className={css.wrap}>
-    <div className={css.bar}>
-      <div className={css.search}>{search}</div>
-      <Popover label="Filtros de Conversas" width={340} align="end" className={css.panel}
-        trigger={props => <button type="button" {...props} className={css.open} data-on={chips.length > 0 || undefined}>
-          <SlidersHorizontal size={15} aria-hidden="true" />Filtros{chips.length > 0 && <span className={css.badge}>{chips.length}</span>}<ChevronDown size={14} aria-hidden="true" /></button>}>
-        {({close}) => <div className={css.groups}>
+  const trigger = props => <button type="button" {...props} className={css.open} data-on={chips.length > 0 || undefined}>
+    <SlidersHorizontal size={15} aria-hidden="true" />Filtros{chips.length > 0 && <span className={css.badge}>{chips.length}</span>}<ChevronDown size={14} aria-hidden="true" /></button>;
+  const content = ({close}) => <div className={css.groups}>
           {groups.map(group => <section key={group.label} aria-label={group.label}><h3>{group.label}</h3>
             {group.items.map(id => {
               // The cut point is always offered (owner, 30/11); before the Zoe measures it, the option says so instead of hiding.
@@ -71,8 +71,18 @@ export function InboxFilters({state, onChange, counts, lines = [], cutOn, search
           {lines.length > 1 && <section aria-label="WhatsApp"><h3>WhatsApp</h3>
             {[{id:null,name:"Todos os WhatsApps"},...lines].map(x => <button key={x.id ?? "all"} type="button" className={css.option} aria-pressed={line === x.id}
               onClick={() => {set({line:x.id});close();}}><span>{x.name}</span></button>)}</section>}
-        </div>}
-      </Popover>
+        </div>;
+  return <div className={css.wrap}>
+    <div className={css.bar}>
+      <div className={css.search}>{search}</div>
+      {mobile ? <>
+        {trigger({onClick:() => setOpen(true), "aria-expanded":open, "aria-haspopup":"dialog"})}
+        <BottomSheet open={open} onClose={() => setOpen(false)} title="Filtros de Conversas">
+          {content({close:() => setOpen(false)})}
+        </BottomSheet>
+      </> : <Popover label="Filtros de Conversas" width={340} align="end" className={css.panel} trigger={trigger}>
+        {content}
+      </Popover>}
     </div>
     {shortcutRow}
     {chips.length > 0 && <div className={css.chips} aria-label="Filtros ativos">{chips.map(chip => <button key={chip.key} type="button" className={css.chip}
