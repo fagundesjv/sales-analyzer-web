@@ -33,6 +33,7 @@ jobs:
         run: |
           PACKAGE_DIR=$(find .artifacts -maxdepth 1 -type d -name 'sales-v2-web-*' -print -quit)
           test -n "$PACKAGE_DIR"
+          node tests/v2-landing-seo.mjs "$PACKAGE_DIR"
           node tests/v2-pdf-assets.mjs "$PACKAGE_DIR"
           node tests/v2-conversation-originals.mjs "$PACKAGE_DIR"
           node tests/v2-opportunities.mjs "$PACKAGE_DIR"
