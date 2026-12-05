@@ -36,8 +36,10 @@ const landing = await readFile(join(site,"lp","index.html"));
 
 const types = {".js":"text/javascript",".mjs":"text/javascript",".wasm":"application/wasm",".bcmap":"application/octet-stream",".pfb":"application/octet-stream",".otf":"font/otf",".css":"text/css",".woff2":"font/woff2",".woff":"font/woff",
   ".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp",".svg":"image/svg+xml",".ico":"image/x-icon",
-  ".json":"application/json",".ttf":"font/ttf",".icc":"application/octet-stream"};
+  ".json":"application/json",".ttf":"font/ttf",".icc":"application/octet-stream",
+  ".txt":"text/plain; charset=utf-8",".xml":"application/xml; charset=utf-8"};
 const assets = new Map();
+for (const path of ["robots.txt","sitemap.xml","llms.txt"]) assets.set("/" + path,join(site,path));
 async function index(directory) {
   for (const entry of await readdir(join(site,directory),{withFileTypes:true})) {
     const relative = directory + "/" + entry.name;

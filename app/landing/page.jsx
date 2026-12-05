@@ -2,6 +2,8 @@ import {ButtonLink, ThemeV3} from "@content-ventures/design-system/v3";
 import {Eye, QrCode, Smartphone} from "lucide-react";
 import qrcode from "qrcode-generator";
 import {brandSvg} from "../../lib/brand-qr";
+import {landingMetadata, landingStructuredData, publicSite as site} from "../../lib/landing-seo.mjs";
+import {productSummary} from "../../lib/landing-content.mjs";
 import skin from "../../src/ui/os/os-theme.module.css";
 import {QrCard} from "../v2/onboarding/padrao/scene";
 import {Features} from "./features";
@@ -14,17 +16,8 @@ import {Stats} from "./stats";
 import {ZoeLive} from "./zoe-live";
 import s from "./landing.module.css";
 
-const site = "https://zoe.salesanalyzer.app";
-const title = "Sales Analyzer · Tem dinheiro parado no WhatsApp da sua loja";
-const description = "A Zoe lê as conversas de venda do WhatsApp da sua equipe, mostra quem ficou sem resposta e quanto vale, e deixa a próxima mensagem pronta para fechar. Teste por 7 dias.";
-
 // The public page of the product: it is meant to be found, unlike the app behind it.
-export const metadata = {
-  title, description,
-  robots:{index:true, follow:true},
-  alternates:{canonical:site + "/lp/"},
-  openGraph:{title, description, url:site + "/lp/", siteName:"Sales Analyzer", locale:"pt_BR", type:"website"},
-};
+export const metadata = landingMetadata;
 
 /** A code for the QR card, already in the brand's drawing. It opens the sign-up when read by a phone camera; the code that connects the WhatsApp is made inside the account. */
 function signUpCode() {
@@ -40,6 +33,7 @@ const Go = ({size = "lg"}) => <ButtonLink href="/criar-conta" variant="primary" 
 
 export default function Conheca() {
   return <ThemeV3 mode="light" className={skin.brand}><ThemeV3 className={skin.mono + " " + s.page}>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(landingStructuredData).replace(/</g,"\\u003c")}} />
     <Reveal />
     <a className={s.skip} href="#conteudo">Ir para o conteúdo</a>
     <header className={s.header}>
@@ -56,7 +50,7 @@ export default function Conheca() {
       <section className={s.wrap + " " + s.hero} aria-labelledby="titulo">
         <div className={s.pitch}>
           <h1 id="titulo">Tem dinheiro parado no WhatsApp da sua loja.</h1>
-          <p>A Zoe lê as conversas de venda da sua equipe, mostra quem ficou sem resposta e quanto vale, e deixa a próxima mensagem pronta para fechar. Você revisa e envia.</p>
+          <p>{productSummary}</p>
           <div className={s.actions}><Go /><a className={s.textLink} href="/">Já tenho conta</a></div>
           <p className={s.ease}>Conecta pelo QR Code · 7 dias de teste a partir da conexão</p>
         </div>

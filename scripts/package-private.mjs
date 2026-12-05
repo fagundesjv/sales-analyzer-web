@@ -79,7 +79,7 @@ try {
   await mkdir(join(bundle,"site/_next"),{recursive:true});
   await mkdir(join(bundle,"site/lp"));
   await mkdir(join(bundle,"server"));
-  for (const path of ["index.html","lp/index.html","assets","zoe-avatar","propostas","_next/static"])
+  for (const path of ["index.html","lp/index.html","robots.txt","sitemap.xml","llms.txt","assets","zoe-avatar","propostas","_next/static"])
     await cp(join(out,path),join(bundle,"site",path),{recursive:true});
   for (const path of ["v2-bff.mjs","admin-bff.mjs","staff-bff.mjs","private-web.mjs"])
     await cp(join(root,"server",path),join(bundle,"server",path));
