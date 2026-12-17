@@ -52,7 +52,7 @@ const queryRules = [
   [/^attention$/, {companyId:id, cursor:value => /^[A-Za-z0-9_=.-]{1,300}$/.test(value)}],
   [/^desk$/, {scope:only("equipe","minha","operacao"), q:text(80), page, limit}],
   [/^desk\/conversations$/, {scope:only("equipe","minha","operacao"), companyId:id, sellerId:id, filter:only("todos","mais30","risco","valor"), order:only("urgencia","valor"), page, limit}],
-  [/^desk\/results$/, {days:days(["7","30","90"]), q:text(80), manager:value => value === "none" || value === "all" || id(value), filter:only("all","risk","won","stale","syncing"), sort:only("name","known","risk","won"), direction:only("asc","desc"), page, limit}],
+  [/^desk\/results$/, {days:days(["7","30","90"]), q:text(80), manager:value => value === "unassigned" || value === "all" || id(value), filter:only("all","risk","won","stale","syncing"), sort:only("name","known","risk","won"), direction:only("asc","desc"), page, limit}],
   [/^desk\/pendencias$/, {scope:only("equipe","minha","operacao"), q:text(80), estado:only("abertas","adiadas","todas"), severidade:only("alta","media")}],
   [/^motor$/, {span:only("15m","1h","24h")}],
   [/^motor\/calls$/, {stage:only("classify","draft","transcribe","image","document","chat","link"), provider:value => /^[a-z][a-z0-9_-]{0,39}$/.test(value), state:only("reserved","settled","refused","indeterminate"),
@@ -78,6 +78,10 @@ function queryFor(path, raw) {
   const rules = queryRules.find(([matches]) => matches.test(path))?.[1];
   if (raw.length > 600 || !rules) throw fail(400, "Consulta indisponível.");
   const params = new URLSearchParams(raw);
+  // Already-open tabs can still send the old value. Never collapse duplicate filters.
+  if (path === "desk/results" && params.getAll("manager").length === 1 && params.get("manager") === "none") {
+    params.set("manager", "unassigned");
+  }
   for (const [name, value] of params)
     if (!Object.hasOwn(rules, name) || params.getAll(name).length !== 1 || !rules[name](value)) throw fail(400, "Filtro ou paginação inválida.");
   return "?" + params.toString();

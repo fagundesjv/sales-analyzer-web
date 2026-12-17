@@ -42,7 +42,7 @@ export function Results({dashboard=false,session=null}) {
   const open = (type, company, kind) => {setPanelDirty(false);setSelected({type,company,kind});};
   const close = () => {setSelected(null);if(panelDirty)read.retry();};
   const reset = () => {setTyped("");setQ("");setManager("all");setFilter("all");};
-  const options = [{value:"all", label:"Toda a equipe"}, {value:"none", label:"Sem responsável"}, ...(managers.data?.items ?? []).map(x => ({value:x.id, label:x.name}))];
+  const options = [{value:"all", label:"Toda a equipe"}, {value:"unassigned", label:"Sem responsável"}, ...(managers.data?.items ?? []).map(x => ({value:x.id, label:x.name}))];
   return <div className={css.resPage+(dashboard?" "+css.results:"")}>
     <header className={css.resHead}><div><p className={css.eyebrow}>Resultado da carteira</p><h2>Do risco ao ganho</h2><p>Resultados de todas as empresas. Use os filtros para acompanhar um recorte da carteira.</p></div>
       <Pills size="sm" label="Período das vendas e do uso" value={String(days)} onChange={value => {setSelected(null);setDays(Number(value));}} items={periods} /></header>

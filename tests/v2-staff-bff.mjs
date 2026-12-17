@@ -183,10 +183,12 @@ test("the desk of accounts, the wallets, the results, the sales, the rhythm and 
   for (const path of [
     "/api/admin/desk?scope=minha&q=aurora&page=2&limit=50", "/api/admin/desk?scope=operacao", "/api/admin/desk?scope=equipe",
     "/api/admin/desk/conversations?scope=equipe&companyId=" + c + "&sellerId=" + s + "&filter=mais30&order=valor&page=1&limit=25", "/api/admin/desk/conversations?filter=risco&order=urgencia",
-    "/api/admin/desk/wallets", "/api/admin/desk/results?days=90&q=sul&manager=" + c + "&filter=stale&sort=known&direction=asc&page=2&limit=20", "/api/admin/desk/results?manager=none&filter=syncing&sort=name",
+    "/api/admin/desk/wallets", "/api/admin/desk/results?days=90&q=sul&manager=" + c + "&filter=stale&sort=known&direction=asc&page=2&limit=20", "/api/admin/desk/results?manager=unassigned&filter=syncing&sort=name",
     "/api/admin/companies/" + c + "/sales?days=7&page=3", "/api/admin/companies/" + c + "/attendance?days=30",
   ]) {const answer = await ask(path, {headers:cookie});assert.equal(answer.status, 200, path);assert.equal(last().url, path.replace("/api/admin/", "/v1/admin/"), path);assert.equal(last().headers["x-admin-key"], adminKey);}
-  for (const bad of ["/api/admin/desk?scope=todas", "/api/admin/desk?scope=minha&scope=equipe", "/api/admin/desk?page=0", "/api/admin/desk?limit=1000", "/api/admin/desk?x=1", "/api/admin/desk/conversations?filter=quentes", "/api/admin/desk/conversations?order=valor2", "/api/admin/desk/conversations?sellerId=1",
+  assert.equal((await ask("/api/admin/desk/results?manager=none", {headers:cookie})).status, 200);
+  assert.equal(last().url, "/v1/admin/desk/results?manager=unassigned");
+  for (const bad of ["/api/admin/desk/results?manager=none&manager=all", "/api/admin/desk?scope=todas", "/api/admin/desk?scope=minha&scope=equipe", "/api/admin/desk?page=0", "/api/admin/desk?limit=1000", "/api/admin/desk?x=1", "/api/admin/desk/conversations?filter=quentes", "/api/admin/desk/conversations?order=valor2", "/api/admin/desk/conversations?sellerId=1",
     "/api/admin/desk/results?filter=risco", "/api/admin/desk/results?sort=custo", "/api/admin/desk/results?direction=up", "/api/admin/desk/results?manager=abc", "/api/admin/desk/results?days=15", "/api/admin/desk/wallets?x=1",
     "/api/admin/companies/" + c + "/sales?days=1", "/api/admin/companies/" + c + "/sales?limit=5", "/api/admin/companies/" + c + "/attendance?page=2", "/api/admin/companies/" + c + "/attendance?days=1"])
     assert.equal((await ask(bad, {headers:cookie})).status, 400, bad);
