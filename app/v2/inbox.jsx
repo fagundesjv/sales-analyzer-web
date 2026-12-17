@@ -173,7 +173,7 @@ function Thread({item, line, context, session, refresh, focus, evidence, initial
       {session.capabilities?.attendanceQueue && !session.support && !item.previousNumber &&
         <QueueAction conversationId={item.id} context={context} refresh={refresh} revision={item} />}
       <PaceSummary cutPoint={item.cutPoint} now={now} />{item.pendingRevision && <small>Há uma leitura mais recente pendente. Abaixo, a última análise disponível.</small>}
-      <AnalysisCard item={item} summary={item.summary} />
+      <AnalysisCard item={item} summary={item.summary} showReplySources={!commercialEngine && !item.previousNumber} />
       {opportunities && <ConversationOpportunities conversationId={item.id} context={context} commercialEngine={commercialEngine} conversation={item} session={session} initialOpportunityId={initialOpportunityId} />}
       {!opportunities && outcome && <section className={css.brief} aria-label="Desfecho registrado"><h3>{outcomes[outcome.status]}</h3>
         {outcome.status === "won" && <p>{money(outcome.amountCents)} · {outcome.confirmedAt ? "Ganho confirmado" : "Aguardando confirmação do gestor"}</p>}

@@ -72,7 +72,7 @@ export function ReplyDock({item, onUseReply, onWrite, refresh, update, context, 
 }
 
 /** The side of a conversation: what to do now and what the Zoe understood, with the details in sight in a few short lines. */
-export function AnalysisCard({item, summary}) {
+export function AnalysisCard({item, summary, showReplySources=false}) {
   const state = analysisState(item);
   if (state === "off") return summary ? <section className={css.card} aria-label="O que a Zoe entendeu"><h3 className={css.label}>O que a Zoe entendeu</h3><p className={css.summary}>{summary}</p></section> : null;
   if (state === "pending") return <section className={css.card} aria-label="Análise da Zoe"><h3 className={css.label}>O que a Zoe entendeu</h3>
@@ -81,7 +81,11 @@ export function AnalysisCard({item, summary}) {
   const a = item.analysis, risk = riskView(a), step = a.step, outcome = item.outcome;
   const sale = !outcome && a.sale && ["confirmed", "probable", "cancelled"].includes(a.sale.status) ? a.sale : null;
   const urgent = step && ["agora", "hoje"].includes(step.priority);
+  const memoryIds=new Set(memoryReferences(a.memorySources).map(source=>source.reference));
+  const sources=showReplySources&&!item.pendingRevision&&a.reply?.state==="ready"&&a.reply.text?.trim()
+    ? citedMessages(a.reply.evidenceIds,item.evidence).map(row=>row.externalId).filter(id=>!memoryIds.has(id)) : [];
   const facts = [
+    sources.length>0 && ["Fontes da sugestão",<Cited item={item} ids={sources} label="Fontes da sugestão" name="Ver fonte" />],
     risk?.has && ["Risco", <>{risk.cause || risk.text}{risk.wait && <small> · esperando há {risk.wait}</small>}</>],
     a.commitment && ["O cliente disse", <><q>{a.commitment.text}</q> <Cited item={item} ids={a.commitment.evidenceIds} /></>],
     a.quoted && ["Valor citado", <><strong>{money(a.quoted.amountCents)}</strong> <Cited item={item} ids={[a.quoted.evidenceId]} /></>],
