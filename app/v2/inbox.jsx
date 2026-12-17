@@ -12,6 +12,7 @@ import {money, parseMoney} from "../../lib/operation";
 import {useV2Action, useV2Page, useV2Read} from "../../lib/v2-client";
 import {connectionNextStep} from "./connection-next-step";
 import {ReaisField} from "../operation-fields";
+import {QueueAction, QueueProgress} from "./inbox-queue";
 import {OutcomeCelebration} from "../outcome-celebration";
 import {outcomes} from "./work-queue";
 import q from "./queue.module.css";
@@ -169,6 +170,8 @@ function Thread({item, line, context, session, refresh, focus, evidence, initial
       path={path} context={context} info={info} refreshing={attendance.refreshing} reload={attendance.retry}
       received={msg => setPosted(previous => [...previous.filter(old => old.id !== msg.id),msg])} suggestion={suggestion} channelLabel={item.source === "nowz" ? "Nowz" : "WhatsApp"} />}
     </div><aside className={view.side} aria-label="Leitura da Zoe">
+      {session.capabilities?.attendanceQueue && !session.support && !item.previousNumber &&
+        <QueueAction conversationId={item.id} context={context} refresh={refresh} revision={item} />}
       <PaceSummary cutPoint={item.cutPoint} now={now} />{item.pendingRevision && <small>Há uma leitura mais recente pendente. Abaixo, a última análise disponível.</small>}
       <AnalysisCard item={item} summary={item.summary} />
       {opportunities && <ConversationOpportunities conversationId={item.id} context={context} commercialEngine={commercialEngine} conversation={item} session={session} initialOpportunityId={initialOpportunityId} />}
@@ -209,7 +212,9 @@ export function ConnectedInbox({revision: listRevision, id, validId, context, se
     const timer = setTimeout(() => setQuery(search.trim()), 230);
     return () => clearTimeout(timer);
   }, [search]);
-  const inbox = useV2Page(commercialView?.path || inboxPath({...state, query}), context, listRevision);
+  const listPath = commercialView?.path || inboxPath({...state, query});
+  const queueEnabled = session.capabilities?.attendanceQueue && !session.support;
+  const inbox = useV2Page(listPath + (queueEnabled ? "&queue=true" : ""), context, listRevision);
   // The lines of the company, for the WhatsApp choice of the filters.
   const lineList = useV2Read(commercialView ? null : "connections?limit=100", context, listRevision);
   const need = filter === "precisam";
@@ -243,7 +248,8 @@ export function ConnectedInbox({revision: listRevision, id, validId, context, se
   return <div className={css.inbox} data-thread={!!id}>
     <section className={css.list} aria-label="Lista de atendimentos"><div className={css.listHead}>{!mobileThread && bar}
       {commercialView ? commercialView.tools(inbox) : <><InboxFilters search={<SearchField label="Buscar conversas" value={search} maxLength={80} onValueChange={setSearch} placeholder="Buscar conversas…" />} state={state} onChange={setState} counts={inbox.data?.counts} cutOn={cutOn}
-          lines={(lineList.data?.items ?? []).filter(x => x.status !== "archived").map(x => ({id:x.id,name:x.name || x.label || "WhatsApp"}))} /></>}</div>
+          lines={(lineList.data?.items ?? []).filter(x => x.status !== "archived").map(x => ({id:x.id,name:x.name || x.label || "WhatsApp"}))} /></>}
+      <QueueProgress queue={inbox.data?.queue} /></div>
       <div className={css.rows}><ReadState retain pending={pendingSearch} read={inbox}>{() => {
         const matches = items;
         if (!matches.length && need && !query && !line && !state.period && !inbox.previous) return <EmptyState size="compact" icon={CheckCheck} title="Ninguém esperando por você agora"
@@ -256,7 +262,7 @@ export function ConnectedInbox({revision: listRevision, id, validId, context, se
             focusAction.run("focus/" + round.id,"PATCH",{action:"open",version:round.version,conversationId:item.id},() => {focus.retry();open(item.id);});
           }}><span className={css.rowMark}>
             <i className={q.mark}><Avatar name={contactName(item)} decorative /></i></span><span className={css.rowText}>
-            <span className={css.rowTitle}><strong>{contactName(item)}</strong>{item.favorite && <Star size={11} aria-label="Favorita" fill="currentColor" />}<TemperaturePill item={item} /></span><small>{item.previousNumber ? "Número anterior · " : ""}{item.summary}</small><PaceMark cutoff={item.paceCutoff} /></span></a>) :
+            <span className={css.rowTitle}><strong>{contactName(item)}</strong>{item.favorite && <Star size={11} aria-label="Favorita" fill="currentColor" />}<TemperaturePill item={item} /></span><small>{item.previousNumber ? "Número anterior · " : ""}{inbox.data?.queue?.items.find(x=>x.id===item.id)?.returned && "Retomou após 24h · "}{item.summary}</small><PaceMark cutoff={item.paceCutoff} /></span></a>) :
           <EmptyState size="compact" icon={filtered ? SearchX : MessageCircle}
             title={filtered ? "Nenhuma conversa encontrada" : inbox.previous ? "Esta página está vazia" :
               "As conversas aparecerão aqui"}

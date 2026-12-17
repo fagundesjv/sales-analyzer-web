@@ -46,6 +46,7 @@ const routes = [
   ["GET", "sources/capabilities"], ["POST", "sources/nowz"],
   ["GET", attendance], ["POST", attendance], ["POST", attendance + "/messages"],
   ["GET", 'conversations/' + uuid + '/media/[A-Za-z0-9_-]{1,340}'],
+  ["GET", "conversations/" + uuid + "/queue"], ["PUT", "conversations/" + uuid + "/queue"],
   ["PUT", "conversations/" + uuid + "/favorite"], ["PUT", "conversations/" + uuid + "/outcome"],
   ["GET", "focus"], ["POST", "focus"], ["PATCH","focus/" + uuid],
   ["GET","returns"], ["POST","returns"], ["PATCH","returns/" + uuid],
@@ -60,12 +61,12 @@ const uuidValue = new RegExp("^" + uuid + "$");
 const contextValue = new RegExp("^" + uuid + "/" + uuid + "$");
 const listQueries = {
   summary:["connectionId"], connections:["limit","cursor"], radar:["limit","cursor","q","outcome","order","passedStorePace"],
-  conversations:["limit","cursor","connectionId","q","outcome","favorite","passedStorePace","filter","period"], overview:["days","connectionId"], performance:["days"], "cut-point":["days"], diagnostics:["limit","cursor","connectionId"],
+  conversations:["queue","limit","cursor","connectionId","q","outcome","favorite","passedStorePace","filter","period"], overview:["days","connectionId"], performance:["days"], "cut-point":["days"], diagnostics:["limit","cursor","connectionId"],
   returns:["limit","cursor","status","conversationId","throughDate"],
   "usage/sellers":["period","limit","cursor"], "support-history":["cursor"], "zoe/history":["limit","cursor"], "zoe/chat/history":["limit","cursor"], "budget/usage":["period"], team:["limit","cursor"],
   "catalog/items":["limit","cursor","q","kind","status"], pipelines:["limit","cursor"], alerts:["limit","cursor","kind","read"],
   "memory/search":["q","scope","conversationId","opportunityId","limit"],
-  "commercial/inbox":["filter","windowDays","connectionId","ownerId","q","favorite","order","signal","limit","cursor"],
+  "commercial/inbox":["queue","filter","windowDays","connectionId","ownerId","q","favorite","order","signal","limit","cursor"],
   "commercial/sales":["windowDays","connectionId","ownerId","q","limit","cursor"],
   "commercial/report":["windowDays","connectionId","ownerId","q"],
 };
@@ -101,6 +102,7 @@ function queryFor(path, method, raw) {
         (name === "outcome" && !["won","lost","resolved","open"].includes(value)) ||
         (name === "order" && !commercial && (value !== "result" || params.has("cursor"))) ||
         (name === "favorite" && !["true","false"].includes(value)) ||
+        (name === "queue" && (value !== "true" || !(conversationFilters || path === "commercial/inbox"))) ||
         (name === "passedStorePace" && value !== "true") ||
         (name === "days" && !["7","15","30","60","90"].includes(value)) ||
         (name === "kind" && !(path === "alerts" ? ["risk","loss","disconnected"] : ["product","service"]).includes(value)) ||
