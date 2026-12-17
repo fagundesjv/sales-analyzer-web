@@ -23,7 +23,7 @@ function write(context, step) {
 }
 export const startTour = (context, step = 0) => write(context,step);
 
-const steps = [{id:"radar",label:"Radar"},{id:"conversa",label:"Conversa"},{id:"ganho",label:"Ganho"}];
+const steps = [{id:"radar",label:"Conversas"},{id:"conversa",label:"Conversa"},{id:"ganho",label:"Ganho"}];
 const texts = [
   ["Escolha quem retomar","As conversas com venda em risco ficam aqui. Abra a primeira."],
   ["Leia o que travou a venda","Agende um retorno ou registre o desfecho."],
@@ -31,29 +31,30 @@ const texts = [
 ];
 
 /** Radar, conversation, win: three steps beside the real screens, once per person and always possible to skip. */
-export function ResultTour({page, context}) {
+export function ResultTour({page, context,record=true}) {
   const [step,setStep] = useState(() => read(context));
   useEffect(() => {
     const sync = () => setStep(read(context));
     window.addEventListener(changed,sync);
     return () => window.removeEventListener(changed,sync);
   },[context]);
-  const here = {radar:["radar","oportunidades"],conversa:["entrada","conversa"],ganho:["entrada","conversa","resultados"]};
+  const here = {radar:["radar","oportunidades","entrada"],conversa:["entrada","conversa"],ganho:["entrada","conversa","resultados"]};
   const visible = step !== null && here[steps[step].id].includes(page);
   const first = useV2Read(visible && step === 0 ? "radar?order=result&limit=1" : null,context);
   if (!visible) return null;
   // The choice to leave is kept on the server, so it does not come back on another device.
   function finish() {
     write(context,null);
-    v2Request("onboarding/tours/" + resultTour,{context,method:"POST",key:crypto.randomUUID(),body:{}}).catch(() => {});
+    if(record)v2Request("onboarding/tours/" + resultTour,{context,method:"POST",key:crypto.randomUUID(),body:{}}).catch(() => {});
   }
   const target = first.data?.items[0]?.id;
-  const [title,text] = texts[step];
+  const [title,text] = step===0&&!first.loading&&!target
+    ? ["Conheça as conversas","Você pode acompanhar o tour mesmo sem abrir uma conversa."] : texts[step];
   return <aside className={s.tour} aria-label="Primeiros passos">
     <StepperCompact steps={steps} current={step} label="Primeiros passos" showNext={false} />
     <div role="status"><h2>{title}</h2><p>{text}</p></div>
     <div className={s.actions}><Button variant="ghost" size="sm" onClick={finish}>Pular</Button>
-      {step === 0 ? <Button variant="primary" size="sm" disabled={!target} onClick={() => {write(context,1);window.location.hash = inboxHref(target).slice(1);}}>Abrir a primeira</Button> :
+      {step === 0 ? <Button variant="primary" size="sm" disabled={first.loading} onClick={() => {write(context,1);if(target)window.location.hash = inboxHref(target).slice(1);}}>{target?"Abrir a primeira":"Próximo"}</Button> :
         step === 1 ? <Button variant="primary" size="sm" onClick={() => write(context,2)}>Próximo</Button> :
         <Button variant="primary" size="sm" onClick={() => {finish();window.location.hash = "resultados";}}>Ver Ganhos</Button>}</div>
   </aside>;

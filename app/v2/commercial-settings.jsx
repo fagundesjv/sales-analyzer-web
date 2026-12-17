@@ -8,17 +8,28 @@ import css from "./central-ai.module.css";
 
 const days=["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
 const zones=["America/Sao_Paulo","America/Manaus","America/Rio_Branco","America/Noronha","UTC",...(Intl.supportedValuesOf?.("timeZone")||[])];
+function FollowupHours({preview}) {
+  if(!preview || preview.state==="missing")return <DetailText>Follow-ups bloqueados. Confira o expediente e o fuso da empresa nas configurações.</DetailText>;
+  if(preview.state==="closed")return <DetailText>Follow-ups bloqueados. Os horários salvos para esta linha e para a empresa não coincidem nos próximos oito dias.</DetailText>;
+  const when=new Intl.DateTimeFormat("pt-BR",{timeZone:preview.timezone,dateStyle:"short",timeStyle:"short"}).format(new Date(preview.nextAt));
+  return <DetailText>{preview.state==="open"?"Expediente aberto ao consultar":"Próximo horário permitido"} pelas regras salvas em {when} ({preview.timezone}). Os limites de envio e a situação do pedido ainda serão conferidos.</DetailText>;
+}
 function PolicyEditor({initial,path,context,saved,reload}) {
   const action=useV2Action(context),[enabled,setEnabled]=useState(initial.enabled),[categories,setCategories]=useState(initial.categories);
   const [timezone,setTimezone]=useState(initial.timezone),[weekdays,setWeekdays]=useState(initial.weekdays),[consent,setConsent]=useState(false);
   const conflict=action.errorCode==="commercial_settings_conflict";
-  const needConsent=enabled&&!initial.enabled;
+  const needConsent=enabled&&(!initial.enabled||categories.some(item=>!initial.categories.includes(item)));
   return <form className={css.form} onSubmit={event=>{
     event.preventDefault();if(conflict||needConsent&&!consent)return;const form=new FormData(event.currentTarget);
     action.run(path,"PUT",{version:initial.version,enabled,categories,timezone,weekdays,startTime:form.get("startTime"),endTime:form.get("endTime"),dailyLimit:Number(form.get("dailyLimit")),minGapMinutes:Number(form.get("minGapMinutes"))},saved);
   }}>
-    <SwitchRow label="Envio automático da Zoe nesta linha" description="Configuração da sua conta. As mensagens podem ser enviadas sem abrir o atendimento." checked={enabled} onCheckedChange={setEnabled} disabled={action.pending} />
-    <fieldset><legend>Mensagens permitidas</legend><div className={css.choices}>{[["reply","Respostas sugeridas"],["followup","Follow-ups"]].map(([value,label])=><Checkbox key={value} label={label} checked={categories.includes(value)} onChange={event=>setCategories(old=>event.target.checked?[...old,value]:old.filter(x=>x!==value))} />)}</div></fieldset>
+    <SwitchRow label="Envio automático da Zoe nesta linha" description="Configuração da sua conta. As mensagens podem ser enviadas sem abrir o atendimento." checked={enabled} onCheckedChange={value=>{setEnabled(value);setConsent(false);}} disabled={action.pending} />
+    <fieldset><legend>Mensagens permitidas</legend><div className={css.choices}>{[["reply","Respostas sugeridas"],["followup","Follow-ups"]].map(([value,label])=><Checkbox key={value} label={label} checked={categories.includes(value)} onChange={event=>{setConsent(false);setCategories(old=>event.target.checked?[...old,value]:old.filter(x=>x!==value));}} />)}</div></fieldset>
+    {categories.includes("followup")&&<>
+      <DetailText>O follow-up automático só sai durante o expediente da empresa, respeitando pausas, fuso e os limites desta linha. Se estiver fechado, a Zoe aguarda o próximo horário permitido.</DetailText>
+      <FollowupHours preview={initial.followupWindow} />
+      <DetailText>Para pausar, desligue o envio e salve. Os lembretes manuais continuam na agenda.</DetailText>
+    </>}
     <Select label="Fuso dos envios automáticos" value={timezone} onChange={setTimezone} searchable options={[...new Set([initial.timezone,...zones])].map(value=>({value,label:value}))} />
     <label>Início dos envios<Input type="time" name="startTime" required defaultValue={initial.startTime} /></label>
     <label>Fim dos envios<Input type="time" name="endTime" required defaultValue={initial.endTime} /></label>
@@ -43,13 +54,30 @@ export function AutomationPolicy({connectionId,context}) {
     }}</ReadState>
   </DetailSection>;
 }
+const units=[{value:"1440",label:"Dias"},{value:"60",label:"Horas"},{value:"1",label:"Minutos"}];
+function asTouch(minutes){
+  const unit=units.find(item=>minutes%Number(item.value)===0).value;
+  return {unit,amount:String(minutes/Number(unit))};
+}
+const describeTouch=minutes=>{
+  const {unit,amount}=asTouch(minutes);
+  const label=units.find(item=>item.value===unit).label.toLowerCase();
+  return amount+" "+(amount==="1"?label.slice(0,-1):label);
+};
 function TouchEditor({initial,context,saved,reload}) {
-  const action=useV2Action(context),[values,setValues]=useState(initial.touchDelaysMinutes.map(String));
-  const valid=values.length>0&&values.every((v,i)=>/^\d+$/.test(v)&&Number(v)>=1&&Number(v)<=129600&&(!i||Number(v)>Number(values[i-1])));
-  return <form className={css.form} onSubmit={event=>{event.preventDefault();if(valid)action.run("commercial/settings","PUT",{version:initial.version,touchDelaysMinutes:values.map(Number)},saved);}}>
-    <DetailText>Defina de um a seis toques. Cada prazo conta em minutos a partir da referência do follow-up e deve ser maior que o anterior.</DetailText>
-    {values.map((value,index)=><label key={index}>{"Prazo do toque "+(index+1)+" em minutos"}<Input type="number" min="1" max="129600" required value={value} onChange={event=>setValues(old=>old.map((v,i)=>i===index?event.target.value:v))} /></label>)}
-    <div className={css.actions}><Button type="button" variant="ghost" size="sm" disabled={values.length>=6} onClick={()=>setValues(old=>[...old,String(Number(old.at(-1)||0)+1440)])}>Adicionar toque</Button>
+  const action=useV2Action(context),[values,setValues]=useState(()=>initial.touchDelaysMinutes.map(asTouch));
+  const minutes=values.map(({unit,amount})=>Number(amount)*Number(unit));
+  const valid=values.length>0&&values.every(({amount},i)=>/^\d+$/.test(amount)&&minutes[i]>=1&&minutes[i]<=129600&&(!i||minutes[i]>minutes[i-1]));
+  const change=(index,patch)=>setValues(old=>old.map((v,i)=>i===index?{...v,...patch}:v));
+  return <form className={css.form} onSubmit={event=>{event.preventDefault();if(valid)action.run("commercial/settings","PUT",{version:initial.version,touchDelaysMinutes:minutes},saved);}}>
+    <DetailText>Escolha de um a seis toques, em ordem crescente. Todos os prazos contam a partir do início do ciclo. O ciclo termina no último toque ou quando o cliente responde.</DetailText>
+    {values.map(({amount,unit},index)=><fieldset key={index}>
+      <legend>Toque {index+1}</legend>
+      <label>{"Prazo do toque "+(index+1)}<Input type="number" min="1" max={Math.floor(129600/Number(unit))} required value={amount} onChange={event=>change(index,{amount:event.target.value})} /></label>
+      <Select label={"Unidade do toque "+(index+1)} value={unit} onChange={value=>change(index,{unit:value})} options={units} />
+    </fieldset>)}
+    {!valid&&<p role="alert">Use prazos inteiros, maiores que o anterior e de até 90 dias.</p>}
+    <div className={css.actions}><Button type="button" variant="ghost" size="sm" disabled={!valid||values.length>=6||minutes.at(-1)>=129600} onClick={()=>setValues([...values,asTouch(Math.min(129600,minutes.at(-1)+1440))])}>Adicionar toque</Button>
       <Button type="button" variant="ghost" size="sm" disabled={values.length<=1} onClick={()=>setValues(old=>old.slice(0,-1))}>Remover último toque</Button></div>
     {action.error&&<div role="alert"><p>{action.error}</p><Button type="button" variant="ghost" onClick={reload}>Reler cadência</Button></div>}
     <Button type="submit" disabled={action.pending||!valid||action.errorCode==="commercial_settings_conflict"}>Salvar cadência de follow-ups</Button>
@@ -62,7 +90,7 @@ export function CommercialSettings({session,context}) {
     <ReadState read={read}>{data=>{
       const value=saved||data;
       return session.workspace.role==="manager"?<TouchEditor key={value.version} initial={value} context={context} saved={setSaved} reload={()=>{setSaved(null);read.retry();}} />:
-        <DetailRows items={value.touchDelaysMinutes.map((minutes,i)=>({label:"Toque "+(i+1),value:minutes+" minutos"}))} />;
+        <DetailRows items={value.touchDelaysMinutes.map((minutes,i)=>({label:"Toque "+(i+1),value:describeTouch(minutes)}))} />;
     }}</ReadState>
     <DetailText>Os prazos organizam os próximos contatos. O envio automático depende do consentimento de cada pessoa em cada linha.</DetailText>
   </DetailSection>;

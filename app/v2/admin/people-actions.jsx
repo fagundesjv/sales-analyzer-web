@@ -1,4 +1,5 @@
 "use client";
+import {ContactDialog} from "./contact-dialog";
 import {useState} from "react";
 import {Alert, Button, Select} from "@content-ventures/design-system/v3";
 import {ResponsiveDialog} from "../../../src/ui/os/responsive-dialog";
@@ -56,6 +57,7 @@ function RemoveDialog({person, company, close, done}) {
   return <ResponsiveDialog open size="sm" title={"Tirar " + person.name + " da " + company.name} onClose={close}>
     <form className={css.dialog} onSubmit={event => {event.preventDefault();action.run("companies/" + company.id + "/people/" + person.id + "/removal", "POST", {reason:reason.trim(), keepConnected:keep}, done);}}>
       <p>{person.name} perde o acesso à {company.name} e deixa de atender pelas linhas dela.</p>
+      <p>As outras empresas, o histórico e a identidade são preservados. Confira os números antes de confirmar a desvinculação.</p>
       {!read.data ? (read.error ? <Failed error={read.error} retry={read.retry} /> : <Loading />) : own.length === 0 ? <p>Nenhum número do vendedor será desconectado.</p> :
         <fieldset className={css.checks}><legend>Números que serão desconectados. Marque os que ficam conectados.</legend>
           {own.map(line => <label key={line.id} className={css.choice}><input type="checkbox" checked={keep.includes(line.id)} onChange={event => setKeep(old => event.target.checked ? [...old, line.id] : old.filter(x => x !== line.id))} /><span>{line.name} <small>manter conectado</small></span></label>)}</fieldset>}
@@ -70,7 +72,7 @@ function SuspendDialog({person, returning, close, done}) {
   const action = useStaffAction(), [reason, setReason] = useState("");
   return <ResponsiveDialog open size="sm" title={(returning ? "Devolver " : "Suspender ") + person.name} onClose={close}>
     <form className={css.dialog} onSubmit={event => {event.preventDefault();action.run("people/" + person.id + (returning ? "/return" : "/suspension"), "POST", {reason:reason.trim()}, done);}}>
-      <p>{returning ? person.name + " volta a poder entrar, em todas as empresas." : person.name + " cai na hora e não entra em nenhuma empresa até ser devolvida. Continua contando acesso."}</p>
+      <p>{returning ? person.name + " volta a poder entrar, em todas as empresas." : person.name + " terá as sessões encerradas em todas as empresas. Os vínculos, o histórico e os acessos contratados são mantidos. Para reverter, use Devolver."}</p>
       <Why value={reason} onChange={setReason} />
       {action.error && <Alert tone="danger" role="alert" compact>{action.error}</Alert>}
       <Buttons pending={action.pending} disabled={reason.trim().length < 3} submit={returning ? "Devolver" : "Suspender"} close={close} />
@@ -102,13 +104,15 @@ export function PersonActions({person, company, role, memberRole, onChanged, sco
   const access = {label:"Reenviar acesso", onSelect:() => send.run("people/" + person.id + "/access", "POST", undefined, () => setNote("E-mail para escolher outra senha enviado a " + person.email + "."))};
   const sessions = {label:"Encerrar sessões", onSelect:() => setDialog("sessions")};
   const suspension = person.suspended ? {label:"Devolver", onSelect:() => setDialog("return")} : {label:"Suspender", danger:true, onSelect:() => setDialog("suspend")};
-  const menu = scope === "person" ? [{items:[access, sessions]}, {items:[suspension]}] : scope === "membership" ? [{items:[mine, lines]}, {items:[leave]}] :
-    [{items:[company && mine, company && lines, access, sessions]}, {items:[suspension, company && leave]}];
+  const correct = role==="owner"&&{label:"Corrigir cadastro",onSelect:()=>setDialog("contact")};
+  const menu = scope === "person" ? [{items:[correct,access, sessions]}, {items:[suspension]}] : scope === "membership" ? [{items:[mine, lines]}, {items:[leave]}] :
+    [{items:[company && mine, company && lines, correct, access, sessions]}, {items:[suspension, company && leave]}];
   return <span className={css.rowTools}>
     {variant === "buttons" ? <span className={css.buttons}>{menu.flatMap(section => section.items.filter(Boolean)).map(item => <Button key={item.label} size="sm" variant="secondary" disabled={send.pending} onClick={item.onSelect}>{item.label}</Button>)}</span> :
       <MoreMenu label={scope === "membership" ? "Mais ações de " + person.name + " em " + company.name : "Mais ações de " + person.name} sections={menu} />}
     {send.error && <span className={css.error} role="alert">{send.error}</span>}
     {note && <span className={css.ok} role="status">{note}</span>}
+    {dialog==="contact"&&role==="owner"&&<ContactDialog person={person} close={close} done={done}/>}
     {dialog === "role" && <RoleDialog person={person} company={company} role={memberRole} close={close} done={done("Papel mudado.")} />}
     {dialog === "lines" && <LinesDialog person={person} company={company} close={close} done={done("Linhas atualizadas.")} />}
     {dialog === "remove" && <RemoveDialog person={person} company={company} close={close} done={done(person.name + " saiu da " + company.name + ".")} />}

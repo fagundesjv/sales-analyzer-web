@@ -141,6 +141,9 @@ try {
     await p.getByRole("dialog").getByText("É o único gestor da empresa que pode entrar. Convide outro antes.").waitFor();await p.keyboard.press("Escape");
     await find("Davi Souza", "Empresas e Zoe");await membership("Mudar papel");await p.getByRole("dialog").getByLabel("Motivo").fill("Assumiu a gestão");await p.getByRole("dialog").getByRole("button", {name:"Mudar papel"}).click();await p.getByRole("list", {name:"Contas da pessoa"}).getByText(/gestor · atende/).waitFor();
     assert.match(await p.getByRole("list", {name:"Contas da pessoa"}).innerText(), /gestor · atende 2 números: WhatsApp da empresa, WhatsApp de Davi/);
+    await membership("Tirar da empresa");
+    await p.getByRole("dialog").getByText(/As outras empresas, o histórico e a identidade são preservados/).waitFor();
+    await p.keyboard.press("Escape");await p.getByRole("dialog").waitFor({state:"detached"});
     await membership("Linhas");await p.getByRole("dialog").getByRole("checkbox").first().waitFor();assert.equal(await p.getByRole("dialog").getByRole("checkbox").count(), 3);
     await p.getByRole("dialog").getByLabel(/WhatsApp da empresa/).uncheck();await p.getByRole("dialog").getByRole("button", {name:"Salvar"}).click();await p.getByRole("dialog").waitFor({state:"detached"});await p.getByRole("list", {name:"Contas da pessoa"}).getByText(/atende 1 número: WhatsApp de Davi/).waitFor();
     // The person herself: access by e-mail (no password anywhere), sessions, suspension and return, each with its note and its record.
@@ -169,7 +172,7 @@ try {
     await p.getByRole("button", {name:"Criar usuário"}).click();await p.getByRole("dialog").getByRole("button", {name:/^Cliente novo/}).click();await p.getByRole("dialog", {name:"Nova empresa"}).waitFor();
     await p.getByLabel("Nome da empresa").fill("Loja Criada Aqui");await p.getByLabel("E-mail do primeiro gestor").fill("gestor@lojacriada.test");await p.getByRole("button", {name:"Abrir a empresa"}).click();await p.waitForURL(/#contas\/[0-9a-f-]{36}\/resumo/);
     assert.ok(company(web, "Loja Criada Aqui"));await p.goto(web.origin + "/dashboard#usuarios");await p.getByRole("region", {name:"Funil de ativação"}).waitFor();
-    await p.getByRole("button", {name:"Criar usuário"}).click();await p.getByRole("dialog").getByRole("button", {name:/^Pessoa da equipe/}).click();await p.waitForURL(/#ajustes\/dashboard/);await t.close();}
+    await p.getByRole("button", {name:"Criar usuário"}).click();await p.getByRole("dialog").getByRole("button", {name:/^Pessoa da equipe/}).click();await p.waitForURL(/#ajustes\/equipe$/);await t.close();}
   {const t = await page(web), {p} = t;await signIn(t, web, "manager");await p.goto(web.origin + "/dashboard#usuarios");await p.getByRole("region", {name:"Funil de ativação"}).waitFor();await p.getByRole("button", {name:"Criar usuário"}).click();
     const team = p.getByRole("dialog").getByRole("button", {name:/^Pessoa da equipe/});assert.equal(await team.isDisabled(), true);assert.match(await team.innerText(), /Só o dono da equipe cria acessos da equipe/);await t.close();}
 

@@ -90,7 +90,7 @@ export function FocusBar({read, action, candidate, currentId, onOpen, context}) 
     const failure = action.error && <span className={css.focusError} role="alert">{action.error}</span>;
     const include = active && currentId && currentId !== round.conversationId && round.status === "running";
     const back = active && !currentId && round.conversationId;
-    const idleLine = failure || (!candidate ? "Abra uma conversa para começar" : receipt ? "Última rodada: " + (receipt.openedCount ? receipt.openedCount === 1 ? "1 conversa atendida" : receipt.openedCount + " conversas atendidas" : "nenhuma conversa aberta") :
+    const idleLine = failure || (!candidate ? "Abra uma conversa para começar" : receipt ? "Última rodada: " + (receipt.openedCount ? receipt.openedCount === 1 ? "1 conversa aberta" : receipt.openedCount + " conversas abertas" : "nenhuma conversa aberta") :
       reminder ? "10 minutos para quem espera" : "Atenda um cliente por vez");
     return <><ShowsRound id={active ? round.id : null} />{active ? <section className={f.inlineBar + " " + css.activeFocus} data-paused={round.status === "paused" || undefined} aria-label="Rodada de foco">
       <div className={f.roundTitle}><span className={css.zoeMark}><img src="/assets/idle_thumbnail.png" width="34" height="34" alt="" /></span>

@@ -108,10 +108,18 @@ try {
       assert.ok(eligible.length, "Worker deve ter publicado ao menos uma sugestão pronta.");
       const chosen = eligible[0];
       await page.goto(origin + "/#entrada/todos/" + chosen.id);
-      const suggestion = page.getByRole("region", {name:session.capabilities?.opportunities ? "Sugestão da conversa" : "Sugestão da Zoe", exact:true});
+      const suggestion = page.getByRole("region", {name:"Sugestão da Zoe", exact:true});
       await suggestion.getByText(chosen.analysis.reply.text, {exact:true}).waitFor();
-      const source = suggestion.getByRole("link", {name:"Ver fonte 1", exact:true});
+      const showReading=async()=>{
+        const button=page.getByRole("button",{name:"O que fazer",exact:true});
+        if(await button.isVisible())await button.click();
+      };
+      await showReading();
+      const source=page.getByRole("complementary",{name:"Leitura da Zoe"})
+        .getByRole("group",{name:"Fontes da sugestão",exact:true}).getByRole("link",{name:"Ver fonte 1",exact:true});
       await source.waitFor();
+      const sourceHref=await source.getAttribute("href");
+      assert.ok(chosen.analysis.reply.evidenceIds.some(id=>sourceHref==="#entrada/todos/"+chosen.id+"/evidencia/"+encodeURIComponent(id)));
       await source.click();
       await page.getByRole("group", {name:"Trecho citado pela Zoe"}).waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
@@ -125,6 +133,7 @@ try {
       let opportunities;
       if (process.env.SA_MOTOR_OPPORTUNITIES_TEST === "1") {
         assert.equal(session.capabilities?.opportunities, true, "O stack separado deve habilitar o ledger de pedidos.");
+        await showReading();
         opportunities = await exerciseOpportunities({page, context:scope, conversationId:chosen.id, width});
       }
       assert.deepEqual(errors, []);

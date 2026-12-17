@@ -6,6 +6,7 @@ import {zoneLabel, zones} from "../../../../lib/company-profile.mjs";
 import {codeRead, keptText} from "../../../../lib/onboarding";
 import {cnpjMask, segments, useCompany} from "../../../../lib/onboarding-company";
 import {useHours} from "../../../../lib/onboarding-hours";
+import {ReadingLines} from "../../reading-banner";
 import {useReading} from "../../../../lib/onboarding-reading";
 import {useResult} from "../../../../lib/onboarding-result";
 import {contactName} from "../../../../lib/onboarding-result.mjs";
@@ -137,7 +138,8 @@ function ReadingStep({flow, go, useForm}) {
   const stage = reading.trail?.length > 1 ? reading.trail.find(item => item.state === "current")?.label : "";
   return <><Chat {...frameOf(flow,useForm,reading.said)} title={reading.title} status={progress ? "lendo " + integers.format(progress.read) + " de " + integers.format(progress.total) : kind === "running" ? "lendo" : "online"}
     messages={<><Told flow={flow} /><Chip>{reading.title}</Chip>{reading.text && <Say>{reading.text}</Say>}{reading.note && <Say>{reading.note}</Say>}
-      {reading.finds.length > 0 && busy && reading.finds.map(item => <Quote key={item.id} who={contactName(item)} text={item.summary} />)}
+      {flow.data.firstReadings?.length>1&&<Say wide><ReadingLines items={flow.data.firstReadings} /></Say>}
+    {reading.finds.length > 0 && busy && reading.finds.map(item => <Quote key={item.id} who={contactName(item)} text={item.summary} />)}
       {progress && <Say wide><span className={s.progress}><b>{progress.label}</b><span>{progress.percent}%</span></span><Meter label="Progresso da leitura" value={progress.read} max={progress.total} />{stage && <small>Agora: {stage}</small>}</Say>}
       {busy && !progress && <Chip>{kind === "queued" ? "Na fila" : "Lendo as conversas"}</Chip>}
       {reading.internalNumbers > 0 && <Chip>{reading.internalNumbers === 1 ? "1 número" : reading.internalNumbers + " números"} fora da leitura.</Chip>}</>}

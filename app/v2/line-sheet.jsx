@@ -7,8 +7,8 @@ import {useState} from "react";
 import {useV2Read} from "../../lib/v2-client";
 import {lineStates as stateWords, useLines} from "../../lib/v2-lines";
 import {LineDialog} from "./lines";
-import {timeWords} from "./performance-view";
-import {money} from "../../lib/operation";
+import {conversationTotals, timeWords} from "./performance-view";
+import {saleActivity} from "./performance-sales";
 import {contactName} from "../../lib/contact-name.mjs";
 import {ReadState} from "./read-state";
 import css from "./overview.module.css";
@@ -59,12 +59,12 @@ export function LineSheet({id, context, session}) {
           {members.length ? <ul className={m.lines}>{members.map(person => {
             const days = people.find(p => p.userId === person.id)?.days ?? [], sum = key => days.reduce((t, d) => t + (d[key] ?? 0), 0);
             return <li key={person.id}><span><a className={m.name} href={"#equipe/" + person.id}><strong>{person.name}</strong></a>{found?.owner?.id === person.id && <span className={m.tags}><Badge tone="gray">Responsável</Badge></span>}</span>
-              <span className={m.stats}><span>{timeWords(sum("activeMs"))} de uso</span><span>{timeWords(sum("focusMs"))} no Foco</span><span>{sum("handled")} atendimentos</span>
-                <span data-tone={sum("winsCents") ? "green" : undefined}>{money(sum("winsCents"))}</span></span><span /></li>;
+              <span className={m.stats}><span>{timeWords(sum("activeMs"))} de uso</span><span>{timeWords(sum("focusMs"))} no Foco</span><span>{conversationTotals(days)}</span>
+                <span>{saleActivity(days)}</span></span><span /></li>;
           })}</ul> : <p className={css.empty}>Ninguém atende por esta linha ainda. Use "Gerenciar linha" para incluir pessoas.</p>}
         </article>}
         {managing && found && managed.data && <LineDialog line={managed.lines.find(x => x.connectionId === id) ?? found} session={session} context={context}
-          refresh={() => {lines.retry();managed.retry();}} close={() => setManaging(false)} />}
+          refresh={() => {lines.retry();managed.retry();window.dispatchEvent(new Event("sales:line-updated"));}} close={() => setManaging(false)} />}
         <section className={css.duo}>
           <article className={css.panel} aria-label="Últimas conversas"><header className={css.panelHead}><h2>Últimas conversas</h2><a className={css.more} href={"#entrada?whatsapp=" + id}>Ver todas</a></header>
             <ReadState retain read={recent}>{list => list.items.length ? <ul className={m.lines}>{list.items.map(item => <li key={item.id} className={m.convo}>

@@ -1,5 +1,6 @@
 // Exact packaged Web + local API/worker/PostgreSQL. No response fixtures or business writes.
 import assert from "node:assert/strict";
+import {commercialReadOnlyRequest} from "./commercial-read-only.mjs";
 import {readFile,mkdir,writeFile} from "node:fs/promises";
 import {resolve,join} from "node:path";
 import {chromium} from "playwright";
@@ -19,7 +20,7 @@ const normalized=value=>String(value).replaceAll('\u00a0',' ').replaceAll(/\s+/g
 async function scenario(width){
   const context=await browser.newContext({viewport:{width,height:width<600?844:1000},reducedMotion:"reduce"}),page=await context.newPage();page.setDefaultTimeout(30000);
   const errors=[],writes=[];page.on("pageerror",error=>errors.push(error.message));
-  page.on("request",request=>{if(request.method()!=="GET"&&request.method()!=="HEAD"&&!request.url().endsWith('/api/v2/auth/session'))writes.push(request.method()+" "+new URL(request.url()).pathname);});
+  page.on("request",request=>{if(!commercialReadOnlyRequest(request,origin))writes.push(request.method()+" "+new URL(request.url()).pathname);});
   await context.route(/^https?:/,route=>{if(new URL(route.request().url()).origin===origin)return route.continue();errors.push("request_outside_local_runtime");return route.abort();});
   let identity;
   const wait=(path,expected={})=>page.waitForResponse(response=>{const url=new URL(response.url());return url.pathname==="/api/v2/"+path&&response.request().method()==="GET"&&Object.entries(expected).every(([key,value])=>url.searchParams.get(key)===String(value));});
@@ -51,7 +52,12 @@ async function scenario(width){
     assert.equal(new Set(sales.items.map(item=>item.opportunityId)).size,sales.items.length);
     for(const sale of sales.items){const link=page.locator(`a[href*="/pedido/${sale.opportunityId}"]`);await link.waitFor();assert.equal(await link.count(),1);const row=link.locator('xpath=ancestor::tr');assert.ok(normalized(await row.innerText()).includes(sale.amountCents===null?'Valor não informado':normalized(cents(sale.amountCents))));}
     const repeated=sales.items.some((item,index)=>sales.items.slice(0,index).some(other=>other.conversationId===item.conversationId));await shot('sales');
-    const order=sales.items[0];assert.ok(order);await page.locator(`a[href*="/pedido/${order.opportunityId}"]`).click();const selected=page.getByRole('region',{name:'Pedido selecionado',exact:true});await selected.waitFor();assert.ok(page.url().includes(order.conversationId)&&page.url().includes(order.opportunityId));
+    const order=sales.items[0];assert.ok(order);await page.locator(`a[href*="/pedido/${order.opportunityId}"]`).click();
+    // The reading is a second pane when space is limited. Open it exactly as a seller would.
+    const pane=page.getByRole('button',{name:'O que fazer',exact:true});
+    await page.locator('section[aria-label="Pedido selecionado"]').waitFor({state:'attached'});
+    if(await pane.isVisible()&&await pane.getAttribute('aria-pressed')==='false')await pane.click();
+    const selected=page.getByRole('region',{name:'Pedido selecionado',exact:true});await selected.waitFor();assert.ok(page.url().includes(order.conversationId)&&page.url().includes(order.opportunityId));
     const actualOrder=await read('opportunities/'+order.opportunityId);assert.equal(actualOrder.conversationId,order.conversationId);await selected.getByText(actualOrder.title,{exact:true}).first().waitFor();
     const report=await navigate('raio-x?windowDays=90','commercial/report'),article=page.getByRole('article',{name:'Raio-X comercial autorizado',exact:true});await article.waitFor();await article.getByText(`${report.priority.items.length} ${report.priority.items.length===1?"exibida":"exibidas"} de ${report.priority.total} no conjunto autorizado`,{exact:true}).waitFor();
     for(const metric of report.metrics){const expected=metric.value==null?'Sem medição':metric.unit==='cents'?cents(metric.value):metric.unit==='minutes'?metric.value+' min':metric.value;await tile('Indicadores comerciais do período',metric.label,expected);}

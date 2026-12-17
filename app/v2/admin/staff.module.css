@@ -186,6 +186,10 @@ a.rowItem:hover .name { text-decoration: underline; }
 .brandMark { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: var(--r-md); background: #b7e78e; color: #172213; }
 .brandMark svg { width: 18px; height: 18px; }
 .accountRow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px var(--s-2); border: 0; border-radius: var(--r-md); background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+/* The account menu is portalled outside the open navigation drawer. */
+.staffSurface:has([data-nav-open]) [role="menu"][data-menu-root] {
+  z-index: calc(var(--z-drawer) + 1);
+}
 .accountRow:hover, .accountRow[aria-expanded="true"] { background: var(--paper-sunken); }
 .accountText { display: grid; flex: 1; min-width: 0; line-height: 1.25; }
 .accountText b { overflow: hidden; font: var(--t-body-strong); text-overflow: ellipsis; white-space: nowrap; }

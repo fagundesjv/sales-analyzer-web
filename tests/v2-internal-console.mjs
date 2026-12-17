@@ -34,6 +34,43 @@ try{
    if(role==='owner'){
     await p.goto(web.origin+'/dashboard#financeiro');await p.getByRole('heading',{name:'Financeiro',level:1}).waitFor();await p.getByRole('button',{name:'Novo lançamento',exact:true}).click();dialog=p.getByRole('dialog');await dialog.locator('#fin-description').fill('Mensalidade sintética');await dialog.locator('#fin-amount').fill('150,50');await dialog.getByRole('combobox',{name:'Situação do lançamento'}).click();await p.getByRole('option',{name:'Confirmado',exact:true}).click();await dialog.getByRole('button',{name:'Salvar',exact:true}).click();await dialog.waitFor({state:'hidden'});await p.getByText('Mensalidade sintética',{exact:true}).waitFor();
     await p.getByRole('button',{name:'Câmbio e orçamento',exact:true}).click();dialog=p.getByRole('dialog');await dialog.locator('#fin-usdBrl').fill('5,25');await dialog.locator('#fin-budget').fill('1500');await dialog.locator('#fin-cardFee').fill('4');await dialog.getByRole('button',{name:'Salvar',exact:true}).click();await dialog.waitFor({state:'hidden'});
+    await p.getByLabel('Mês de referência').fill('2024-10');
+    const copy=p.getByRole('button',{name:'Importar CSV da V1'});
+    await copy.waitFor();
+    await p.getByRole('button',{name:'Consultar PTAX'}).click();
+    await p.getByText('Média mensal · 01/10/2024 · USD/BRL 5,1234').waitFor();
+    await p.getByText('USD/BRL aplicado · 5,1234 (PTAX)').waitFor();
+    const file={name:'exemplo.csv',mimeType:'text/csv',buffer:Buffer.from('Mês;Provedor;Valor original;Moeda;Valor BRL;Base;Fonte;Escopo;Dados até;Atualização;Referência;USD/BRL\n2024-10;servico-teste;-5;BRL;-5;actual;manual;;;;;')};
+    for(const existing of [false,true]){
+     await copy.click();const box=p.getByRole('dialog',{name:'Conferir custos'});
+     await box.locator('input[type=file]').setInputFiles(file);
+     await box.getByText('Crédito',{exact:true}).waitFor();
+     if(existing)await box.getByText('Arquivo idêntico à cópia salva.').waitFor();
+     await box.getByRole('button',{name:'Salvar cópia'}).click();await box.waitFor({state:'hidden'});
+     await p.getByText(existing?'A mesma cópia já estava salva.':'Cópia conferida e salva.').waitFor();
+     await p.getByRole('table',{name:'Custos da cópia'}).waitFor();
+    }
+    await p.getByRole('table',{name:'Custos dos conectores'}).waitFor();
+    await p.getByText('Os valores e as fontes conferem com o CSV da V1.').waitFor();
+    await p.getByRole('button',{name:'Conferir agora'}).click();
+    await p.getByText('Conferência concluída sem novas alterações.').waitFor();
+    assert.equal(await p.getByRole('table',{name:'Custos dos conectores'}).locator('tbody tr').count(),1);
+    const choose=async(label,option)=>{
+     await p.getByRole('combobox',{name:label,exact:true}).click();
+     await p.getByRole('option',{name:option,exact:true}).click();
+    };
+    await choose('Origem do CSV','Histórico da V1');
+    await choose('Filtro do CSV','Créditos');
+    const button=p.getByRole('button',{name:'Baixar CSV',exact:true});
+    const input=p.getByLabel('Buscar no CSV');
+    await input.fill('sem resultados');assert.equal(await button.isDisabled(),true);
+    await input.fill('servico');
+    const [download]=await Promise.all([p.waitForEvent('download'),button.click()]);
+    assert.equal(download.suggestedFilename(),'financeiro-copy-2024-10.csv');
+    const chunks=[];for await(const chunk of await download.createReadStream())chunks.push(chunk);
+    const exported=Buffer.concat(chunks).toString('utf8').split('\r\n');
+    assert.equal(exported.length,2);assert.ok(exported[1].includes('servico-teste')&&exported[1].includes(';-5,00;'));
+    await download.delete();
     await p.screenshot({path:evidence+'/financeiro-'+width+'.png',fullPage:false});
    }
    assert.deepEqual(errors,[]);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'page overflow '+role+' '+width);

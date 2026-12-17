@@ -42,7 +42,7 @@ import {
 } from "../src/ui/os/shell/column";
 
 import { SearchField } from "@content-ventures/design-system/v3";
-import { SettingsWorkspace, settingsSections } from "./settings-home";
+import { SettingsWorkspace, settingsSections, settingsFor } from "./settings-home";
 import { foldText } from "../lib/conversation-queue";
 import { SessionRows } from "../src/ui/os/session-rows";
 
@@ -279,24 +279,31 @@ export function SalesFrame({
   // A conversation open on a phone is a pushed screen: its own bar, no tab bar.
   const phoneThread = path === "conversa" || (path === "entrada" && (!!threadId || contactId === "rodada"));
   const accountName = live ? live.session.user.name : ops.profile.name;
+  const personal = live?.session.capabilities?.personalProfile && !live.session.support;
+  const seller = live?.session.workspace.role==="seller" && !live.session.support;
+  const quick = seller ? [item("whatsapps","Meus WhatsApps",Phone), item("performance","Minha performance",Activity)] : [];
+  const menuSettings = settingsFor(seller).filter(x=>!quick.some(link=>link.id===x.id));
   const phoneMore = {
     label: "Mais",
     icon: MenuIcon,
     title: accountName || "Minha conta",
     subtitle: live?.session.workspace.name || undefined,
-    owns: ["conexao"],
+    owns: ["conexao","perfil","ajuda",...quick.map(link=>link.id)],
     groups: [
-      ...[...new Set(settingsSections.map((x) => x.group))].map((group) => ({
+      ...(seller?[{id:"pessoal",label:"Meu trabalho",items:quick}]:[]),
+      ...[...new Set(menuSettings.map((x) => x.group))].map((group) => ({
         id: group,
         label: group,
-        items: settingsSections
+        items: menuSettings
           .filter((x) => x.group === group)
-          .map((x) => ({ id: x.id, label: x.title, icon: x.icon, href: x.id === "uso" ? "#uso/ajustes" : "#" + x.id })),
+          .map((x) => ({ id: x.id, label: x.title, icon: x.icon, href: x.href || (x.id === "uso" ? "#uso/ajustes" : "#" + x.id) })),
       })),
       {
         id: "conta",
         label: "Conta",
         items: [
+          ...(live&&!live.session.support?[{id:"ajuda",label:"Ajuda e tour",icon:BookOpen,href:"#ajuda"}]:[]),
+          ...(personal ? [{id:"perfil",label:"Meu perfil",icon:Users,href:"#perfil"}] : []),
           { id: "tema", label: "Tema escuro", icon: dark ? Moon : Sun, detail: dark ? "Ligado" : "Desligado", onSelect: changeTheme },
           ...(live ? [{ id: "sair", label: "Sair da conta", icon: LogOut, onSelect: live.logout, danger: true }] : []),
         ],
@@ -313,13 +320,13 @@ export function SalesFrame({
           </svg>
         }
         home="#entrada"
-        areas={sections}
+        areas={seller?[...sections,...quick]:sections}
         phoneAreas={!phoneThread ? [...sections, phoneZoe] : undefined}
         phoneMore={phoneMore}
         phoneBarHidden={phoneThread}
         phoneBackToMore={family === "conexao" && path !== "conversa"}
         lower={[assistant, settings]}
-        active={family}
+        active={quick.some(link=>link.id===path)?path:family}
         location={route}
         onSearch={() => setSearching(true)}
         onBack={() => window.history.back()}
@@ -343,6 +350,8 @@ export function SalesFrame({
               {
                 label: live?.session.workspace.name || "Conta",
                 items: [
+                  ...(live&&!live.session.support?[{label:"Ajuda e tour",icon:BookOpen,onSelect:()=>go("ajuda")}]:[]),
+                  ...(personal ? [{label:"Meu perfil",icon:Users,onSelect:()=>go("perfil")}] : []),
                   ...(live ? [{label:"Sair da V2", icon:Users, onSelect:live.logout}] : []),
                   {
                     label: "Dados da empresa",
@@ -416,13 +425,13 @@ export function SalesFrame({
                   href={x.href}
                   aria-current={x.id === selected ? "page" : undefined}
                 >
-                  {x.label}
+                  {seller && x.id==="performance"?"Minha performance":x.label}
                 </a>
               ))}
             </nav>
           )}
           {family === "conexao" && path !== "conversa" ? (
-            <SettingsWorkspace onReset={onReset} current={path === "ajustes" ? "empresa" : path}>{children}</SettingsWorkspace>
+            <SettingsWorkspace seller={seller} onReset={onReset} current={path === "ajustes" ? "empresa" : path}>{children}</SettingsWorkspace>
           ) : children}
         </SheetPage>
       </OsShell>

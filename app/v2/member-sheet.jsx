@@ -8,11 +8,11 @@ import {ResponsiveDialog} from "../../src/ui/os/responsive-dialog";
 import {useV2Action} from "../../lib/v2-client";
 import {useLines} from "../../lib/v2-lines";
 import {PersonDialog, RemoveDialog} from "./onboarding/team-access";
-import {ArrowLeft, Clock3, Target, CheckCheck, Trophy, MessageSquare, AlertTriangle} from "lucide-react";
-import {money} from "../../lib/operation";
+import {ArrowLeft, Clock3, Target, CheckCheck, MessageSquare, AlertTriangle} from "lucide-react";
+import {PerformanceSales} from "./performance-sales";
 import {useV2Read} from "../../lib/v2-client";
 import {ReadState} from "./read-state";
-import {timeWords} from "./performance-view";
+import {conclusions, openings, timeWords} from "./performance-view";
 import css from "./overview.module.css";
 import m from "./member-sheet.module.css";
 
@@ -83,9 +83,8 @@ export function MemberSheet({id, context}) {
           <article className={css.card}><p className={css.cardLabel}><span className={css.icon}><Clock3 size={15} aria-hidden="true" /></span>Uso em 30 dias</p><strong className={css.big}>{timeWords(sum(days, "activeMs"))}</strong></article>
           <article className={css.card}><p className={css.cardLabel}><span className={css.icon} data-tone="green"><Target size={15} aria-hidden="true" /></span>Foco da Zoe</p><strong className={css.big}>{timeWords(sum(days, "focusMs"))}</strong>
             <small>{sum(days, "activeMs") ? Math.round((sum(days, "focusMs") / sum(days, "activeMs")) * 100) + "% do uso" : "sem uso"}</small></article>
-          <article className={css.card}><p className={css.cardLabel}><span className={css.icon}><CheckCheck size={15} aria-hidden="true" /></span>Atendimentos no Foco</p><strong className={css.big}>{sum(days, "handled")}</strong></article>
-          <article className={css.card}><p className={css.cardLabel}><span className={css.icon} data-tone="green"><Trophy size={15} aria-hidden="true" /></span>Ganhos</p><strong className={css.big}>{money(sum(days, "winsCents"))}</strong>
-            <small>{sum(days, "wins")} {sum(days, "wins") === 1 ? "venda registrada" : "vendas registradas"}</small></article>
+          <article className={css.card}><p className={css.cardLabel}><span className={css.icon}><CheckCheck size={15} aria-hidden="true" /></span>Conversas concluídas</p><strong className={css.big}>{conclusions(days) ?? "—"}</strong><small>{openings(days) ?? "—"} abertas no Foco</small></article>
+          <PerformanceSales days={days} />
         </section>
         <article className={css.panel} aria-label="WhatsApps"><header className={css.panelHead}><h2>WhatsApps</h2><span className={css.muted}>{person.lines.length}</span></header>
           {person.lines.length ? <ul className={m.lines}>{person.lines.map(line => {

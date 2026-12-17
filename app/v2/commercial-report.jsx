@@ -17,12 +17,41 @@ const formatMetric=m=>m.value==null?"Sem medição":m.unit==="cents"?exactReais(
 const saleMetrics=new Set(["sales","salesWithoutAmount","amountCents"]);
 const reportLink=(m,params)=>saleMetrics.has(m.id)?viewHref("resultados",params,{filter:null}):filterNames[m.filter]?viewHref("entrada",params,{filter:m.filter}):undefined;
 export const orderHref=(conversationId,opportunityId,params)=>viewHref("conversa/"+conversationId+(opportunityId?"/pedido/"+opportunityId:""),params,{filter:null});
-export function CommercialReportBody({data,params,company,tv=false}){
+function ManagerOverview({management,params}){
+  const {attribution,people,today}=management;
+  return <>
+    <DetailSection title="Origem das vendas confirmadas" meta="Pelo ponto de corte de cada pedido">
+      <StatTiles columns={3} label="Atribuição das vendas" items={[
+        {id:"zoe",label:"Atribuídas à Zoe",value:attribution.zoe},
+        {id:"team",label:"Atribuídas à equipe",value:attribution.team},
+        {id:"unknown",label:"Sem atribuição",value:attribution.unknown}
+      ]} />
+      <ButtonLink variant="ghost" size="sm" href={viewHref("resultados",params)}>Conferir vendas do período</ButtonLink>
+    </DetailSection>
+    <DetailSection title="Retornos de hoje" meta={today.total+" em aberto no fuso da empresa"}>
+      {today.total?<div className={css.table}><DataTable label="Agenda de hoje" rows={today.items} rowKey={r=>r.id} columns={[
+        {key:"title",header:"Conversa",pinned:true,render:r=><ButtonLink variant="ghost" size="sm" href={orderHref(r.conversationId,r.opportunityId,params)}>{r.title}</ButtonLink>},
+        {key:"line",header:"WhatsApp",render:r=>r.lineName}
+      ]}/></div>:<DetailText>Nenhum retorno pendente para hoje.</DetailText>}
+      {today.total>today.items.length&&<DetailText>Mostrando os primeiros {today.items.length} retornos de {today.total}.</DetailText>}
+      <ButtonLink variant="ghost" size="sm" href="#tarefas">Abrir agenda</ButtonLink>
+    </DetailSection>
+    <DetailSection title="Equipe por responsável da linha" meta="Conversas observadas no período">
+      {people.length?<div className={css.table}><DataTable label="Atendimento da equipe" rows={people} rowKey={r=>r.ownerId} columns={[
+        {key:"name",header:"Responsável",pinned:true,render:r=><ButtonLink variant="ghost" size="sm" href={viewHref("entrada",params,{ownerId:r.ownerId,filter:"todas"})}>{r.name}</ButtonLink>},
+        {key:"count",header:"Conversas",numeric:true,render:r=>r.conversations},
+        {key:"risk",header:"Em risco",numeric:true,render:r=>r.atRisk?<ButtonLink variant="ghost" size="sm" href={viewHref("entrada",params,{ownerId:r.ownerId,filter:"em_risco"})}>{r.atRisk}</ButtonLink>:0}
+      ]}/></div>:<DetailText>Sem conversas por responsável neste período.</DetailText>}
+    </DetailSection>
+  </>;
+}
+export function CommercialReportBody({data,params,company,tv=false,manager=false}){
   const metrics=(data.metrics||[]).map(m=>({id:m.id,label:m.label,value:formatMetric(m),...(m.value==null?{}:{href:reportLink(m,params)})}));
   const temperatureBase=(data.temperatures||[]).reduce((sum,item)=>sum+item.count,0);
   return <div className={css.sections}>
     <header><h1>{tv?"Painel da operação":data.title}</h1><p>{company}</p><CoverageNotice coverage={data.coverage} takenAt={data.takenAt} scope={data.scope} /></header>
     <StatTiles label="Indicadores comerciais do período" columns={4} items={metrics} />
+    {manager&&data.management&&<ManagerOverview management={data.management} params={params}/>}
     <div className={css.grid}>
       <DetailSection title="Sinais de atendimento" meta="Quantidade e base informadas pela análise">
         <div className={css.table}><DataTable label="Sinais da operação" density="compact" rows={data.signals||[]} rowKey={r=>r.id} columns={[
@@ -76,12 +105,12 @@ export function CommercialReport({route,context,session,tv=false,dashboard=false
     </div>{notice&&<p role="status">{notice}</p>}
   </div>;
   const body=<>{controls}<ReadState full read={read}>{data=><article className={tv?undefined:css.printRoot} aria-label={tv?"TV da operação":"Raio-X comercial autorizado"}>
-    <CommercialReportBody data={data} params={scope.query} company={session.workspace.name} tv={tv} />
+    <CommercialReportBody data={data} params={scope.query} company={session.workspace.name} tv={tv} manager={dashboard&&session.workspace.role==="manager"} />
   </article>}</ReadState></>;
   return tv?<section ref={screen} className={css.tv} aria-label="TV da operação">{body}</section>:<>
     <DetailPage title={dashboard?"Panorama comercial":"Raio-X comercial"} icon={ChartColumn}>{body}</DetailPage>
     {printHost&&read.data&&!read.error&&createPortal(<div className={css.printCopy} data-commercial-print-root aria-hidden="true" inert>
-      <ThemeV3 className={skin.brand} mode="light"><CommercialReportBody data={read.data} params={scope.query} company={session.workspace.name} /></ThemeV3>
+      <ThemeV3 className={skin.brand} mode="light"><CommercialReportBody data={read.data} params={scope.query} company={session.workspace.name} manager={dashboard&&session.workspace.role==="manager"} /></ThemeV3>
     </div>,printHost)}
   </>;
 }

@@ -24,8 +24,10 @@ import {ConnectedChannels} from "./channels";
 import {ConnectedReturns} from "./seller-work";
 import {ConnectedInbox} from "./inbox";
 import {ConnectedZoe, ZoeHistory} from "./zoe";
-import {BudgetUsage} from "./budget-usage";
+import {BudgetUsage,MonthlySales} from "./budget-usage";
 import {AcceptInvitation, InviteSeller} from "./invitations";
+import {CustomerHelp} from "./customer-help";
+import {PersonalProfile} from "./personal-profile";
 import {CompanyProfile} from "./company-profile";
 import {ZoeConfig} from "./zoe-config";
 import {ConnectedCatalog} from "./catalog";
@@ -56,6 +58,8 @@ import {CentralAi} from "./central-ai";
 import {CommercialSettings} from "./commercial-settings";
 import {ReadingSettings} from "./reading-settings-panel";
 import {MemoryContext} from "./memory-context";
+import {useSalesTheme} from "../../lib/use-sales-theme";
+import {LineAlert} from "./line-alert";
 import {ReadingBanner} from "./reading-banner";
 import {CommercialInbox} from "./commercial-inbox";
 import {CommercialReport} from "./commercial-report";
@@ -64,7 +68,7 @@ import {CommercialSales} from "./commercial-sales";
 // The team's pages are another app: they are only fetched where the team's address is opened.
 const StaffApp = dynamic(() => import("./admin/staff-app").then(m => m.StaffApp), {ssr:false});
 const titles = Object.fromEntries(settingsSections.map(x => [x.id, x.title]));
-Object.assign(titles, {performance:"Performance", dashboard:"Resultados", radar:"Radar", oportunidades:"Negociações",
+Object.assign(titles, {ajuda:"Ajuda e tour",perfil:"Meu perfil",performance:"Performance", dashboard:"Resultados", radar:"Radar", oportunidades:"Negociações",
   entrada:"Conversas", conversa:"Conversa", tarefas:"Retornos", chat:"Chat da Zoe", zoe:"Chat da Zoe",
   resultados:"Ganhos", diagnosticos:"Configuração da Zoe", crm:"Pipeline comercial", alertas:"Alertas","raio-x":"Raio-X comercial",tv:"TV da operação"});
 const jump = where => { window.location.hash = where; };
@@ -169,9 +173,9 @@ function Workspace(props) {
     <BlockedShell><SalesFrame route={route} area={page === "conversa" ? "entrada" : page === "oportunidades" ? "radar" : page === "zoe" ? "chat" : page} title={titles[page] || "Área da empresa"}
       live={{session, logout:signOut}} threads={{}} dark={props.dark} changeTheme={props.changeTheme} ask={() => {}}><BlockedPage /></SalesFrame></BlockedShell>
     <AccountStop account={account.data} session={session} context={context} signOut={signOut} leaving={logout.pending} retry={account.retry} /></>;
-  if (page === "acesso" && session.workspace.role === "manager") return <><title>Acessos · Sales Analyzer</title><ContractAccess session={session} context={context} account={account.data} signOut={signOut} initial={Number.parseInt(route.split("/")[1],10) || null}
+  if (page === "acesso" && session.workspace.role === "manager") return <><title>Acessos · Sales Analyzer</title><LineAlert key={context} context={context} page={page} session={session} /><ContractAccess session={session} context={context} account={account.data} signOut={signOut} initial={Number.parseInt(route.split("/")[1],10) || null}
     leaving={logout.pending} back={() => window.history.length > 1 ? window.history.back() : jump("dashboard")} /></>;
-  if (page === "configurar" && (session.capabilities?.onboarding === true || sellerConnects(session))) return <Setup session={session} route={route} />;
+  if (page === "configurar" && (session.capabilities?.onboarding === true || sellerConnects(session))) return <><LineAlert key={context} context={context} page={page} session={session} /><Setup session={session} route={route} /></>;
   return <Pages {...props} context={context} account={account} logout={logout} signOut={signOut} />;
 }
 function Pages({session, onSession, route, dark, changeTheme, context, account, logout, signOut}) {
@@ -186,7 +190,7 @@ function Pages({session, onSession, route, dark, changeTheme, context, account, 
   const area = isInbox ? "entrada" : isRadar ? "radar" : page === "zoe" ? "chat" : page;
   const radar = useV2Page(page === "dashboard" ? "radar" : null, context, revision);
   const connections = useV2Page(["diagnosticos","conexao"].includes(page) || (page === "whatsapps" && session.capabilities?.lines !== true) ? "connections" : null, context);
-  const detailId = isInbox ? (page === "conversa" ? route.split("/")[1] : threadId) : undefined;
+  const detailId = isInbox ? (page === "conversa" ? detail : threadId) : undefined;
   const own = useLines(context,page === "dashboard" && sellerConnects(session)), mine = sellerConnects(session) ? own : null;
   const onboarding = useOnboarding(page === "dashboard" && session.capabilities?.onboarding === true,context);
   const isManager = session.workspace.role === "manager";
@@ -209,11 +213,19 @@ function Pages({session, onSession, route, dark, changeTheme, context, account, 
   else if (page === "whatsapps" && session.capabilities?.lines === true) content = <ConnectedLines key={page} session={session} context={context} />;
   else if (page === "whatsapps") content = <ConnectedChannels key={page}
     session={session} context={context} connections={connections} />;
+  else if (page === "ajuda" && !session.support) content = <CustomerHelp context={context} manager={isManager}/>;
+  else if (page === "perfil" && session.capabilities?.personalProfile && !session.support) content = <PersonalProfile context={context}
+    onSaved={({name,email})=>{announceSessionChange();onSession({...session,user:{...session.user,name,email}});}}
+    onRecover={()=>logout.run("auth/session","DELETE",undefined,()=>{announceSessionChange();jump("recuperar");onSession(null);})}/>;
   else if (page === "empresa" || page === "ajustes") content = <Company session={session} context={context}
     onSwitch={value => {announceSessionChange(); jump("empresa"); onSession(value);}} />;
   else if ((page === "config-zoe" || page === "diagnosticos") && session.capabilities?.readingSettings === true) content = <ZoeConfig session={session} context={context} />;
-  else if (page === "uso") content = <BudgetUsage session={session} context={context} />;
-  else if (page === "performance") content = <DetailPage title="Performance"><PerformanceView context={context} /></DetailPage>;
+  else if (page === "uso" && (isManager || detail==="empresa" || !session.capabilities?.settings?.sellerUsage)) content = <BudgetUsage session={session} context={context} />;
+  else if (page === "performance" || page === "uso") content = <DetailPage icon={ChartColumn} title={isManager?"Performance":"Minha performance"}
+    actions={isManager&&<ButtonLink variant="secondary" href="#uso">Uso de análises</ButtonLink>}>
+    <PerformanceView context={context} />
+    {session.capabilities?.settings?.sellerUsage && <MonthlySales session={session} context={context}/>}
+  </DetailPage>;
   else if (page === "equipe") content = isManager && uuid.test(detail || "") ? <MemberSheet id={detail} context={context} /> : <ConnectedTeam session={session} context={context} />;
   else if (page === "crm") content = <ConnectedPipeline session={session} context={context} />;
   else if (page === "alertas") content = <ConnectedAlerts session={session} context={context} />;
@@ -225,8 +237,9 @@ function Pages({session, onSession, route, dark, changeTheme, context, account, 
     chatHistory={isChat && <ZoeHistory history={chatHistory} route={route} />}
     dark={dark} changeTheme={changeTheme} ask={() => jump("chat")}>
     <title>{title + " · Sales Analyzer"}</title>
-    {logout.error && <p role="alert">{logout.error}</p>}<ReadingBanner context={context} page={page} />{content}
-    <ResultTour page={page} context={context} />
+    {logout.error && <p role="alert">{logout.error}</p>}<LineAlert key={context} context={context} page={page} session={session} />
+    <ReadingBanner key={"reading/"+context} context={context} page={page} />{content}
+    {!session.support && <ResultTour page={page} context={context} record={session.capabilities?.onboarding===true} />}
   </SalesFrame>;
 }
 
@@ -242,7 +255,7 @@ function CustomerSales() {
   const [epoch, setEpoch] = useState(0);
   const [session, setSession] = useState(undefined);
   const [route, setRoute] = useState("entrada");
-  const [dark, setDark] = useState(false);
+  const [dark, changeTheme] = useSalesTheme();
   const [signingUp, setSigningUp] = useState(false);
   const initial = useV2Read(session === undefined ? "session" : null, undefined, epoch);
   useEffect(() => {
@@ -257,7 +270,6 @@ function CustomerSales() {
     const signing = isSignupPath(window.location.pathname);
     setSigningUp(signing);
     if (signing) askSignupStatus();
-    setDark(localStorage.getItem("sales-v2-integrated-theme") === "dark");
     window.addEventListener("hashchange", changeRoute);
     window.addEventListener(sessionEvent, resync);
     const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(sessionEvent) : null;
@@ -279,7 +291,7 @@ function CustomerSales() {
         showCompanies={() => {setSession(undefined);setEpoch(v => v + 1);jump("empresa");}} /> :
         session ? (() => {
           const workspace = <Workspace key={[session.user.id,session.workspace.id,session.workspace.role].join("/")} session={session} onSession={setSession}
-            route={route} dark={dark} changeTheme={() => {localStorage.setItem("sales-v2-integrated-theme", dark ? "light" : "dark"); setDark(!dark);}} />;
+            route={route} dark={dark} changeTheme={changeTheme} />;
           return session.support ? <div style={{"--sales-support-bar":"36px"}}><SupportBar session={session} />{workspace}</div> : workspace;
         })() :
         session === null ? supportTab() ? <SupportEnded /> : route === "recuperar" ? <PasswordRecovery /> :
@@ -297,6 +309,6 @@ export function IntegratedSales() {
     if (moved) window.history.replaceState(window.history.state, "", moved);
     setStaff(isStaffPath(window.location.pathname));
   }, []);
-  if (staff === null) return <div className={gate.gate} data-sales-mode="integrated"><LoadingSurface full /></div>;
+  if (staff === null) return <ThemeV3 className={skin.brand} mode="dark"><div className={gate.gate} data-sales-mode="integrated"><LoadingSurface full /></div></ThemeV3>;
   return staff ? <StaffApp /> : <CustomerSales />;
 }

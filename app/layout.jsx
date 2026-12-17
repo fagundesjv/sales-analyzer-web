@@ -16,7 +16,7 @@ export const viewport = {
   initialScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
-  themeColor: [
+  themeColor: process.env.NEXT_PUBLIC_SALES_MODE === "integrated" ? "#0b0b0b" : [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
     { media: "(prefers-color-scheme: dark)", color: "#0b0b0b" },
   ],

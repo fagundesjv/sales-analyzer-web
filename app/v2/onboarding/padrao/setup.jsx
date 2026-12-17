@@ -7,6 +7,7 @@ import {zoneLabel, zones} from "../../../../lib/company-profile.mjs";
 import {codeRead, keptText} from "../../../../lib/onboarding";
 import {cnpjMask, segments, useCompany} from "../../../../lib/onboarding-company";
 import {useHours} from "../../../../lib/onboarding-hours";
+import {ReadingLines} from "../../reading-banner";
 import {useReading} from "../../../../lib/onboarding-reading";
 import {useResult} from "../../../../lib/onboarding-result";
 import {segmentSaid} from "../../../../lib/onboarding-segments.mjs";
@@ -191,6 +192,7 @@ function ReadingStep({flow, go}) {
   return <Layout flow={flow} line={reading.said} quiet={!reading.conversations.length && !busy} scene={reading.conversations.length || busy ? <ReadingList reading={reading} name={name} /> : <CardOf flow={flow} line={reading.said} />} inline={busy ? <ReadingList compact reading={reading} name={name} /> : null}
     actions={action && <Button variant="primary" size="lg" loading={!!reading.pending} onClick={() => act(action)}>{action.label}</Button>}>
     <Title className={s.title} lead={reading.text}>{reading.title}</Title>
+    <ReadingLines items={flow.data.firstReadings} />
     {progress && <div className={s.progress}><p role="status"><b>{progress.label}</b><span>{progress.percent}%</span></p><Meter label="Progresso da leitura" value={progress.read} max={progress.total} /></div>}
     {busy && !progress && <p className={s.small}><Badge tone="gray" dot>{reading.kind === "queued" ? "Na fila" : "Lendo as conversas"}</Badge></p>}
     {busy && reading.trail.length > 1 && <p className={s.small}>Agora: <b>{reading.trail.find(item => item.state === "current")?.label}</b></p>}

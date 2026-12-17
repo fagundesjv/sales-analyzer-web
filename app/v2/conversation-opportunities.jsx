@@ -34,15 +34,17 @@ function NewOpportunity({path, context, close, saved}) {
 
 function OpportunityOutcome({item, status, context, close, saved, reload}) {
   const unknownBefore = item.outcome?.amountCents == null;
-  const [unknown, setUnknown] = useState(unknownBefore);
+  const correction = item.legacy === true;
+  const [unknown, setUnknown] = useState(!correction && unknownBefore);
   const [amount, setAmount] = useState(unknownBefore ? "" : String(item.outcome.amountCents / 100).replace(".", ","));
   const [reason, setReason] = useState(item.outcome?.lossReason || "");
   const action = useV2Action(context);
   const cents = parseMoney(amount);
   const won = status === "won";
-  const ready = won ? unknown || cents !== null : Boolean(reason.trim());
+  const ready = correction ? won && cents !== null && cents !== item.outcome?.amountCents :
+    won ? unknown || cents !== null : Boolean(reason.trim());
   const conflict = action.errorCode === "opportunity_version_conflict";
-  return <ResponsiveDialog open size="sm" title={won ? "Registrar ganho do pedido" : "Registrar perda do pedido"}
+  return <ResponsiveDialog open size="sm" title={correction ? "Corrigir valor da venda" : won ? "Registrar ganho do pedido" : "Registrar perda do pedido"}
     description={item.title} onClose={close} dismissible={!action.pending}>
     <form className="flow" onSubmit={event => {
       event.preventDefault();
@@ -51,11 +53,12 @@ function OpportunityOutcome({item, status, context, close, saved, reload}) {
       action.run("opportunities/" + item.id + "/outcome", "PUT", {status, expectedVersion:item.version, ...outcome}, saved);
     }}>
       {won ? <>
-        <Checkbox label="Valor ainda desconhecido" checked={unknown} disabled={action.pending}
-          onChange={event => setUnknown(event.target.checked)} />
+        {!correction && <Checkbox label="Valor ainda desconhecido" checked={unknown} disabled={action.pending}
+          onChange={event => setUnknown(event.target.checked)} />}
         {!unknown && <label>Valor da venda<ReaisField aria-label="Valor da venda do pedido" required value={amount}
           disabled={action.pending} onValueChange={setAmount} /></label>}
-        <p>{unknown ? "O ganho conta como venda e fica fora da soma dos valores conhecidos."
+        <p>{correction ? "O valor anterior fica registrado para auditoria. A data e a confirmação da venda são mantidas." :
+          unknown ? "O ganho conta como venda e fica fora da soma dos valores conhecidos."
           : "A marcação do operador confirma este ganho."}</p>
       </> : <label>Motivo da perda<Input required maxLength={500} value={reason} disabled={action.pending}
         onChange={event => setReason(event.target.value)} /></label>}
@@ -63,7 +66,7 @@ function OpportunityOutcome({item, status, context, close, saved, reload}) {
         {conflict && <Button type="button" variant="ghost" onClick={reload}>Reler pedido</Button>}
       </div>}
       <Button type="submit" disabled={!ready || conflict || action.pending}>{action.pending ? "Salvando…" :
-        won ? "Confirmar ganho do pedido" : "Confirmar perda do pedido"}</Button>
+        correction ? "Salvar correção" : won ? "Confirmar ganho do pedido" : "Confirmar perda do pedido"}</Button>
     </form>
   </ResponsiveDialog>;
 }
@@ -118,7 +121,11 @@ export function ConversationOpportunities({conversationId, context, commercialEn
         ...(item.outcome?.origin === "manual" ? [{label:"Registro", value:"Marcado manualmente por operador autorizado"}] : []),
         ...(item.outcome?.credit ? [{label:"Crédito pelo ponto de corte", value:credits[item.outcome.credit.by] || credits.unknown}] : []),
       ]} />
-      {item.legacy ? <p>Pedido legado. As correções continuam pelo fluxo anterior da conversa.</p> : <>
+      {item.legacy ? <>
+        <p>Pedido legado, registrado antes da migração.</p>
+        {item.status === "won" && (!session?.support || session.support.manage === true) &&
+          <Button size="sm" onClick={() => setModal("won")}>Corrigir valor da venda</Button>}
+      </> : <>
         <Button size="sm" onClick={() => setModal("won")}>Registrar ganho</Button>
         <Button size="sm" variant="ghost" onClick={() => setModal("lost")}>Registrar perda</Button>
       </>}
@@ -127,8 +134,9 @@ export function ConversationOpportunities({conversationId, context, commercialEn
     </section>}</ReadState>}
     <OpportunitySummary context={context} revision={revision} />
     {modal === "create" && <NewOpportunity path={path} context={context} close={() => setModal(null)} saved={saved} />}
-    {["won", "lost"].includes(modal) && detail.data && !detail.data.legacy && <OpportunityOutcome
-      key={detail.data.id + "/" + detail.data.version + "/" + modal} item={detail.data} status={modal} context={context}
+    {["won", "lost"].includes(modal) && selected.data && selected.data.id === currentId &&
+      (!selected.data.legacy || (modal === "won" && selected.data.status === "won" && (!session?.support || session.support.manage === true))) &&
+      <OpportunityOutcome key={selected.data.id + "/" + selected.data.version + "/" + modal} item={selected.data} status={modal} context={context}
       close={() => setModal(null)} saved={saved} reload={refresh} />}
   </section>;
 }

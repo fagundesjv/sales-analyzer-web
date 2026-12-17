@@ -42,11 +42,11 @@ try {
   // The frame: the V1's menu in its groups, the path in the bar, the screens that are not in the V2 yet listed as such (only on the preview).
   {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#contas");await mark(p).waitFor();
     const menu = p.getByRole("navigation", {name:"Central ADM"});
-    assert.match(await menu.innerText(), /Visão geral[\s\S]*Erros e alertas[\s\S]*GESTÃO[\s\S]*Contas de clientes[\s\S]*Usuários[\s\S]*Financeiro[\s\S]*INTELIGÊNCIA[\s\S]*Relatórios[\s\S]*Zoe[\s\S]*Processamentos[\s\S]*Motor da Zoe$/);
-    assert.equal(await menu.getByRole("link", {name:/^Contas de clientes/}).getAttribute("aria-current"), "page");assert.equal(await menu.getByRole("img", {name:"Exemplo da prévia"}).count(), 2, "o que a V2 ainda não tem leva um ponto discreto, sem palavra em cada linha");assert.equal(await menu.getByText("em breve").count(), 0);
+    assert.match(await menu.innerText(), /Visão geral[\s\S]*Erros e alertas[\s\S]*GESTÃO[\s\S]*Contas de clientes[\s\S]*Usuários[\s\S]*Financeiro[\s\S]*COMERCIAL[\s\S]*CRM compartilhado[\s\S]*INTELIGÊNCIA[\s\S]*Relatórios[\s\S]*Zoe[\s\S]*Processamentos[\s\S]*Motor da Zoe$/);
+    assert.equal(await menu.getByRole("link", {name:/^Contas de clientes/}).getAttribute("aria-current"), "page");assert.equal(await menu.getByRole("img", {name:"Exemplo da prévia"}).count(), 1, "o que a V2 ainda não tem leva um ponto discreto, sem palavra em cada linha");assert.equal(await menu.getByText("em breve").count(), 0);
     assert.match(await p.getByRole("note").innerText(), /Prévia com dados de exemplo/, "um aviso só, no topo da prévia");assert.equal(await p.getByRole("note").count(), 1);
     assert.equal((await p.getByLabel("Caminho").innerText()).replace(/\s+/g, ""), "Gestão›Contasdeclientes");
-    await menu.getByRole("link", {name:/^Financeiro/}).click();await p.getByText(/Esta tela da V1 ainda não tem dados na V2/).waitFor();assert.equal((await p.getByLabel("Caminho").innerText()).replace(/\s+/g, ""), "Gestão›Financeiro");
+    await menu.getByRole("link", {name:/^Relatórios/}).click();await p.getByText(/Esta tela da V1 ainda não tem dados na V2/).waitFor();assert.equal((await p.getByLabel("Caminho").innerText()).replace(/\s+/g, ""), "Inteligência›Relatórios");
     await p.getByRole("button", {name:"Esconder a coluna"}).click();await menu.waitFor({state:"hidden"});await p.getByRole("button", {name:"Mostrar a coluna"}).click();await menu.waitFor({state:"visible"});
     await p.getByRole("button", {name:/Sales Analyzer · Equipe interna/}).click();await p.getByRole("menuitem", {name:"Ver todas as contas"}).waitFor();assert.ok(await p.getByRole("menuitem", {name:"Aurora Casa"}).count(), "trocar de espaço lista as contas");await p.keyboard.press("Escape");
     await t.close();}
@@ -54,7 +54,7 @@ try {
   // The product: only what has a screen; no example anywhere.
   {const t = await page(product), {p} = t;await signIn(t, product, "owner");await p.goto(product.origin + "/dashboard#contas");await mark(p).waitFor();
     const menu = p.getByRole("navigation", {name:"Central ADM"});assert.equal(await menu.getByRole("img", {name:/exemplo/i}).count(), 0);assert.equal(await p.getByRole("note").count(), 0, "o produto não tem o aviso da prévia");
-    assert.deepEqual((await menu.getByRole("link").allInnerTexts()).map(x => x.trim()), ["Visão geral", "Erros e alertas", "Painel das contas", "Contas de clientes", "Usuários", "Zoe", "Processamentos", "Motor da Zoe"], "o produto lista só o que tem tela");
+    assert.deepEqual((await menu.getByRole("link").allInnerTexts()).map(x => x.trim()), ["Visão geral", "Erros e alertas", "Painel das contas", "Contas de clientes", "Resultados dos clientes", "Faturas dos clientes", "Usuários", "Financeiro", "CRM compartilhado", "Zoe", "Processamentos", "Motor da Zoe"], "o produto lista só o que tem tela");
     assert.equal(await p.getByRole("img", {name:/exemplo/i}).count(), 0, "nenhum dado de exemplo no produto");assert.equal(await p.getByText(/exemplo/i).count(), 0);assert.equal(await p.getByRole("button", {name:/Meus links/}).count(), 0);
     assert.match(await p.getByRole("button", {name:/^Com intenção de compra: /}).getAttribute("aria-label"), /\d+ conversas?/, "o que a API conta aparece com o número");
     assert.equal(await p.getByRole("button", {name:/^Quentes/}).count(), 0, "a V2 não separa quente de morno: não há onda de quentes");
@@ -152,7 +152,7 @@ try {
     await list.getByRole("button").filter({has:p.locator("strong")}).nth(target.index).click();
     await settle(p, async () => (await log.locator("p").count()) >= target.count);const before = await log.locator("p").count();await log.getByRole("button", {name:"Carregar anteriores"}).click();await settle(p, async () => (await log.locator("p").count()) > before);
     // The same conversation as the entrance to the customer's own page: the place is already chosen. Entering is the reason asked, in the support dialog.
-    await p.getByRole("button", {name:"Entrar como cliente"}).click();assert.match(await p.getByRole("dialog").innerText(), /Ver esta conversa/);await p.keyboard.press("Escape");
+    await p.getByRole("button", {name:"Entrar como cliente"}).click();await p.getByRole("dialog").getByRole("button", {name:"Ver esta conversa", pressed:true}).waitFor();await p.keyboard.press("Escape");
     // Who saw is recorded, each way once an hour, and the audit of the company says it without saying what was read.
     const reads = await p.evaluate(async id => (await (await fetch("/api/admin/audit?companyId=" + id + "&reads=true")).json()).items, aurora.id);assert.ok(reads.length > 3 && reads.every(x => x.action === "desk_read"));assert.deepEqual([...new Set(reads.map(x => x.route))].sort((a, b) => String(a).localeCompare(String(b))), ["conversa", "mensagens", null], "a última fala, a conversa e as mensagens, cada jeito de ver com o seu registro");
     const changes = await p.evaluate(async id => (await (await fetch("/api/admin/audit?companyId=" + id)).json()).items, aurora.id);assert.equal(changes.some(x => x.action === "desk_read"), false, "as leituras não se misturam com as mudanças");
@@ -187,7 +187,7 @@ try {
       assert.ok(await ratioOf(locator) >= 4.5, what + " é legível" + (dark ? " no escuro" : ""));
     // Resultados and Carteiras too.
     await p.goto(web.origin + "/dashboard#contas/resultados");await p.getByRole("table", {name:"Resultados por empresa"}).waitFor();
-    for (const [what, locator] of [["a descrição", p.getByText(/Priorize pelo risco/)], ["a última leitura", p.getByText("Última leitura").first()], ["o ainda não medido", p.getByText("ainda não medido").first()], ["a nota", p.getByText(/Os ganhos são vendas registradas/)], ["o risco", p.getByRole("table").getByText(/R\$ [\d.]+,00/).first()]])
+    for (const [what, locator] of [["a descrição", p.getByText(/Priorize pelo risco/)], ["a última leitura", p.getByText("Última leitura").first()], ["o ainda não medido", p.getByText("ainda não medido").first()], ["a nota", p.getByText(/Os ganhos seguem a data de confirmação/)], ["as pessoas ativas", p.getByRole("table").getByText(/\d+ de \d+ ativos/).first()], ["o risco", p.getByRole("table").getByText(/R\$ [\d.]+,00/).first()]])
       assert.ok(await ratioOf(locator) >= 4.5, what + " dos resultados é legível" + (dark ? " no escuro" : ""));
     await p.goto(web.origin + "/dashboard#contas/carteiras");await p.getByRole("region", {name:"Carteiras da equipe"}).waitFor();
     for (const [what, locator] of [["o resumo da pessoa", p.getByRole("navigation", {name:"Pessoas da equipe"}).locator("small").first()], ["o cabeçalho da carteira", p.getByText(/clientes · \d+ em risco/).first()], ["a linha do cliente", p.getByRole("region", {name:"Adicionar clientes"}).locator("small").first()]])
@@ -216,7 +216,8 @@ try {
     let got = -1;for (let i = 0; i < 40 && got !== c.quentes; i++) {got = await rows.count();if (got !== c.quentes) await p.waitForTimeout(150);}assert.equal(got, c.quentes, "as conversas da lista quente: " + got + " de " + c.quentes + " (filtro " + (await notch.innerText()).replace(/\s+/g, " ").slice(0, 160) + ")");
     assert.equal(await list.getByText("Quente", {exact:true}).count(), c.quentes, "cada conversa quente leva o selo");
     assert.deepEqual((await inbox("filter=quentes")).items.map(x => x.temperature), Array(c.quentes).fill("quente"), "o filtro é da API e só traz quentes");
-    await p.getByRole("button", {name:"O que fazer"}).click();const dialog = p.getByRole("dialog", {name:"Leitura da Zoe"});const said = (await dialog.innerText()).replace(/\s+/g, " ");
+    await rows.first().click();
+    await p.getByRole("button", {name:"Leitura da Zoe", exact:true}).click();const dialog = p.getByRole("dialog", {name:"Leitura da Zoe"});const said = (await dialog.innerText()).replace(/\s+/g, " ");
     for (const piece of ["Temperatura: Quente", "Etapa: Compra provável", "O cliente disse:", "Próximo passo:"]) assert.ok(said.includes(piece), piece + " em " + said);await p.keyboard.press("Escape");
     const written = p.getByRole("region", {name:"Mensagem sugerida pela Zoe"});assert.match(await written.innerText(), /Posso te ajudar a fechar hoje/);assert.equal(await written.getByRole("img", {name:"Exemplo da prévia"}).count(), 0, "a mensagem da leitura não é exemplo");
     await t.close();web.adm.control.fullReading = false;}

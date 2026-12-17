@@ -7,6 +7,7 @@ import {useStaffAction,useStaffRead} from '../../../lib/staff-client';
 import {brl,crmStages} from '../../../lib/internal-console-rules.mjs';
 import {dateLabel,nextWork} from '../../../lib/crm-work-rules.mjs';
 import {Failed,Loading} from './parts';
+import {Playbook} from './crm-playbook';
 import {DealForm} from './crm-deal-form';
 import {DealTasks,DealProposals,Discard} from './crm-work-items';
 import css from './crm.module.css';
@@ -14,9 +15,9 @@ import css from './crm.module.css';
 const blank=staffId=>({title:'',contact:'',email:'',phone:'',companyId:null,stage:'new',amountCents:null,responsibleId:staffId,nextAction:'',dueDay:null,lostReason:'',archived:false});
 function ActivityLog({data,writable,changed,onDirty}){
  const [text,setText]=useState(''),[kind,setKind]=useState('Nota'),action=useStaffAction();
- const save=type=>action.run('crm/'+data.deal.id+'/activities','POST',{kind:type,text:type==='task_done'?'Concluiu: '+data.deal.nextAction:(kind==='Nota'?'':kind+': ')+text.trim(),version:data.deal.version},()=>{setText('');onDirty(false);changed();});
+ const save=type=>action.run('crm/'+data.deal.id+'/activities','POST',{kind:type==='note'&&kind==='Primeira resposta'?'first_reply':type,text:type==='task_done'?'Concluiu: '+data.deal.nextAction:(['Nota','Primeira resposta'].includes(kind)?'':kind+': ')+text.trim(),version:data.deal.version},()=>{setText('');onDirty(false);changed();});
  return <div className={css.section}>
-  {writable&&<><h3>Registrar contato</h3><p className={css.muted}>Registre um contato realizado e combine o próximo passo na aba Tarefas.</p><Select label="Tipo de atividade" value={kind} options={['Nota','Ligação','E-mail','Reunião','WhatsApp'].map(value=>({value,label:value}))} onChange={setKind} />
+  {writable&&<><h3>Registrar contato</h3><p className={css.muted}>Registre um contato realizado e combine o próximo passo na aba Tarefas.</p><Select label="Tipo de atividade" value={kind} options={['Nota','Primeira resposta','Ligação','E-mail','Reunião','WhatsApp'].map(value=>({value,label:value}))} onChange={setKind} />
    <Field id="crm-note" label="Como foi o contato?">{()=> <Textarea id="crm-note" value={text} maxLength={1950} onChange={e=>{setText(e.target.value);onDirty(Boolean(e.target.value));}} />}</Field><div className={css.actions}><Button disabled={!text.trim()} loading={action.pending} onClick={()=>save('note')}>Registrar atividade</Button></div>
    {data.deal.nextAction&&<Button variant="secondary" loading={action.pending} onClick={()=>save('task_done')}>Concluir próxima ação</Button>}
   </>}
@@ -48,8 +49,8 @@ export function DealDialog({id,team,staffId,writable,close,done,onChanged}){
  const content=read.error&&!data?<Failed error={read.error} retry={read.retry} />:!data?<Loading />:<>
   {read.error&&<Failed error={read.error} retry={read.retry} />}
   {editing||id==='new'?<DealForm deal={data.deal} team={team} writable={writable} onDirty={setDirty} reload={()=>guard(()=>{setEditing(false);read.retry();})} done={saved=>{setDirty(false);if(id==='new')done(saved);else{setEditing(false);changed();}}} />:<>
-   <Tabs label="Detalhes da negociação" value={tab} onChange={v=>guard(()=>setTab(v))} items={[{value:'summary',label:'Resumo',icon:Building2},{value:'tasks',label:'Tarefas',icon:CalendarDays,count:data.deal.openTasks??0},{value:'proposals',label:'Propostas',icon:FileText,count:data.proposals?.length??0},{value:'history',label:'Atividades',icon:History}]} />
-   <div className={css.tabBody}>{tab==='summary'?<DealOverview deal={data.deal} writable={writable} edit={()=>setEditing(true)} />:tab==='tasks'?<DealTasks data={data} team={team} staffId={staffId} writable={writable} changed={changed} />:tab==='proposals'?<DealProposals data={data} writable={writable} changed={changed} />:<ActivityLog data={data} writable={writable} changed={changed} onDirty={setDirty} />}</div>
+   <Tabs label="Detalhes da negociação" value={tab} onChange={v=>guard(()=>setTab(v))} items={[{value:'summary',label:'Resumo',icon:Building2},{value:'tasks',label:'Tarefas',icon:CalendarDays,count:data.deal.openTasks??0},{value:'proposals',label:'Propostas',icon:FileText,count:data.proposals?.length??0},{value:'history',label:'Atividades',icon:History},{value:'playbook',label:'Playbook'}]} />
+   <div className={css.tabBody}>{tab==='playbook'?<Playbook stage={data.deal.stage} />:tab==='summary'?<DealOverview deal={data.deal} writable={writable} edit={()=>setEditing(true)} />:tab==='tasks'?<DealTasks data={data} team={team} staffId={staffId} writable={writable} changed={changed} />:tab==='proposals'?<DealProposals data={data} writable={writable} changed={changed} />:<ActivityLog data={data} writable={writable} changed={changed} onDirty={setDirty} />}</div>
   </>}
  </>;
  return <>{id==='new'?<ResponsiveDialog open size="lg" title="Novo lead" description="Carteira compartilhada da equipe interna." onClose={requestClose}>{content}</ResponsiveDialog>:<Drawer open size="lg" dismissible={!dirty} title={data?.deal.title??'Negociação'} description="Carteira compartilhada · Sales Analyzer" onClose={requestClose} footer={editing?<Button variant="secondary" onClick={()=>guard(()=>setEditing(false))}>Cancelar edição</Button>:undefined}>{content}</Drawer>}{discard&&<Discard close={()=>setDiscard(null)} discard={()=>{const next=discard.action;setDirty(false);setDiscard(null);next();}} />}</>;

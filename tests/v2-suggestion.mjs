@@ -50,6 +50,11 @@ try {
       // No source links on the suggestion (owner, 30/11): only the words and the one button.
       assert.equal(await suggestion.getByRole("link").count(), 0);
       await suggestion.getByRole("status").getByText(/fora desta leitura/).waitFor();
+      await reading();
+      const sources=page.getByRole("group",{name:"Fontes da sugestão",exact:true});
+      await sources.getByRole("link",{name:"Ver fonte 1",exact:true}).click();
+      assert.equal(new URL(page.url()).hash,"#entrada/todos/"+item.id+"/evidencia/"+encodeURIComponent(sourceId));
+      await page.getByRole("group",{name:"Trecho citado pela Zoe"}).getByText(item.evidence[0].text,{exact:true}).waitFor();
       if (shots) await page.screenshot({path:shots + "/sugestao-pronta-" + width + ".png", animations:"disabled"});
 
       item.analysis.reply = {state:"writing", text:null, evidenceIds:[]};
@@ -63,6 +68,7 @@ try {
       await page.reload();await page.getByRole("region",{name:"Mensagens da conversa"}).waitFor();
       await suggestion.getByRole("heading", {name:"Sugestão desatualizada"}).waitFor();
       assert.equal(await suggestion.getByText("Pode informar o CEP?", {exact:true}).count(), 0);
+      assert.equal(await page.getByRole("group",{name:"Fontes da sugestão",includeHidden:true}).count(),0);
       assert.equal(await suggestion.getByRole("link").count(), 0);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       if (shots) await page.screenshot({path:shots + "/sugestao-desatualizada-" + width + ".png", animations:"disabled"});

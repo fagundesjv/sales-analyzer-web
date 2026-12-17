@@ -233,12 +233,21 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
         .sort((a, b) => a.name.localeCompare(b.name) || a.email.localeCompare(b.email)).map(one => personOf(one));
       return json(res, 200, {items, nextCursor:null});
     }
-    const person_ = path.match(/^people\/([^/]+)\/(suspension|return|access|sessions)$/);
+    const person_ = path.match(/^people\/([^/]+)\/(suspension|return|access|sessions|contact)$/);
     if (person_) {
       if (!may(who, "operate")) return refuse(res);
       const found = [...companies.values()].map(c => ({c, one:c.crew.find(x => x.id === person_[1])})).find(x => x.one);
       if (!found) return error(res, 404, "not_found", "Pessoa não encontrada.");
       const {c, one} = found;
+      if(person_[2]==="contact"){
+        if(who.role!=="owner")return refuse(res);
+        if(req.method==="GET")return json(res,200,{email:one.email,phone:one.phone??null});
+        const data=await body(req);
+        if(!data.confirmed || !data.reason || one.email!==data.currentEmail || data.currentPhone!==(one.phone??null))return refuse(res);
+        const phoneChanged=(one.phone??null)!==data.phone;
+        one.phone=data.phone;
+        return json(res,200,{emailPending:one.email!==data.email,phoneChanged});
+      }
       if (person_[2] === "access") {note(who, c.id, "people_access", {target:one.id});return json(res, 202, {status:"accepted"});}
       if (person_[2] === "sessions") {note(who, c.id, "people_sessions", {target:one.id});return res.writeHead(204).end();}
       const data = await body(req);
@@ -339,25 +348,26 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
     }
     if (path === "desk/results" && method === "GET") {
       const p = url.searchParams, days = p.get("days") ?? "30", filter = p.get("filter") ?? "all", sort = p.get("sort") ?? "risk", direction = p.get("direction") ?? "desc", manager = p.get("manager") ?? "all", q = (p.get("q") ?? "").toLowerCase();
-      if (!["7", "30", "90"].includes(days) || !["all", "risk", "won", "stale", "syncing"].includes(filter) || !["name", "known", "risk", "won"].includes(sort) || !["asc", "desc"].includes(direction)) return error(res, 400, "invalid_request", "Consulta inválida.");
-      const items = [...companies.values()].filter(c => (!q || c.name.toLowerCase().includes(q)) && (manager === "all" || (manager === "none" ? !c.manager : c.manager?.id === manager))).map(c => {
-        const rep = reportOf(c, Number(days)), numbers = numbersOf(c), reading = c.lastReadingAt, stale = !!reading && Date.now() - Date.parse(reading) > 36 * 3600000, f = weight(c);
+      if (!["7", "30", "90"].includes(days) || !["all", "risk", "won", "stale", "syncing"].includes(filter) || !["name", "known", "risk", "won", "usage"].includes(sort) || !["asc", "desc"].includes(direction)) return error(res, 400, "invalid_request", "Consulta inválida.");
+      const period = people_.periodOf(p), usage = new Map(people_.usageCompaniesRoute(url,true).map(c=>[c.id,c]));
+      const items = [...companies.values()].filter(c => (!q || c.name.toLowerCase().includes(q)) && (manager === "all" || (manager === "unassigned" ? !c.manager : c.manager?.id === manager))).map(c => {
+        const rep = reportOf(c, period.span), numbers = numbersOf(c), reading = c.lastReadingAt, stale = !!reading && Date.now() - Date.parse(reading) > 36 * 3600000, f = weight(c);
         return {id:c.id, name:c.name, enabled:c.situation!=='suspended',billingTargets:who.role==='owner'?internalConsole.targets(c.id):null, managerId:c.manager?.id ?? null, managerName:c.manager?.name ?? null, knownCents:numbers ? Math.round(Number(rep.results.open.amountCents) * f) : null, riskCents:numbers?.valorEmRiscoCents ?? null, readingAt:reading, stale, syncing:attention.some(x => x.companyId === c.id && x.active), memberCount:c.crew.length,
-          wonCents:String(Math.round(Number(rep.results.won.amountCents) * f)), sales:Math.round(rep.results.won.count * f), withoutAmount:rep.results.won.withoutAmount, usageMs:null, activeUsers:null};
+          wonCents:String(Math.round(Number(rep.results.won.amountCents) * f)), sales:Math.round(rep.results.won.count * f), withoutAmount:rep.results.won.withoutAmount, usageMs:usage.get(c.id)?.usageMs ?? null, activeUsers:usage.get(c.id)?.activeUsers ?? null};
       }).filter(x => filter === "all" || (filter === "risk" && (x.riskCents ?? 0) > 0) || (filter === "won" && x.sales > 0) || (filter === "stale" && x.stale) || (filter === "syncing" && x.syncing));
-      const key = {name:x => x.name, known:x => x.knownCents ?? -1, risk:x => x.riskCents ?? -1, won:x => Number(x.wonCents)}[sort], sign = direction === "asc" ? 1 : -1;
+      const key = {name:x => x.name, known:x => x.knownCents ?? -1, risk:x => x.riskCents ?? -1, usage:x => x.usageMs ?? -1, won:x => Number(x.wonCents)}[sort], sign = direction === "asc" ? 1 : -1;
       items.sort((a, b) => sort === "name" ? sign * a.name.localeCompare(b.name) : sign * (key(a) - key(b)) || a.name.localeCompare(b.name));
-      const {page, limit, shown} = pageOf(items, url), daily = Array.from({length:Number(days)}, (_, i) => ({day:day(-(Number(days) - 1 - i)), wonCents:String(1000 * ((i * 37) % 11) * 100), sales:(i * 3) % 5}));
-      return json(res, 200, {days:Number(days), total:items.length, page, limit, items:shown, daily, summary:{accounts:items.length, knownCents:sum(items, x => x.knownCents) || null, knownAccounts:items.filter(x => x.knownCents !== null).length, riskCents:sum(items, x => x.riskCents) || null, riskAccounts:items.filter(x => (x.riskCents ?? 0) > 0).length,
-        wonCents:String(sum(items, x => Number(x.wonCents))), sales:sum(items, x => x.sales), usageMs:null, stale:items.filter(x => x.stale).length, noReading:items.filter(x => !x.readingAt).length}});
+      const {page, limit, shown} = pageOf(items, url), daily = Array.from({length:period.span}, (_, i) => ({day:new Date(Date.parse(period.from)+86400000*i).toISOString().slice(0,10), wonCents:String(1000 * ((i * 37) % 11) * 100), sales:(i * 3) % 5}));
+      return json(res, 200, {days:period.all?null:period.span, total:items.length, page, limit, items:shown, daily, summary:{accounts:items.length, knownCents:sum(items, x => x.knownCents) || null, knownAccounts:items.filter(x => x.knownCents !== null).length, riskCents:sum(items, x => x.riskCents) || null, riskAccounts:items.filter(x => (x.riskCents ?? 0) > 0).length,
+        wonCents:String(sum(items, x => Number(x.wonCents))), sales:sum(items, x => x.sales), usageMs:items.some(x=>x.usageMs!==null)?sum(items,x=>x.usageMs):null, stale:items.filter(x => x.stale).length, noReading:items.filter(x => !x.readingAt).length}});
     }
     const sales_ = path.match(/^companies\/([^/]+)\/sales$/), attendance_ = path.match(/^companies\/([^/]+)\/attendance$/);
     if (sales_ && method === "GET") {
       const c = open(sales_[1]), days = url.searchParams.get("days") ?? "30";
       if (!c) return error(res, 404, "not_found", "Empresa não encontrada.");
       if (!["7", "30", "90"].includes(days)) return error(res, 400, "invalid_request", "Consulta inválida.");
-      const won = reportOf(c, Number(days)).results.won, f = weight(c), list = Array.from({length:Math.round(won.count * f)}, (_, i) => ({conversationId:randomUUID(), contact:contacts[(hashOf(c.name) + i) % contacts.length], line:c.lines[0]?.name ?? "—", amountCents:i < won.withoutAmount ? null : String(Math.round(Number(won.amountCents) / Math.max(1, won.count - won.withoutAmount))), confirmedAt:ago(6 + i * 20), confirmedBy:c.crew[0]?.name ?? null})), {page, limit, shown} = pageOf(list, url);
-      return json(res, 200, {days:Number(days), page, limit:Math.min(limit, 25), total:list.length, items:shown.slice(0, 25)});
+      const period = people_.periodOf(url.searchParams), won = reportOf(c, period.span).results.won, f = weight(c), list = Array.from({length:Math.round(won.count * f)}, (_, i) => ({conversationId:randomUUID(), contact:contacts[(hashOf(c.name) + i) % contacts.length], line:c.lines[0]?.name ?? "—", amountCents:i < won.withoutAmount ? null : String(Math.round(Number(won.amountCents) / Math.max(1, won.count - won.withoutAmount))), confirmedAt:new Date(Date.parse(period.to)+43200000-86400000*(i%period.span)).toISOString(), confirmedBy:c.crew[0]?.name ?? null})), {page, limit, shown} = pageOf(list, url);
+      return json(res, 200, {days:period.all?null:period.span, page, limit:Math.min(limit, 25), total:list.length, items:shown.slice(0, 25)});
     }
     if (attendance_ && method === "GET") {
       const c = open(attendance_[1]), days = url.searchParams.get("days") ?? "30";
@@ -552,6 +562,12 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
     if (path === "runs" && method === "GET") return json(res, 200, panels_.runsRoute(url));
     const run_ = path.match(/^runs\/([^/]+)$/);
     if (run_ && method === "GET") {const found = panels_.runRoute(run_[1]);return found ? json(res, 200, found) : error(res, 404, "not_found", "Processamento não encontrado.");}
+    if (path === "usage/support" && method === "GET") {
+      if (who.role!=="owner") return error(res,403,"forbidden","Sem acesso.");
+      return json(res,200,{label:"Período selecionado",items:[owner,manager].map((p,i)=>({
+        id:p.id,name:p.name,sessions:i+1,operatingSessions:i,actions:i*3,accounts:1,connectedMs:(i+1)*600000
+      }))});
+    }
     if (path === "usage" && method === "GET") return json(res, 200, people_.usageRoute(url));
     if (path === "usage/companies" && method === "GET") return json(res, 200, people_.usageCompaniesRoute(url));
     if (path === "presence" && method === "GET") return json(res, 200, people_.presenceRoute());

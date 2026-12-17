@@ -84,11 +84,13 @@ function Companies({file, role, single, reload}) {
 function Security({file, role, single, reload}) {
   const suspended = !!file.person.suspendedAt;
   return <div className={css.personColumns} data-even="">
-    <section className={css.panel} aria-label="Segurança da conta"><header className={css.panelHead}><div><h3>Segurança da conta</h3><p>Cada ação diz o efeito e pede o motivo. Nada aqui mostra ou muda uma senha.</p></div></header>
+    <section className={css.panel} aria-label="Segurança da conta"><header className={css.panelHead}><div><h3>Segurança da conta</h3><p>Confira o alcance da ação antes de alterar o acesso.</p></div></header>
       <ul className={css.actionRows}>
         <li><span><b>Acesso por e-mail</b><small>Envia um e-mail para a pessoa escolher outra senha.</small></span></li>
         <li><span><b>Sessões abertas</b><small>{file.person.openSessions ? plural(file.person.openSessions, "aparelho entrado", "aparelhos entrados") + ". Encerrar exige que a pessoa entre de novo." : "Nenhum aparelho entrado agora."}</small></span></li>
-        <li><span><b>{suspended ? "Devolver o acesso" : "Suspender o acesso"}</b><small>{suspended ? "A pessoa volta a poder entrar, em todas as empresas." : "A pessoa cai na hora e não entra em nenhuma empresa até ser devolvida."}</small></span></li>
+        <li><span><b>{suspended ? "Devolver o acesso" : "Suspender o acesso"}</b><small>{suspended ? "A pessoa volta a poder entrar, em todas as empresas." : "Encerra as sessões da pessoa em todas as empresas. A suspensão é reversível e preserva os vínculos e o histórico."}</small></span></li>
+        <li><span><b>Desvincular de uma empresa</b><small>Em Empresas e Zoe, use Tirar da empresa. O acesso termina só naquela empresa. Os outros vínculos e o histórico permanecem.</small></span></li>
+        <li><span><b>Excluir a identidade</b><small>A exclusão elimina o login da pessoa para todas as empresas. A Central não executa essa operação. Suspender ou desvincular mantém a identidade.</small></span></li>
       </ul>
       {can(role, "operate") ? <PersonActions person={single} role={role} onChanged={reload} scope="person" variant="buttons" /> : <p className={css.note}>O seu papel só visualiza.</p>}</section>
     <section className={css.panel} aria-label="Alterações administrativas"><header className={css.panelHead}><div><h3>Alterações administrativas</h3><p>As dez mais recentes nesta pessoa, com responsável e horário.</p></div></header>

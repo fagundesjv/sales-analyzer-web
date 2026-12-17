@@ -149,6 +149,7 @@ try{
       if(captures)await page.screenshot({path:join(captures,"postgres-uso.png")});
     }else if(!caps.sellerUsage)await text("Uso disponível para gestores").waitFor();
     if(caps.sellerUsage){
+      if(role==="manager")await page.goto(web.origin+"/#performance");
       try {
       if(role==="manager"){
         const table=page.getByRole("table",{name:"Ganhos registrados e confirmados no mês"});

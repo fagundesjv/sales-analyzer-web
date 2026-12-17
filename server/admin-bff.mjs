@@ -4,14 +4,15 @@ import {isIP} from "node:net";
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const routes = [
   ["GET","client-invoices"], ["GET","client-invoices/"+uuid], ["POST","client-invoices/"+uuid+"/receipts"], ["POST","client-invoices/"+uuid+"/receipts/"+uuid+"/void"],
-  ["GET","crm/agenda"], ["POST","crm/"+uuid+"/tasks"], ["PUT","crm/"+uuid+"/tasks/"+uuid], ["POST","crm/"+uuid+"/proposals"], ["PUT","crm/"+uuid+"/proposals/"+uuid],
+  ["POST","crm/tasks"], ["PUT","crm/tasks/"+uuid], ["GET","crm/goals"], ["PUT","crm/goals"], ["GET","crm/agenda"], ["POST","crm/"+uuid+"/tasks"], ["PUT","crm/"+uuid+"/tasks/"+uuid], ["POST","crm/"+uuid+"/proposals"], ["PUT","crm/"+uuid+"/proposals/"+uuid],
   ["GET","crm"], ["POST","crm"], ["GET","crm/" + uuid], ["PUT","crm/" + uuid], ["POST","crm/" + uuid + "/activities"],
   ["GET","finance/targets"], ["POST","finance/targets"], ["PUT","finance/targets/"+uuid], ["POST","finance/targets/"+uuid+"/charge"],
-  ["GET","finance"], ["POST","finance/services"], ["PUT","finance/services/" + uuid], ["PUT","finance/services/" + uuid + "/cost"], ["POST","finance/entries"], ["PUT","finance/entries/" + uuid], ["PUT","finance/settings"],
+  ["POST","finance/sync"], ["POST","finance/ptax"], ["POST","finance/import"], ["GET","finance"], ["POST","finance/services"], ["PUT","finance/services/" + uuid], ["PUT","finance/services/" + uuid + "/cost"], ["POST","finance/entries"], ["PUT","finance/entries/" + uuid], ["PUT","finance/settings"],
   ["POST","auth/session"], ["POST","auth/activation"], ["GET","session"], ["DELETE","session"],
   ["GET","team"], ["POST","team"], ["GET","team/managers"], ["PATCH","team/" + uuid], ["POST","team/" + uuid + "/code"],
   ["POST","factor/secret"], ["POST","factor"], ["POST","team/" + uuid + "/factor-reset"],
   ["GET","companies"], ["POST","companies"], ["GET","companies/" + uuid], ["PATCH","companies/" + uuid], ["GET","companies/" + uuid + "/report"], ["GET","reports"],
+  ["GET","people/" + uuid + "/contact"], ["PATCH","people/" + uuid + "/contact"],
   ["GET","people"], ["POST","people/" + uuid + "/suspension"], ["POST","people/" + uuid + "/return"], ["POST","people/" + uuid + "/access"], ["DELETE","people/" + uuid + "/sessions"],
   ["GET","companies/" + uuid + "/invitations"], ["POST","companies/" + uuid + "/invitations"], ["POST","companies/" + uuid + "/invitations/" + uuid + "/resend"], ["DELETE","companies/" + uuid + "/invitations/" + uuid],
   ["PUT","companies/" + uuid + "/people/" + uuid + "/role"], ["POST","companies/" + uuid + "/people/" + uuid + "/removal"],
@@ -24,21 +25,23 @@ const routes = [
   ["GET","proposal-terms"], ["PUT","proposal-terms"],
   ["GET","companies/" + uuid + "/conversations"], ["GET","desk/conversations/" + uuid], ["GET","desk/conversations/" + uuid + "/messages"], ["PUT","desk/conversations/" + uuid + "/favorite"], ["DELETE","desk/conversations/" + uuid + "/favorite"],
   ["GET","overview"], ["GET","runs"], ["GET","runs/" + uuid], ["GET","users"], ["GET","users/" + uuid], ["PATCH","users/" + uuid], ["GET","gains"],
-  ["GET","usage"], ["GET","usage/companies"], ["GET","presence"], ["GET","companies/" + uuid + "/accesses"], ["GET","zoe"],
+  ["GET","usage"], ["GET","usage/companies"], ["GET","usage/support"], ["GET","presence"], ["GET","companies/" + uuid + "/accesses"], ["GET","zoe"],
 ].map(([method, pattern]) => ({method, matches:new RegExp("^" + pattern + "$")}));
 // What each GET may ask for, by route: the name of the filter and what it can be. Nothing else goes to the API.
 const days = list => value => list.includes(value), date = value => /^\d{4}-\d\d-\d\d$/.test(value) && Number.isFinite(Date.parse(value));
 const page = value => /^[1-9][0-9]{0,4}$/.test(value), limit = value => /^[1-9][0-9]{0,2}$/.test(value), id = value => uuidValue.test(value), only = (...list) => value => list.includes(value);
 const text = max => value => value.length <= max && !value.includes("\0");
 const period = {days:days(["1","7","14","30","90"]), from:date, to:date, all:only("true")};
+const deskPeriod = {...period, days:days(["7","30","90"])};
 const queryRules = [
   [/^client-invoices$/, {companyId:id,q:text(120),year:value=>/^20\d\d$/.test(value),month:value=>/^20\d\d-(0[1-9]|1[012])$/.test(value),state:only("tracking","ready","open","partial","paid","void"),page}],
+  [/^crm\/goals$/, {month:v=>/^20\d\d-(0[1-9]|1[012])$/.test(v)}],
   [/^crm$/, {archived:only("true"),priority:only("high","normal"),focus:only("overdue","today","missing"),unassigned:only("true"),q:text(120),stage:only("new","contact","proposal","account_created","analysis_done","follow_up","won","lost"),responsibleId:id,page}],
   [/^crm\/agenda$/, {q:text(120),status:only("open","done","canceled"),responsibleId:id,unassigned:only("true"),from:date,to:date,page}],
   [/^finance\/targets$/, {q:text(120),companyId:id,state:only("tracking","eligible","expected","paid","void"),page}],
   [/^finance$/, {from:value => /^20\d\d-(0[1-9]|1[012])$/.test(value),to:value => /^20\d\d-(0[1-9]|1[012])$/.test(value)}],
   [new RegExp("^companies/" + uuid + "/(?:report|attendance)$"), {days:days(["7","30","90"])}],
-  [new RegExp("^companies/" + uuid + "/sales$"), {days:days(["7","30","90"]), page}],
+  [new RegExp("^companies/" + uuid + "/sales$"), {...deskPeriod, page}],
   [new RegExp("^companies/" + uuid + "/lines/" + uuid + "/members/" + uuid + "$"), {confirm:only("true")}],
   [new RegExp("^companies/" + uuid + "/conversations$"), {filter:only("em_risco","esperando","esperando_30","todas","intencao","hoje","vendas","vendas_hoje","resolvidos","perdidos","atividade_24h","atividade_48h","quentes_esperando","quentes","mornos","frios","sem_temperatura"), lineId:id, sellerId:id, favorites:only("true"),
     q:text(80), order:only("recentes","urgencia","valor_em_risco","valor_venda"), page, limit}],
@@ -52,7 +55,7 @@ const queryRules = [
   [/^attention$/, {companyId:id, cursor:value => /^[A-Za-z0-9_=.-]{1,300}$/.test(value)}],
   [/^desk$/, {scope:only("equipe","minha","operacao"), q:text(80), page, limit}],
   [/^desk\/conversations$/, {scope:only("equipe","minha","operacao"), companyId:id, sellerId:id, filter:only("todos","mais30","risco","valor"), order:only("urgencia","valor"), page, limit}],
-  [/^desk\/results$/, {days:days(["7","30","90"]), q:text(80), manager:value => value === "none" || value === "all" || id(value), filter:only("all","risk","won","stale","syncing"), sort:only("name","known","risk","won"), direction:only("asc","desc"), page, limit}],
+  [/^desk\/results$/, {...deskPeriod, q:text(80), manager:value => value === "unassigned" || value === "all" || id(value), filter:only("all","risk","won","stale","syncing"), sort:only("name","known","risk","won","usage"), direction:only("asc","desc"), page, limit}],
   [/^desk\/pendencias$/, {scope:only("equipe","minha","operacao"), q:text(80), estado:only("abertas","adiadas","todas"), severidade:only("alta","media")}],
   [/^motor$/, {span:only("15m","1h","24h")}],
   [/^motor\/calls$/, {stage:only("classify","draft","transcribe","image","document","chat","link"), provider:value => /^[a-z][a-z0-9_-]{0,39}$/.test(value), state:only("reserved","settled","refused","indeterminate"),
@@ -61,6 +64,7 @@ const queryRules = [
   [/^runs$/, {q:text(120), status:only("active","completed","attention"), days:days(["7","14","30"]), companyId:id, page, limit}],
   [/^users$/, {...period, q:text(120), page, account:only("confirmed","pending","blocked"), connection:only("connected","other"), zoe:only("active","inactive"), companyId:id, role:only("manager","seller"),
     sort:only("last_access_desc","last_access_asc","created_desc","created_asc"), signup:only("today","period"), activity:only("period","inactive","never","unmeasured"), focus:only("zoe_review")}],
+  [/^usage\/support$/, {...period}],
   [/^usage$/, {...period, q:text(120), sort:only("focus","completed","name"), page, personId:id}],
   [/^usage\/companies$/, {...period, q:text(120), companyId:id, page}],
   [/^zoe$/, {q:text(120), state:only("acompanhando","parcial","tentando","atrasada","sem_leitura","pausado","desligado","primeira_leitura","bloqueado","atencao"), view:only("pedidos")}],
@@ -78,6 +82,10 @@ function queryFor(path, raw) {
   const rules = queryRules.find(([matches]) => matches.test(path))?.[1];
   if (raw.length > 600 || !rules) throw fail(400, "Consulta indisponível.");
   const params = new URLSearchParams(raw);
+  // Already-open tabs can still send the old value. Never collapse duplicate filters.
+  if (path === "desk/results" && params.getAll("manager").length === 1 && params.get("manager") === "none") {
+    params.set("manager", "unassigned");
+  }
   for (const [name, value] of params)
     if (!Object.hasOwn(rules, name) || params.getAll(name).length !== 1 || !rules[name](value)) throw fail(400, "Filtro ou paginação inválida.");
   return "?" + params.toString();
@@ -136,7 +144,7 @@ export function createAdminBff({apiOrigin, webOrigin, serviceKey, adminKey, netw
         headers.Authorization = "Bearer " + token;
       }
       // The page sends nothing on these routes, and the real API (the integrated environment) answers 400 to a POST or a PUT without a JSON body even where the contract lists none: the door gives it an empty object.
-      const body = bodiless.test(path) ? (req.method === "POST" || req.method === "PUT" ? "{}" : undefined) : await bodyOf(req);
+      const body = bodiless.test(path) ? (req.method === "POST" || req.method === "PUT" ? "{}" : undefined) : await bodyOf(req,path==="finance/import"?512*1024:8192);
       if (body !== undefined) headers["Content-Type"] = "application/json";
       const response = await fetch(api.origin + "/v1/admin/" + path + search, {method:req.method, headers, body, redirect:"error", signal:AbortSignal.timeout(9000)});
       const ends = req.method === "DELETE" && (path === "session" || path === "support") && response.ok;

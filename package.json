@@ -40,9 +40,11 @@
   "packageManager": "pnpm@10.33.0",
   "dependencies": {
     "@content-ventures/design-system": "https://github.com/content-ventures/design-system/archive/d7410a5fb3ebd7dec622395b2ce72faeaa0d1886.tar.gz",
+    "@pdf-lib/fontkit": "1.1.1",
     "@supabase/supabase-js": "2.116.0",
     "lucide-react": "0.555.0",
     "next": "16.3.8",
+    "pdf-lib": "1.17.1",
     "pdfjs-dist": "6.5.438",
     "qrcode-generator": "2.0.4",
     "react": "19.2.8",

@@ -1,4 +1,5 @@
 "use client";
+import {useSalesTheme} from "../../../lib/use-sales-theme";
 import {ClientManagement} from "./client-management";
 import {ClientInvoices} from "./client-invoices";
 import {useEffect, useState} from "react";
@@ -76,11 +77,11 @@ function Pages({session, route, onSession}) {
 
 export function StaffApp() {
   const [session, setSession] = useState(undefined), [route, setRoute] = useState("");
-  const [dark, setDark] = useState(false), [failed, setFailed] = useState(null), [tries, setTries] = useState(0);
+  const [dark, changeTheme] = useSalesTheme(), [failed, setFailed] = useState(null), [tries, setTries] = useState(0);
   const out = useStaffAction(), ending = useStaffAction();
   useEffect(() => {
     const change = () => setRoute(window.location.hash.slice(1));
-    change();setDark(localStorage.getItem("sales-v2-integrated-theme") === "dark");
+    change();
     window.addEventListener("hashchange", change);
     // The session ended or lost its second factor: the page asks again what it has, and goes to the door or to the factor.
     const gone = () => {forgetReasons();setSession(undefined);setTries(x => x + 1);};
@@ -93,9 +94,8 @@ export function StaffApp() {
     staffRequest("session", {signal:controller.signal}).then(setSession, error => {if (error.name !== "AbortError") error.status === 401 ? setSession(null) : setFailed(error);});
     return () => controller.abort();
   }, [tries]);
-  const changeTheme = () => {localStorage.setItem("sales-v2-integrated-theme", dark ? "light" : "dark");setDark(!dark);};
   return <ThemeV3 className={skin.brand} mode={dark ? "dark" : "light"}>
-    <ThemeV3 className={skin.mono + " sales-surface"}>
+    <ThemeV3 className={skin.mono + " sales-surface " + css.staffSurface}>
       <title>Equipe · Sales Analyzer</title>
       {session === undefined ? <div className={css.door}>{failed ? <Failed error={failed} retry={() => setTries(x => x + 1)} /> : <Loading />}</div> :
         session === null ? <Door onSession={setSession} /> :

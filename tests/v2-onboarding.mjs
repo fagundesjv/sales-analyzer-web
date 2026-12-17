@@ -449,7 +449,8 @@ try{
     await until(()=>quiet.events.length>=1,"O envio foi tentado");await page.waitForTimeout(3200);if(mode==="limit")assert.equal(quiet.events.length,1,"O limite cala o envio");assert.equal(await page.getByRole("alert").filter({hasText:/\S/}).count(),0);await t.close();await quiet.close();}
   // Account: nothing is said when the API has it off, the manager acts, the seller only waits, and no value appears.
   {const t=await open(web,{as:"pend-completo"}),{page}=t;await page.goto(web.origin+"/#dashboard");await t.head("Visão geral").waitFor();
-    assert.equal(await page.getByText(/teste|plano|pagamento/i).count(),0);await t.close();}
+    // The hidden mobile menu always contains “Plano e créditos”. Only visible notices count.
+    assert.equal(await page.getByText(/teste|plano|pagamento/i).filter({visible:true}).count(),0);await t.close();}
   // A block is a pop-up in front of the page the person was on, over the real shell with only the drawing of a page. It does not close, and nothing behind it can be reached or read.
   const pop=(page,title)=>page.getByRole("dialog",{name:title});
   async function behind(t,id){const {page}=t;
@@ -505,7 +506,7 @@ try{
   {const t=await open(web,{as:"pay-sem-ganho",width:320}),{page}=t;await page.goto(web.origin+"/#dashboard");await pop(page,"Continue de onde a Zoe parou").waitFor();
     assert.equal(await page.getByText(/R\$ ?\d|recuperad[oa]s?\b/).count(),0);await pop(page,"Continue de onde a Zoe parou").getByText("A Zoe leu").waitFor();await t.clean("sem ganho");await t.close();}
   {const t=await open(web,{as:"pay-vendedor"}),{page}=t;await page.goto(web.origin+"/#entrada");await pop(page,"O acesso está pausado").waitFor();await t.clean("vendedor pausado");
-    assert.equal(await page.getByText(/plano|acesso[s]? contratad|R\$/i).count(),0,"Vendedor não vê plano nem valor");await behind(t,"vendedor");await page.goto(web.origin+"/#acesso");await pop(page,"O acesso está pausado").waitFor();await t.close();}
+    assert.equal(await page.getByText(/plano|acesso[s]? contratad|R\$/i).filter({visible:true}).count(),0,"Vendedor não vê plano nem valor");await behind(t,"vendedor");await page.goto(web.origin+"/#acesso");await pop(page,"O acesso está pausado").waitFor();await t.close();}
   for(const place of ["dashboard","radar","entrada","equipe","configurar"]){const t=await open(web,{as:"pay-suspensa"}),{page}=t;web.calls.length=0;await page.goto(web.origin+"/#"+place);await pop(page,"A conta está suspensa").waitFor();await page.waitForTimeout(700);
     assert.deepEqual(web.calls,["GET account"],place+": depois do primeiro motivo, nada mais é pedido");await t.btn("Verificar de novo").click();await until(()=>web.calls.length===2,"Pergunta de novo");await page.waitForTimeout(500);assert.deepEqual(web.calls,["GET account","GET account"]);await t.close();}
   {const t=await open(web,{as:"pay-suspensa"}),{page}=t;await page.goto(web.origin+"/#dashboard");await pop(page,"A conta está suspensa").waitFor();await t.clean("suspensa");
@@ -576,7 +577,9 @@ try{
   // The last place: the answer of the invitation stays on the screen, and only the next one is told that nobody else fits.
   for(const width of [1440,390]){const t=await open(web,{as:"eq-ultimo",width}),{page}=t;await page.goto(web.origin+"/#equipe");await page.getByText("4 de 5 acessos em uso").waitFor();await page.getByRole("button",{name:"Convidar vendedor"}).filter({visible:true}).click();
     await page.getByLabel("E-mail do vendedor").fill("ultima@example.test");await t.btn("Enviar convite").click();await page.getByText(/O código foi enviado|Entrega em andamento/).waitFor();await page.getByText("1 convite pendente reserva um acesso.").waitFor({state:"attached"});await page.waitForTimeout(600);
-    assert.equal(await page.getByText(/O código foi enviado|Entrega em andamento/).count(),1,"a confirmação continua na tela");await t.clean("último lugar");await page.keyboard.press("Escape");await page.getByRole("dialog").waitFor({state:"detached"});
+    assert.equal(await page.getByText(/O código foi enviado|Entrega em andamento/).count(),1,"a confirmação continua na tela");await t.clean("último lugar");
+    const invitation=page.getByRole("dialog",{name:/^(Convite enviado|Convidar vendedor)$/});
+    await invitation.waitFor();await page.keyboard.press("Escape");await invitation.waitFor({state:"detached"});
     await page.getByRole("button",{name:"Convidar vendedor"}).filter({visible:true}).click();await page.getByRole("dialog",{name:"Todos os acessos estão em uso"}).waitFor();await t.close();}
   {const t=await open(web,{as:"lin-caiu"}),{page}=t;await page.goto(web.origin+"/#whatsapps");await page.getByRole("table",{name:"Números de WhatsApp"}).waitFor();await page.getByRole("row",{name:/Comercial/}).getByText("Desconectado").waitFor();assert.equal(await page.getByRole("row",{name:/Pós-venda/}).getByText("Conectado",{exact:true}).count(),1);await t.close();}
   // The identifier of a conversation is never the name of a person, in any screen that lists them.
