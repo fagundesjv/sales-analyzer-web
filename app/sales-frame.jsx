@@ -279,6 +279,7 @@ export function SalesFrame({
   // A conversation open on a phone is a pushed screen: its own bar, no tab bar.
   const phoneThread = path === "conversa" || (path === "entrada" && (!!threadId || contactId === "rodada"));
   const accountName = live ? live.session.user.name : ops.profile.name;
+  const personal = live?.session.capabilities?.personalProfile && !live.session.support;
   const phoneMore = {
     label: "Mais",
     icon: MenuIcon,
@@ -297,6 +298,7 @@ export function SalesFrame({
         id: "conta",
         label: "Conta",
         items: [
+          ...(personal ? [{id:"perfil",label:"Meu perfil",icon:Users,href:"#perfil"}] : []),
           { id: "tema", label: "Tema escuro", icon: dark ? Moon : Sun, detail: dark ? "Ligado" : "Desligado", onSelect: changeTheme },
           ...(live ? [{ id: "sair", label: "Sair da conta", icon: LogOut, onSelect: live.logout, danger: true }] : []),
         ],
@@ -343,6 +345,7 @@ export function SalesFrame({
               {
                 label: live?.session.workspace.name || "Conta",
                 items: [
+                  ...(personal ? [{label:"Meu perfil",icon:Users,onSelect:()=>go("perfil")}] : []),
                   ...(live ? [{label:"Sair da V2", icon:Users, onSelect:live.logout}] : []),
                   {
                     label: "Dados da empresa",

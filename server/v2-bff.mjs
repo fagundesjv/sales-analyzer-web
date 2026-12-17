@@ -23,6 +23,7 @@ const routes = [
   ["GET", "diagnostics"], ["GET", "summary"], ["GET", "overview"], ["GET", "performance"], ["GET", "team/" + uuid], ["PATCH", "team/" + uuid], ["GET", "zoe/operation"], ["PUT", "zoe/operation"], ["GET", "zoe/vocabulary"], ["PUT", "zoe/vocabulary"], ["GET", "focus/routine"], ["PUT", "focus/routine"], ["GET", "cut-point"], ["GET", "conversations"], ["GET", "budget/usage"], ["GET","team"],
   ["POST", "team/invitations"], ["POST", "team/invitations/accept"],
   ["GET", "catalog/items"], ["POST", "catalog/items"], ["PATCH", "catalog/items/" + uuid],
+  ["GET","profile"], ["PATCH","profile"], ["POST","profile/email"], ["POST","profile/email/confirm"],
   ["GET","company/profile"], ["PATCH","company/profile"], ["POST","catalog/imports/preview"],
   ["POST","catalog/imports/" + uuid + "/confirm"], ["GET","usage/sellers"],
   ["GET", "credits"],
@@ -135,6 +136,7 @@ const refusalNumbers = {seat_unavailable:["accessLimit","inUse","reserved"],line
 const lineWork = /^lines\/[^/]+\/(?:code|disconnect|recover)$|^team\/[^/]+\/removal$/;
 const upstreamDeadlines = new Map([
   ["team/invitations/accept", 35000],
+  ["profile/email", 18000], ["profile/email/confirm", 13000],
   ["auth/recovery", 13000],
   ["auth/recovery/confirm", 17000],
   // Creating the account can take the API 14 seconds. Less than that would lose a good answer.
