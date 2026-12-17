@@ -233,12 +233,21 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
         .sort((a, b) => a.name.localeCompare(b.name) || a.email.localeCompare(b.email)).map(one => personOf(one));
       return json(res, 200, {items, nextCursor:null});
     }
-    const person_ = path.match(/^people\/([^/]+)\/(suspension|return|access|sessions)$/);
+    const person_ = path.match(/^people\/([^/]+)\/(suspension|return|access|sessions|contact)$/);
     if (person_) {
       if (!may(who, "operate")) return refuse(res);
       const found = [...companies.values()].map(c => ({c, one:c.crew.find(x => x.id === person_[1])})).find(x => x.one);
       if (!found) return error(res, 404, "not_found", "Pessoa não encontrada.");
       const {c, one} = found;
+      if(person_[2]==="contact"){
+        if(who.role!=="owner")return refuse(res);
+        if(req.method==="GET")return json(res,200,{email:one.email,phone:one.phone??null});
+        const data=await body(req);
+        if(!data.confirmed || !data.reason || one.email!==data.currentEmail || data.currentPhone!==(one.phone??null))return refuse(res);
+        const phoneChanged=(one.phone??null)!==data.phone;
+        one.phone=data.phone;
+        return json(res,200,{emailPending:one.email!==data.email,phoneChanged});
+      }
       if (person_[2] === "access") {note(who, c.id, "people_access", {target:one.id});return json(res, 202, {status:"accepted"});}
       if (person_[2] === "sessions") {note(who, c.id, "people_sessions", {target:one.id});return res.writeHead(204).end();}
       const data = await body(req);

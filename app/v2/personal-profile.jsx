@@ -99,7 +99,7 @@ function Editor({initial,context,onSaved,onRecover}){
     </DetailSection>
     <DetailSection title="E-mail de acesso">
       <DetailText>{email}</DetailText>
-      {initial.canChangeEmail&&<ChangeEmail context={context} onChange={data=>{setEmail(data.email);onSaved(data);}}/>}
+      {initial.canChangeEmail&&<ChangeEmail pendingEmail={initial.pendingEmail} context={context} onChange={data=>{setEmail(data.email);onSaved(data);}}/>}
     </DetailSection>
     <DetailSection title="Senha">
       <DetailText>Para recuperar a senha, saia da conta e solicite o código pelo e-mail de acesso.</DetailText>
@@ -108,8 +108,8 @@ function Editor({initial,context,onSaved,onRecover}){
   </DetailPage>;
 }
 
-function ChangeEmail({context,onChange}){
-  const [step,setStep]=useState("start"),[email,setEmail]=useState(""),[code,setCode]=useState("");
+function ChangeEmail({context,onChange,pendingEmail}){
+  const [step,setStep]=useState(pendingEmail?"verify":"start"),[email,setEmail]=useState(pendingEmail??""),[code,setCode]=useState("");
   const action=useV2Action(context);
   const [password,setPassword]=useState("");
   function request(event){
@@ -134,6 +134,7 @@ function ChangeEmail({context,onChange}){
         value={email} maxLength={254} onChange={event=>setEmail(event.target.value)} disabled={action.pending}/>}</Field>
       <Field id="me-pass" label="Senha atual">{()=><PasswordField id="me-pass" name="password" autoComplete="current-password" value={password} onValueChange={setPassword} required/>}</Field>
     </div>:<>
+      {pendingEmail===email&&<DetailText>A equipe da Sales Analyzer solicitou esta troca. Só confirme se foi você quem pediu. Nunca compartilhe o código.</DetailText>}
       <DetailText>Digite o código enviado para {email}. Ele vale por 10 minutos. A confirmação encerra suas outras sessões.</DetailText>
       <CodeInput label="Código de confirmação" value={code} onChange={setCode} disabled={action.pending}/>
     </>}

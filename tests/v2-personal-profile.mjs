@@ -8,6 +8,8 @@ async function check(width,role){
   const user={id:randomUUID(),name:"Perfil de teste",email:"perfil@example.test"};
   const workspace={id:randomUUID(),name:"Empresa simulada",role};
   const profile={name:user.name,email:user.email,photo:null,phone:null,canChangeEmail:true};
+  const staffRequest=role==="manager";
+  if(staffRequest)profile.pendingEmail="novoperfil@example.test";
   const changes=[],errors=[];
   const web=await startFixtureWeb(process.argv[2],0,async(req,res,path)=>{
     if(path==="session")return json(res,200,{user,workspace,workspaces:[workspace],capabilities:{personalProfile:true}});
@@ -26,6 +28,7 @@ async function check(width,role){
     }
     if(path==="profile/email"&&body.password)return json(res,202,{status:"accepted"});
     if(path==="profile/email/confirm"&&body.code==="345678"){
+      delete profile.pendingEmail;
       user.email=profile.email=body.email;return json(res,200,profile);
     }
     return json(res,400,{error:{code:"invalid_confirmation",message:"Confira o código."}});
@@ -55,14 +58,19 @@ async function check(width,role){
     assert.equal(image.readUInt16LE(26),96);assert.equal(image.readUInt16LE(28),96);
     await page.reload();await btn("Remover foto").click();await btn("Salvar perfil").click();await visible("Perfil salvo.");
     assert.equal(profile.photo,null);
-    await btn("Trocar e-mail").click();await label("Novo e-mail").fill("novoperfil@example.test");
-    await page.locator("#me-pass").fill(randomUUID());await btn("Enviar código").click();
+    if(staffRequest){
+      await page.getByText(/A equipe da Sales Analyzer solicitou esta troca/).waitFor();
+      assert.equal(await page.locator("#me-pass").count(),0);
+    }else{
+      await btn("Trocar e-mail").click();await label("Novo e-mail").fill("novoperfil@example.test");
+      await page.locator("#me-pass").fill(randomUUID());await btn("Enviar código").click();
+    }
     await btn("Confirmar novo e-mail").waitFor();assert.equal(profile.email,"perfil@example.test");
     await page.locator('input[autocomplete="one-time-code"],input[inputmode="numeric"]').first().focus();
     await page.keyboard.type("345678");await btn("Confirmar novo e-mail").click();await visible("novoperfil@example.test");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
     await btn("Sair e recuperar senha").click();await page.getByRole("heading",{name:"Recuperar senha"}).waitFor();
-    assert.deepEqual(changes,["profile","profile","profile/email","profile/email/confirm","auth/session"]);
+    assert.deepEqual(changes,["profile","profile",...(staffRequest?[]:["profile/email"]),"profile/email/confirm","auth/session"]);
     assert.deepEqual(errors,[]);console.log({role,width,photo:true,email:true,recovery:true});
   }catch(e){console.error(errors,changes,(await page.locator("body").innerText()).slice(0,550));throw e;}
   finally{await page.close();await web.close();}

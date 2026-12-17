@@ -12,6 +12,7 @@ const routes = [
   ["GET","team"], ["POST","team"], ["GET","team/managers"], ["PATCH","team/" + uuid], ["POST","team/" + uuid + "/code"],
   ["POST","factor/secret"], ["POST","factor"], ["POST","team/" + uuid + "/factor-reset"],
   ["GET","companies"], ["POST","companies"], ["GET","companies/" + uuid], ["PATCH","companies/" + uuid], ["GET","companies/" + uuid + "/report"], ["GET","reports"],
+  ["GET","people/" + uuid + "/contact"], ["PATCH","people/" + uuid + "/contact"],
   ["GET","people"], ["POST","people/" + uuid + "/suspension"], ["POST","people/" + uuid + "/return"], ["POST","people/" + uuid + "/access"], ["DELETE","people/" + uuid + "/sessions"],
   ["GET","companies/" + uuid + "/invitations"], ["POST","companies/" + uuid + "/invitations"], ["POST","companies/" + uuid + "/invitations/" + uuid + "/resend"], ["DELETE","companies/" + uuid + "/invitations/" + uuid],
   ["PUT","companies/" + uuid + "/people/" + uuid + "/role"], ["POST","companies/" + uuid + "/people/" + uuid + "/removal"],

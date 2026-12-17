@@ -1,4 +1,5 @@
 "use client";
+import {ContactDialog} from "./contact-dialog";
 import {useState} from "react";
 import {Alert, Button, Select} from "@content-ventures/design-system/v3";
 import {ResponsiveDialog} from "../../../src/ui/os/responsive-dialog";
@@ -102,13 +103,15 @@ export function PersonActions({person, company, role, memberRole, onChanged, sco
   const access = {label:"Reenviar acesso", onSelect:() => send.run("people/" + person.id + "/access", "POST", undefined, () => setNote("E-mail para escolher outra senha enviado a " + person.email + "."))};
   const sessions = {label:"Encerrar sessões", onSelect:() => setDialog("sessions")};
   const suspension = person.suspended ? {label:"Devolver", onSelect:() => setDialog("return")} : {label:"Suspender", danger:true, onSelect:() => setDialog("suspend")};
-  const menu = scope === "person" ? [{items:[access, sessions]}, {items:[suspension]}] : scope === "membership" ? [{items:[mine, lines]}, {items:[leave]}] :
-    [{items:[company && mine, company && lines, access, sessions]}, {items:[suspension, company && leave]}];
+  const correct = role==="owner"&&{label:"Corrigir cadastro",onSelect:()=>setDialog("contact")};
+  const menu = scope === "person" ? [{items:[correct,access, sessions]}, {items:[suspension]}] : scope === "membership" ? [{items:[mine, lines]}, {items:[leave]}] :
+    [{items:[company && mine, company && lines, correct, access, sessions]}, {items:[suspension, company && leave]}];
   return <span className={css.rowTools}>
     {variant === "buttons" ? <span className={css.buttons}>{menu.flatMap(section => section.items.filter(Boolean)).map(item => <Button key={item.label} size="sm" variant="secondary" disabled={send.pending} onClick={item.onSelect}>{item.label}</Button>)}</span> :
       <MoreMenu label={scope === "membership" ? "Mais ações de " + person.name + " em " + company.name : "Mais ações de " + person.name} sections={menu} />}
     {send.error && <span className={css.error} role="alert">{send.error}</span>}
     {note && <span className={css.ok} role="status">{note}</span>}
+    {dialog==="contact"&&role==="owner"&&<ContactDialog person={person} close={close} done={done}/>}
     {dialog === "role" && <RoleDialog person={person} company={company} role={memberRole} close={close} done={done("Papel mudado.")} />}
     {dialog === "lines" && <LinesDialog person={person} company={company} close={close} done={done("Linhas atualizadas.")} />}
     {dialog === "remove" && <RemoveDialog person={person} company={company} close={close} done={done(person.name + " saiu da " + company.name + ".")} />}
