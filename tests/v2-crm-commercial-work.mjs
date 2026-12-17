@@ -17,11 +17,14 @@ try{
    const login=staffLogins[role];await p.goto(web.origin+'/dashboard');await p.locator('#staff-email').fill(login.email);await p.locator('#staff-password').fill(login.password);await p.getByRole('button',{name:'Entrar',exact:true}).click();await p.locator('#factor-code').fill(web.adm.codeFor(login.email));await p.getByRole('button',{name:'Entrar',exact:true}).click();await p.getByRole('heading',{name:'Visão geral',level:1}).waitFor();
    await p.goto(web.origin+'/dashboard#crm');await p.getByText('Horizonte Decoração',{exact:true}).waitFor();await p.screenshot({path:evidence+'/pipeline-'+role+'-'+width+'.png'});
    const copy=p.getByRole('button',{name:'Copiar meu link de cadastro'});
-   if(role==='viewer')assert.equal(await copy.count(),0);
+   const general=p.getByRole('button',{name:'Copiar link geral'});
+   if(role==='viewer'){assert.equal(await copy.count(),0);assert.equal(await general.count(),0);}
    else{
     await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copiedLink=text;}}}));
     await copy.click();await p.getByText('Link individual copiado.',{exact:true}).waitFor();
     const link=new URL(await p.evaluate(()=>window.copiedLink));
+    await general.click();await p.getByText('Link geral copiado.',{exact:true}).waitFor();
+    assert.equal(await p.evaluate(()=>window.copiedLink),web.origin+'/criar-conta');
     assert.equal(link.origin,web.origin);assert.equal(link.pathname,'/criar-conta');
     assert.match(link.searchParams.get('ref'),/^[0-9a-f-]{36}$/);
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
