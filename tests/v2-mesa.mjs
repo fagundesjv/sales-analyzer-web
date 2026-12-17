@@ -187,7 +187,7 @@ try {
       assert.ok(await ratioOf(locator) >= 4.5, what + " é legível" + (dark ? " no escuro" : ""));
     // Resultados and Carteiras too.
     await p.goto(web.origin + "/dashboard#contas/resultados");await p.getByRole("table", {name:"Resultados por empresa"}).waitFor();
-    for (const [what, locator] of [["a descrição", p.getByText(/Priorize pelo risco/)], ["a última leitura", p.getByText("Última leitura").first()], ["o ainda não medido", p.getByText("ainda não medido").first()], ["a nota", p.getByText(/Os ganhos são vendas registradas/)], ["o risco", p.getByRole("table").getByText(/R\$ [\d.]+,00/).first()]])
+    for (const [what, locator] of [["a descrição", p.getByText(/Priorize pelo risco/)], ["a última leitura", p.getByText("Última leitura").first()], ["o ainda não medido", p.getByText("ainda não medido").first()], ["a nota", p.getByText(/Os ganhos seguem a data de confirmação/)], ["as pessoas ativas", p.getByRole("table").getByText(/\d+ de \d+ ativos/).first()], ["o risco", p.getByRole("table").getByText(/R\$ [\d.]+,00/).first()]])
       assert.ok(await ratioOf(locator) >= 4.5, what + " dos resultados é legível" + (dark ? " no escuro" : ""));
     await p.goto(web.origin + "/dashboard#contas/carteiras");await p.getByRole("region", {name:"Carteiras da equipe"}).waitFor();
     for (const [what, locator] of [["o resumo da pessoa", p.getByRole("navigation", {name:"Pessoas da equipe"}).locator("small").first()], ["o cabeçalho da carteira", p.getByText(/clientes · \d+ em risco/).first()], ["a linha do cliente", p.getByRole("region", {name:"Adicionar clientes"}).locator("small").first()]])
