@@ -4,7 +4,7 @@ import {isIP} from "node:net";
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const routes = [
   ["GET","client-invoices"], ["GET","client-invoices/"+uuid], ["POST","client-invoices/"+uuid+"/receipts"], ["POST","client-invoices/"+uuid+"/receipts/"+uuid+"/void"],
-  ["GET","crm/goals"], ["PUT","crm/goals"], ["GET","crm/agenda"], ["POST","crm/"+uuid+"/tasks"], ["PUT","crm/"+uuid+"/tasks/"+uuid], ["POST","crm/"+uuid+"/proposals"], ["PUT","crm/"+uuid+"/proposals/"+uuid],
+  ["POST","crm/tasks"], ["PUT","crm/tasks/"+uuid], ["GET","crm/goals"], ["PUT","crm/goals"], ["GET","crm/agenda"], ["POST","crm/"+uuid+"/tasks"], ["PUT","crm/"+uuid+"/tasks/"+uuid], ["POST","crm/"+uuid+"/proposals"], ["PUT","crm/"+uuid+"/proposals/"+uuid],
   ["GET","crm"], ["POST","crm"], ["GET","crm/" + uuid], ["PUT","crm/" + uuid], ["POST","crm/" + uuid + "/activities"],
   ["GET","finance/targets"], ["POST","finance/targets"], ["PUT","finance/targets/"+uuid], ["POST","finance/targets/"+uuid+"/charge"],
   ["GET","finance"], ["POST","finance/services"], ["PUT","finance/services/" + uuid], ["PUT","finance/services/" + uuid + "/cost"], ["POST","finance/entries"], ["PUT","finance/entries/" + uuid], ["PUT","finance/settings"],

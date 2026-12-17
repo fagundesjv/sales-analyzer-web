@@ -80,6 +80,21 @@ try{
     await checkPdf(1,'Duas linhas');
    }else assert.equal(await panel.getByRole('button',{name:'Nova tarefa'}).count(),0);
    await panel.getByRole('button',{name:'Fechar painel',exact:true}).click();await panel.waitFor({state:'hidden'});await p.getByRole('tab',{name:'Agenda',exact:true}).click();await p.getByRole('heading',{name:'Agenda da equipe',exact:true}).waitFor();await p.getByText('Revisar proposta com o gestor',{exact:true}).waitFor();
+   const addTask=p.getByRole('button',{name:'Tarefa sem negociação'});
+   if(role==='viewer')assert.equal(await addTask.count(),0);
+   else{
+    await addTask.click();
+    const form=p.getByRole('dialog',{name:'Nova tarefa',exact:true});
+    await form.locator('#crm-work-title').fill('Revisar a agenda interna');
+    await form.getByRole('combobox',{name:'Prioridade da tarefa'}).click();await p.getByRole('option',{name:'Alta',exact:true}).click();
+    await form.locator('#crm-work-time').fill('10:15');await form.getByRole('button',{name:'Salvar tarefa'}).click();
+    const row=p.getByRole('row').filter({hasText:'Revisar a agenda interna'});
+    await row.getByText('Sem negociação').waitFor();await row.getByText('Alta',{exact:true}).waitFor();
+    await row.getByRole('button',{name:'Concluir',exact:true}).click();await row.waitFor({state:'hidden'});
+    const choose=async label=>{await p.getByRole('combobox',{name:'Situação das tarefas'}).click();await p.getByRole('option',{name:label,exact:true}).click();};
+    await choose('Concluídas');await row.getByRole('button',{name:'Reabrir'}).click();await row.waitFor({state:'hidden'});
+    await choose('Pendentes');await row.getByRole('button',{name:'Concluir',exact:true}).waitFor();
+   }
    await p.getByRole('tab',{name:'Metas',exact:true}).click();
    const goals=p.getByRole('table',{name:'Metas comerciais mensais'});
    await goals.getByText('15 min',{exact:true}).first().waitFor();await goals.getByText('50%',{exact:true}).first().waitFor();

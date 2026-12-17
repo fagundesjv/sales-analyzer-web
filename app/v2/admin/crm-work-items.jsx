@@ -15,13 +15,15 @@ export function WorkItemForm({category,item,dealId,team,staffId,close,done}){
  const [dirty,setDirty]=useState(false),[discard,setDiscard]=useState(false);
  const set=(key,value)=>{setDirty(true);setForm(f=>({...f,[key]:value}));};
  function submit(e){e.preventDefault();const payload=isTask?taskPayload(form):{title:form.title,amountCents:cents(form.amount),url:form.url,description:form.description,scope:form.scope??'',validUntil:form.validUntil||null,status:form.status,version:form.version};if(!item)delete payload.version;
-  action.run('crm/'+dealId+'/'+category+(item?'/'+item.id:''),item?'PUT':'POST',payload,done);
+  if(isTask&&!dealId)payload.priority=form.priority??'normal';
+  action.run((isTask&&!dealId?'crm/tasks':'crm/'+dealId+'/'+category)+(item?'/'+item.id:''),item?'PUT':'POST',payload,done);
  }
  const valid=form.title.trim().length>=2&&(isTask?Boolean(form.dueDay):Number.isFinite(cents(form.amount)??0)&&(!form.url||safeProposalLink(form.url)));
  return <><ResponsiveDialog open size="md" title={(item?'Editar ':'Nova ')+(isTask?'tarefa':'proposta')} description={isTask?'Horários de Brasília. Sem horário, o prazo vale para o dia inteiro.':'Registre a proposta e acompanhe o aceite do cliente.'} onClose={()=>dirty?setDiscard(true):close()}>
   <form className={css.form} onSubmit={submit}>
    <Field id="crm-work-title" label={isTask?'O que precisa ser feito?':'Título da proposta'}>{()=> <Input autoFocus id="crm-work-title" value={form.title} required minLength={2} maxLength={isTask?240:140} onChange={e=>set('title',e.target.value)} />}</Field>
    {isTask?<>
+    {!dealId&&<label>Prioridade<Select label="Prioridade da tarefa" value={form.priority??'normal'} options={[{value:'normal',label:'Normal'},{value:'high',label:'Alta'}]} onChange={v=>set('priority',v)} /></label>}
     <label>Tipo<Select label="Tipo de tarefa" value={form.kind} options={taskKinds} onChange={v=>set('kind',v)} /></label>
     <div className={css.fields}><Field id="crm-work-day" label="Data">{()=> <Input id="crm-work-day" type="date" value={form.dueDay} required onChange={e=>set('dueDay',e.target.value)} />}</Field><Field id="crm-work-time" label="Horário (opcional)">{()=> <Input id="crm-work-time" type="time" value={form.dueTime??''} onChange={e=>set('dueTime',e.target.value||null)} />}</Field></div>
     <label>Responsável<Select label="Responsável da tarefa" value={form.responsibleId??''} options={[{value:'',label:'Sem responsável'},...team.map(p=>({value:p.id,label:p.name}))]} onChange={v=>set('responsibleId',v||null)} /></label>

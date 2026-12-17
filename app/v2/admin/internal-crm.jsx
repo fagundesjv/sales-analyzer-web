@@ -10,23 +10,28 @@ import {crmQuery,dateLabel,dueState,nextWork,taskKinds,taskPayload} from '../../
 import {Reading} from './parts';
 import {CommercialGoals} from './crm-goals';
 import {SignupLinks} from './crm-signup';
+import {WorkItemForm} from './crm-work-items';
 import {DealDialog} from './internal-crm-dialog';
 import {CrmPipeline} from './crm-pipeline';
 import {CrmSummary} from './crm-summary';
 import css from './crm.module.css';
 export {CrmSummary} from './crm-summary';
 
-function Agenda({q,responsible,writable,open}){
+function Agenda({q,responsible,writable,open,team,staffId}){
+ const [editing,edit]=useState(null);
  const [status,setStatus]=useState('open'),[page,setPage]=useState(1),action=useStaffAction();
  const params=new URLSearchParams({q,status,page:String(page)});if(responsible==='none')params.set('unassigned','true');else if(responsible)params.set('responsibleId',responsible);
  const read=useStaffRead('crm/agenda?'+params);useEffect(()=>setPage(1),[q,responsible,status]);
- return <section className={css.section}><div className={css.sectionHead}><div><h2>Agenda da equipe</h2><p className={css.muted}>Tarefas de toda a carteira, em ordem de prazo. Horário de Brasília.</p></div><Select label="Situação das tarefas" value={status} options={[{value:'open',label:'Pendentes'},{value:'done',label:'Concluídas'},{value:'canceled',label:'Canceladas'}]} onChange={setStatus} /></div>
+ return <section className={css.section}><div className={css.sectionHead}><div><h2>Agenda da equipe</h2><p className={css.muted}>Tarefas com e sem negociação, em ordem de prazo. Horário de Brasília.</p></div>
+  {writable&&<Button size="sm" icon={Plus} onClick={()=>edit('new')}>Tarefa sem negociação</Button>}
+  {editing&&<WorkItemForm category="tasks" item={editing==='new'?null:editing} dealId={null} team={team} staffId={staffId} close={()=>edit(null)} done={saved=>{edit(null);setPage(1);setStatus(saved.status);read.retry();}} />}<Select label="Situação das tarefas" value={status} options={[{value:'open',label:'Pendentes'},{value:'done',label:'Concluídas'},{value:'canceled',label:'Canceladas'}]} onChange={setStatus} /></div>
   {action.error&&<Alert tone="danger" compact>{action.error}</Alert>}
-  <Reading read={read}>{data=><><DataTable label="Agenda da equipe" rows={data.items} rowKey={t=>t.id} empty={<p className={css.empty}>Nenhuma tarefa neste recorte. Abra uma negociação e agende o próximo contato.</p>} columns={[
-   {key:'task',header:'Tarefa / negociação',render:t=><span className={css.cell}><b>{t.title}</b><Button size="sm" variant="ghost" onClick={()=>open(t.dealId)}>{t.dealTitle}</Button></span>},
+  <Reading read={read}>{data=><><DataTable label="Agenda da equipe" rows={data.items} rowKey={t=>t.id} empty={<p className={css.empty}>Nenhuma tarefa neste recorte.</p>} columns={[
+   {key:'task',header:'Tarefa / negociação',render:t=><span className={css.cell}><b>{t.title}</b>{t.dealId?<Button size="sm" variant="ghost" onClick={()=>open(t.dealId)}>{t.dealTitle}</Button>:<><small>Sem negociação</small>{writable&&<Button size="sm" variant="ghost" onClick={()=>edit(t)}>Editar tarefa</Button>}</>}</span>},
    {key:'due',header:'Prazo',render:t=><span className={css.cell}><Badge tone={status==='done'?'green':dueState(t.dueDay,t.dueTime)==='overdue'?'red':'gray'}>{dateLabel(t.dueDay)}{t.dueTime?' · '+t.dueTime:''}</Badge><small>{taskKinds.find(k=>k.value===t.kind)?.label}</small></span>},
+   {key:'priority',header:'Prioridade',render:t=><Badge tone={t.priority==='high'?'amber':'gray'}>{t.priority==='high'?'Alta':'Normal'}</Badge>},
    {key:'person',header:'Responsável',render:t=>t.responsibleName??'Sem responsável'},
-   ...(writable?[{key:'action',header:'',render:t=><Button size="sm" variant="secondary" loading={action.pending} onClick={()=>action.run('crm/'+t.dealId+'/tasks/'+t.id,'PUT',{...taskPayload(t),status:t.status==='open'?'done':'open'},read.retry)}>{t.status==='open'?'Concluir':'Reabrir'}</Button>}]:[])
+   ...(writable?[{key:'action',header:'',render:t=><Button size="sm" variant="secondary" loading={action.pending} onClick={()=>action.run((t.dealId?'crm/'+t.dealId+'/tasks/':'crm/tasks/')+t.id,'PUT',{...taskPayload(t),...(!t.dealId?{priority:t.priority}:{}),status:t.status==='open'?'done':'open'},read.retry)}>{t.status==='open'?'Concluir':'Reabrir'}</Button>}]:[])
   ]} /><Paging total={data.total} page={page} setPage={setPage} /></>}</Reading>
  </section>;
 }
@@ -54,7 +59,7 @@ export function InternalCrm({session}){
   {view==='goals'?<CommercialGoals owner={session.staff.role==='owner'} />:<div className={css.workspace}>
    {writable&&<SignupLinks signupRef={read.data?.signupRef} />}
    <div className={css.filters}><label>Buscar no CRM<Input type="search" value={f.q} onChange={e=>set('q',e.target.value)} maxLength={120} placeholder="Empresa, contato, origem ou etiqueta" /></label><label>Responsável<Select label="Responsável" value={f.responsible} onChange={v=>set('responsible',v)} options={[{value:'',label:'Toda a equipe'},{value:'none',label:'Sem responsável'},...team.map(p=>({value:p.id,label:p.name}))]} /></label>{view!=='agenda'&&<><label>Etapa<Select label="Etapa" value={f.stage} onChange={v=>set('stage',v)} options={[{value:'',label:'Todas as etapas'},...crmStages]} /></label><label>Prioridade<Select label="Prioridade no quadro" value={f.priority} onChange={v=>set('priority',v)} options={[{value:'',label:'Todas'},{value:'high',label:'Alta prioridade'},{value:'normal',label:'Normal'}]} /></label></>}</div>
-   {view==='agenda'?<Agenda q={f.q} responsible={f.responsible} writable={writable} open={setSelected} />:<>
+   {view==='agenda'?<Agenda team={team} staffId={session.staff.id} q={f.q} responsible={f.responsible} writable={writable} open={setSelected} />:<>
     <div className={css.focusRow}>{[{value:'',label:'Todas'},{value:'overdue',label:'Atrasadas'},{value:'today',label:'Para hoje'},{value:'missing',label:'Sem próximo passo'}].map(item=><Button key={item.value} size="sm" variant={f.focus===item.value?'primary':'secondary'} onClick={()=>set('focus',item.value)}>{item.label}</Button>)}<Checkbox label="Ver negociações arquivadas" checked={f.archived} onChange={e=>set('archived',e.target.checked)} /></div>
     <Reading read={read}>{data=><>
      <ChartFigures items={[{label:'Negociações no recorte',value:data.total},{label:'Valor aberto informado',value:brl(data.openAmountCents),color:'green'},{label:'Ações até hoje',value:data.due,color:data.due?'amber':'gray'},{label:'Sem próximo passo',value:data.missing??0,color:data.missing?'amber':'gray'}]} />
