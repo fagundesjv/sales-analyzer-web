@@ -29,7 +29,10 @@ async function scenario(width){
     }
     if(path==="commercial/sales"){const {coverage,...period}=common(params);return json(res,200,{...period,items:[opA,opB].map(op=>({opportunityId:op.id,opportunityTitle:op.title,conversationId,customerId:op.customerId,title:talk.title,lineId:line.id,lineName:line.name,recordedAt:op.outcome.recordedAt,confirmedAt:op.outcome.confirmedAt,amountCents:op.outcome.amountCents===null?null:String(op.outcome.amountCents),origin:"manual",credit:op.outcome.credit})),nextCursor:null,summary:{sales:2,salesWithoutAmount:1,amountCents:"12500"}});}
     if(path==="commercial/report"){
-      reportReads++;return json(res,200,{...common(params),title:"Raio-X comercial de aceite",metrics:[{id:"conversations",label:"Conversas analisadas",value:7,unit:"count",filter:"todas"},{id:"risk",label:"Em risco",value:3,unit:"count",filter:"em_risco"},{id:"sales",label:"Vendas confirmadas",value:2,unit:"count"},{id:"amountCents",label:"Valor conhecido",value:"12500",unit:"cents"}],signals:commercialSignals.map((s,i)=>({id:s.id,label:s.name,count:i%4,base:7,signal:s.id})),temperatures:[{id:"quente",label:"Quentes",count:3},{id:"morno",label:"Mornos",count:2},{id:"frio",label:"Frios",count:1},{id:"inconclusivo",label:"Sem temperatura",count:1}],series:[{day:"2026-11-25",conversations:4,sales:1,amountCents:"12500"},{day:"2026-11-26",conversations:3,sales:1,amountCents:"0"}],priority:{items:[talk],total:3}});
+      reportReads++;return json(res,200,{...common(params),management:{
+        attribution:{zoe:0,team:1,unknown:1},people:[{ownerId:seller.id,name:seller.name,atRisk:3,conversations:7}],
+        today:{total:1,items:[{id:randomUUID(),title:talk.title,conversationId,opportunityId:opB.id,lineName:line.name}]}
+      },title:"Raio-X comercial de aceite",metrics:[{id:"conversations",label:"Conversas analisadas",value:7,unit:"count",filter:"todas"},{id:"risk",label:"Em risco",value:3,unit:"count",filter:"em_risco"},{id:"sales",label:"Vendas confirmadas",value:2,unit:"count"},{id:"amountCents",label:"Valor conhecido",value:"12500",unit:"cents"}],signals:commercialSignals.map((s,i)=>({id:s.id,label:s.name,count:i%4,base:7,signal:s.id})),temperatures:[{id:"quente",label:"Quentes",count:3},{id:"morno",label:"Mornos",count:2},{id:"frio",label:"Frios",count:1},{id:"inconclusivo",label:"Sem temperatura",count:1}],series:[{day:"2026-11-25",conversations:4,sales:1,amountCents:"12500"},{day:"2026-11-26",conversations:3,sales:1,amountCents:"0"}],priority:{items:[talk],total:3}});
     }
     if(path==="conversations/"+conversationId)return json(res,200,talk);
     if(path==="conversations/"+conversationId+"/opportunities")return json(res,200,{items:[opA,opB],nextCursor:null});
@@ -75,6 +78,16 @@ async function scenario(width){
     await page.getByRole("link",{name:talk.title+" · "+opB.title,exact:true}).click();await page.getByRole("region",{name:"Pedido selecionado",exact:true}).getByText("Pedido B",{exact:true}).first().waitFor();assert.ok(page.url().includes(opB.id));
     await page.goto(fixture.origin+"/#conversa/"+conversationId+"/pedido/"+foreign.id);await page.getByText("Este pedido não pertence a esta conversa.",{exact:true}).waitFor();assert.equal(foreignActions,0);
     await page.goto(fixture.origin+"/#raio-x?windowDays=41&connectionId="+line.id+"&ownerId="+seller.id);await page.getByRole("article",{name:"Raio-X comercial autorizado",exact:true}).waitFor();await page.getByRole("article",{name:"Raio-X comercial autorizado",exact:true}).getByText("1 exibida de 3 no conjunto autorizado",{exact:true}).waitFor();
+    await page.goto(fixture.origin+"/#dashboard?windowDays=41&connectionId="+line.id+"&ownerId="+seller.id);
+    await page.getByText("Atribuídas à Zoe",{exact:true}).first().waitFor();
+    const team=page.getByRole("table",{name:"Atendimento da equipe"});
+    const risk=team.getByRole("link",{name:"3",exact:true});
+    assert.equal(await risk.getAttribute("href"),"#entrada?windowDays=41&connectionId="+line.id+"&ownerId="+seller.id+"&filter=em_risco");
+    const agenda=page.getByRole("table",{name:"Agenda de hoje"});
+    await agenda.getByRole("link",{name:talk.title,exact:true}).click();
+    await page.getByRole("region",{name:"Pedido selecionado",exact:true}).getByText(opB.title,{exact:true}).first().waitFor();
+    assert.match(page.url(),/windowDays=41/);
+    await page.goto(fixture.origin+"/#raio-x?windowDays=41&connectionId="+line.id+"&ownerId="+seller.id);
     const signal=page.waitForResponse(r=>new URL(r.url()).searchParams.get("signal")===commercialSignals[0].id);await page.getByRole("link",{name:commercialSignals[0].name,exact:true}).click();await signal;assert.ok(page.url().includes("windowDays=41"));
     await page.goto(fixture.origin+"/#raio-x?windowDays=41&connectionId="+line.id+"&ownerId="+seller.id);await page.getByRole("button",{name:"Imprimir ou salvar PDF",exact:true}).waitFor();
     if(evidence){await page.screenshot({path:evidence+`/report-${width}.png`,fullPage:true});if(width===1440){
