@@ -29,13 +29,21 @@ export const settingsSections = [
   { id: "plano", title: "Plano e créditos", icon: Wallet, group: "Uso e cobrança",
     terms: "mensalidade assinatura licença seat IA crédito franquia limite saldo consumo recarga implementação cobrança preço vendedor" },
 ];
-const groups = [...new Set(settingsSections.map(section => section.group))];
+const management = new Set(["equipe","uso","plano"]);
+const sellerSettings = [
+  ...settingsSections.filter(section=>!management.has(section.id)),
+  ...settingsSections.filter(section=>management.has(section.id)).map(section=>({...section,
+    group:"Só para gestores", href:section.id==="uso"?"#uso/empresa":undefined})),
+];
+export const settingsFor = seller => seller ? sellerSettings : settingsSections;
 const sectionHref = id => id === "uso" ? "#uso/ajustes" : "#" + id;
 
-function SectionNavigation({ current, close }) {
+function SectionNavigation({ current, close, seller }) {
+  const sections=settingsFor(seller);
+  const groups=[...new Set(sections.map(section=>section.group))];
   const [query, setQuery] = useState("");
   const words = foldText(query.trim()).split(/\s+/).filter(Boolean);
-  const matches = settingsSections.filter(section => {
+  const matches = sections.filter(section => {
     const text = foldText([section.title, section.group, section.terms].join(" "));
     return words.every(word => text.includes(word));
   });
@@ -47,8 +55,8 @@ function SectionNavigation({ current, close }) {
       if (!entries.length) return null;
       return <div className={s.group} key={group}>
         <span>{group}</span>
-        {entries.map(({id, title, icon: Icon}) =>
-          <a key={id} href={sectionHref(id)} aria-current={id === current ? "page" : undefined}
+        {entries.map(({id, title, icon: Icon,href}) =>
+          <a key={id} href={href||sectionHref(id)} aria-current={id === current ? "page" : undefined}
             data-autofocus={id === current && close ? "" : undefined}
             onClick={event => {
               if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -67,7 +75,7 @@ function SectionNavigation({ current, close }) {
   </nav>;
 }
 
-export function SettingsWorkspace({ current, children, onReset }) {
+export function SettingsWorkspace({ current, children, onReset, seller=false }) {
   const content = useRef(null);
   const previous = useRef(current);
   useLayoutEffect(() => {
@@ -89,13 +97,13 @@ export function SettingsWorkspace({ current, children, onReset }) {
           trigger={props => <button type="button" {...props} className={s.switchButton} aria-label="Trocar seção de ajustes">
             Ajustes <ChevronDown size={15} aria-hidden="true" />
           </button>}>
-          {({ close }) => <SectionNavigation current={current} close={close} />}
+          {({ close }) => <SectionNavigation seller={seller} current={current} close={close} />}
         </Popover>
       </div>
     </BarTitle>
     <aside className={s.rail}>
       <div className={s.title}>Ajustes</div>
-      <SectionNavigation current={current} />
+      <SectionNavigation seller={seller} current={current} />
     </aside>
     <div ref={content} className="settings-content" key={current}>
       {children}

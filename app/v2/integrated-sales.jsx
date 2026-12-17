@@ -220,7 +220,7 @@ function Pages({session, onSession, route, dark, changeTheme, context, account, 
   else if (page === "empresa" || page === "ajustes") content = <Company session={session} context={context}
     onSwitch={value => {announceSessionChange(); jump("empresa"); onSession(value);}} />;
   else if ((page === "config-zoe" || page === "diagnosticos") && session.capabilities?.readingSettings === true) content = <ZoeConfig session={session} context={context} />;
-  else if (page === "uso" && (isManager || !session.capabilities?.settings?.sellerUsage)) content = <BudgetUsage session={session} context={context} />;
+  else if (page === "uso" && (isManager || detail==="empresa" || !session.capabilities?.settings?.sellerUsage)) content = <BudgetUsage session={session} context={context} />;
   else if (page === "performance" || page === "uso") content = <DetailPage icon={ChartColumn} title={isManager?"Performance":"Minha performance"}
     actions={isManager&&<ButtonLink variant="secondary" href="#uso">Uso de análises</ButtonLink>}>
     <PerformanceView context={context} />
