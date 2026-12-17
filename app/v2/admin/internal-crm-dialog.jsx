@@ -15,9 +15,9 @@ import css from './crm.module.css';
 const blank=staffId=>({title:'',contact:'',email:'',phone:'',companyId:null,stage:'new',amountCents:null,responsibleId:staffId,nextAction:'',dueDay:null,lostReason:'',archived:false});
 function ActivityLog({data,writable,changed,onDirty}){
  const [text,setText]=useState(''),[kind,setKind]=useState('Nota'),action=useStaffAction();
- const save=type=>action.run('crm/'+data.deal.id+'/activities','POST',{kind:type,text:type==='task_done'?'Concluiu: '+data.deal.nextAction:(kind==='Nota'?'':kind+': ')+text.trim(),version:data.deal.version},()=>{setText('');onDirty(false);changed();});
+ const save=type=>action.run('crm/'+data.deal.id+'/activities','POST',{kind:type==='note'&&kind==='Primeira resposta'?'first_reply':type,text:type==='task_done'?'Concluiu: '+data.deal.nextAction:(['Nota','Primeira resposta'].includes(kind)?'':kind+': ')+text.trim(),version:data.deal.version},()=>{setText('');onDirty(false);changed();});
  return <div className={css.section}>
-  {writable&&<><h3>Registrar contato</h3><p className={css.muted}>Registre um contato realizado e combine o próximo passo na aba Tarefas.</p><Select label="Tipo de atividade" value={kind} options={['Nota','Ligação','E-mail','Reunião','WhatsApp'].map(value=>({value,label:value}))} onChange={setKind} />
+  {writable&&<><h3>Registrar contato</h3><p className={css.muted}>Registre um contato realizado e combine o próximo passo na aba Tarefas.</p><Select label="Tipo de atividade" value={kind} options={['Nota','Primeira resposta','Ligação','E-mail','Reunião','WhatsApp'].map(value=>({value,label:value}))} onChange={setKind} />
    <Field id="crm-note" label="Como foi o contato?">{()=> <Textarea id="crm-note" value={text} maxLength={1950} onChange={e=>{setText(e.target.value);onDirty(Boolean(e.target.value));}} />}</Field><div className={css.actions}><Button disabled={!text.trim()} loading={action.pending} onClick={()=>save('note')}>Registrar atividade</Button></div>
    {data.deal.nextAction&&<Button variant="secondary" loading={action.pending} onClick={()=>save('task_done')}>Concluir próxima ação</Button>}
   </>}

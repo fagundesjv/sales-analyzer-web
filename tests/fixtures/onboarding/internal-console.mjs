@@ -3,6 +3,7 @@ import {createCommercialWork} from './crm-work.mjs';
 import {createClientTargets} from './client-targets.mjs';
 import {randomUUID} from 'node:crypto';
 export function createInternalConsole({json,body,error,staff,companies,gainFor}){
+ const goals=new Map();
  const links=new Map(staff.map(p=>[p.id,randomUUID()]));
  const deals=new Map(),activities=new Map(),services=new Map(),entries=new Map(),settings=new Map(),costs=new Map();
  const stamp=()=>new Date().toISOString(),month=stamp().slice(0,7),day=stamp().slice(0,10),seller=staff.find(p=>p.role==='account_manager');
@@ -40,6 +41,19 @@ export function createInternalConsole({json,body,error,staff,companies,gainFor})
   if(path.startsWith('finance')&&who.role!=='owner'){deny();return true;}
   if(path.startsWith('client-invoices')&&who.role==='viewer'){deny();return true;}
   if(req.method!=='GET'&&who.role==='viewer'){deny();return true;}
+  if(path==='crm/goals'){
+   const b=req.method==='PUT'?await body(req):null,m=b?.month??url.searchParams.get('month');
+   if(b){
+    if(who.role!=='owner'){deny();return true;}
+    const key=m+b.responsibleId;
+    if(b.version!==(goals.get(key)?.version??0)){error(res,409,'stale_record','A meta mudou.');return true;}
+    goals.set(key,{targetCents:b.targetCents===null?null:String(b.targetCents),version:b.version+1});
+   }
+   json(res,200,{month:m,items:staff.filter(p=>p.active&&p.role!=='viewer').map(p=>({
+    id:p.id,name:p.name,active:true,targetCents:null,version:0,...goals.get(m+p.id),bookedCents:'50000',won:1,lost:1,unpriced:0,
+    conversion:50,leads:2,replies:1,firstReplyMinutes:15
+   }))});return true;
+  }
   if(await work.handle(req,res,path,url,who)||await targets.handle(req,res,path,url,who))return true;
   if(path==='crm'&&req.method==='GET'){json(res,200,{...list(url.searchParams),...(who.role==='viewer'?{}:{signupRef:links.get(who.id)})});return true;}
   const match=/^crm(?:\/([^/]+)(\/activities)?)?$/.exec(path);
@@ -49,7 +63,7 @@ export function createInternalConsole({json,body,error,staff,companies,gainFor})
    const b=await body(req);
    if(old&&old.version!==b.version){error(res,409,'stale_record','O registro mudou.');return true;}
    if(match[2]){
-    activities.get(id).unshift({id:randomUUID(),kind:b.kind,text:b.text,at:stamp(),staffName:who.name});old.version++;
+    activities.get(id).unshift({id:randomUUID(),kind:b.kind==='first_reply'?'note':b.kind,text:b.kind==='first_reply'?'Primeira resposta · '+b.text:b.text,at:stamp(),staffName:who.name});old.version++;
     if(b.kind==='task_done'){old.nextAction='';old.dueDay=null;}
     json(res,201,{deal:old,activities:activities.get(id)});return true;
    }

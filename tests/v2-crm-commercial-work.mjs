@@ -48,6 +48,12 @@ try{
    await guide.getByRole('button',{name:'Copiar texto'}).click();await guide.getByText('Texto copiado.').waitFor();
    assert.match(await p.evaluate(()=>window.playbook),/primeira análise[\s\S]*Equipe Sales Analyzer/);
    p.off('request',track);assert.deepEqual(requests,[]);
+   if(role!=='viewer'){
+    await panel.getByRole('tab',{name:'Atividades'}).click();await panel.getByRole('combobox',{name:'Tipo de atividade'}).click();
+    await p.getByRole('option',{name:'Primeira resposta',exact:true}).click();await panel.locator('#crm-note').fill('Contato inicial por telefone');
+    await panel.getByRole('button',{name:'Registrar atividade'}).click();
+    await panel.getByText('Primeira resposta · Contato inicial por telefone').waitFor();
+   }
    await panel.getByRole('tab',{name:/Tarefas/}).click();await panel.getByText('Revisar proposta com o gestor',{exact:true}).waitFor();
    if(role!=='viewer'){
     await panel.getByRole('button',{name:'Nova tarefa',exact:true}).click();let modal=p.getByRole('dialog',{name:'Nova tarefa',exact:true});await modal.locator('#crm-work-title').fill('Ligar para confirmar decisão');await modal.locator('#crm-work-time').fill('16:45');await modal.getByRole('button',{name:'Salvar tarefa',exact:true}).click();await modal.waitFor({state:'hidden'});await panel.getByText('Ligar para confirmar decisão',{exact:true}).waitFor();
@@ -74,6 +80,15 @@ try{
     await checkPdf(1,'Duas linhas');
    }else assert.equal(await panel.getByRole('button',{name:'Nova tarefa'}).count(),0);
    await panel.getByRole('button',{name:'Fechar painel',exact:true}).click();await panel.waitFor({state:'hidden'});await p.getByRole('tab',{name:'Agenda',exact:true}).click();await p.getByRole('heading',{name:'Agenda da equipe',exact:true}).waitFor();await p.getByText('Revisar proposta com o gestor',{exact:true}).waitFor();
+   await p.getByRole('tab',{name:'Metas',exact:true}).click();
+   const goals=p.getByRole('table',{name:'Metas comerciais mensais'});
+   await goals.getByText('15 min',{exact:true}).first().waitFor();await goals.getByText('50%',{exact:true}).first().waitFor();
+   const setGoal=goals.getByRole('button',{name:/Definir meta de/});
+   if(role==='owner'){
+    await setGoal.first().click();const form=p.getByRole('dialog',{name:'Meta comercial',exact:true});
+    await form.getByLabel('Meta de vendas em reais').fill('1000');
+    await form.getByRole('button',{name:'Salvar meta'}).click();await goals.getByText('50% da meta').waitFor();
+   }else assert.equal(await setGoal.count(),0);
    await p.goto(web.origin+'/dashboard#resultados');await p.getByRole('heading',{name:'Resultados dos clientes',level:1}).waitFor();await p.getByRole('table',{name:'Resultados por empresa'}).waitFor();
    assert.equal(await p.getByRole('table',{name:'Resultados por empresa'}).getByRole('switch').count(),0,'A tabela de resultados não deve suspender acessos');
    await p.screenshot({path:evidence+'/clients-'+role+'-'+width+'.png'});

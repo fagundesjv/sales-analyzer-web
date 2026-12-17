@@ -4,7 +4,7 @@ import {isIP} from "node:net";
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const routes = [
   ["GET","client-invoices"], ["GET","client-invoices/"+uuid], ["POST","client-invoices/"+uuid+"/receipts"], ["POST","client-invoices/"+uuid+"/receipts/"+uuid+"/void"],
-  ["GET","crm/agenda"], ["POST","crm/"+uuid+"/tasks"], ["PUT","crm/"+uuid+"/tasks/"+uuid], ["POST","crm/"+uuid+"/proposals"], ["PUT","crm/"+uuid+"/proposals/"+uuid],
+  ["GET","crm/goals"], ["PUT","crm/goals"], ["GET","crm/agenda"], ["POST","crm/"+uuid+"/tasks"], ["PUT","crm/"+uuid+"/tasks/"+uuid], ["POST","crm/"+uuid+"/proposals"], ["PUT","crm/"+uuid+"/proposals/"+uuid],
   ["GET","crm"], ["POST","crm"], ["GET","crm/" + uuid], ["PUT","crm/" + uuid], ["POST","crm/" + uuid + "/activities"],
   ["GET","finance/targets"], ["POST","finance/targets"], ["PUT","finance/targets/"+uuid], ["POST","finance/targets/"+uuid+"/charge"],
   ["GET","finance"], ["POST","finance/services"], ["PUT","finance/services/" + uuid], ["PUT","finance/services/" + uuid + "/cost"], ["POST","finance/entries"], ["PUT","finance/entries/" + uuid], ["PUT","finance/settings"],
@@ -35,6 +35,7 @@ const period = {days:days(["1","7","14","30","90"]), from:date, to:date, all:onl
 const deskPeriod = {...period, days:days(["7","30","90"])};
 const queryRules = [
   [/^client-invoices$/, {companyId:id,q:text(120),year:value=>/^20\d\d$/.test(value),month:value=>/^20\d\d-(0[1-9]|1[012])$/.test(value),state:only("tracking","ready","open","partial","paid","void"),page}],
+  [/^crm\/goals$/, {month:v=>/^20\d\d-(0[1-9]|1[012])$/.test(v)}],
   [/^crm$/, {archived:only("true"),priority:only("high","normal"),focus:only("overdue","today","missing"),unassigned:only("true"),q:text(120),stage:only("new","contact","proposal","account_created","analysis_done","follow_up","won","lost"),responsibleId:id,page}],
   [/^crm\/agenda$/, {q:text(120),status:only("open","done","canceled"),responsibleId:id,unassigned:only("true"),from:date,to:date,page}],
   [/^finance\/targets$/, {q:text(120),companyId:id,state:only("tracking","eligible","expected","paid","void"),page}],

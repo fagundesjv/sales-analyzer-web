@@ -11311,6 +11311,7 @@
       }
     }
   ,
+    "/v1/admin/crm/goals": {"get":{"operationId":"getCrmGoals","description":"contracts/crm-commercial-work.md — sessão interna e segundo fator.","security":[{"ServiceKey":[],"AdminKey":[],"StaffSession":[]}],"parameters":[{"name":"month","in":"query","schema":{"type":"string","pattern":"^20[0-9]{2}-(0[1-9]|1[012])$"},"required":true}],"responses":{"200":{"description":"Sucesso","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CrmGoals"}}}},"default":{"description":"Erro HTTP.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}}},"put":{"operationId":"saveCrmGoals","description":"contracts/crm-commercial-work.md — sessão interna e segundo fator.","security":[{"ServiceKey":[],"AdminKey":[],"StaffSession":[]}],"parameters":[],"responses":{"200":{"description":"Sucesso","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CrmGoals"}}}},"default":{"description":"Erro HTTP.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}},"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CrmGoalBody"}}}}}},
     "/v1/admin/crm/agenda": {
       "get": {
         "operationId": "getCrmAgenda",
@@ -25664,9 +25665,11 @@
         "required": ["items", "total", "stages", "openAmountCents", "due", "team", "clients"],
         "additionalProperties": false
       },
+      "CrmGoalBody": {"type":"object","properties":{"responsibleId":{"type":"string","format":"uuid"},"month":{"type":"string","pattern":"^20[0-9]{2}-(0[1-9]|1[012])$"},"targetCents":{"type":["integer","null"],"minimum":1,"maximum":100000000000},"version":{"type":"integer"}},"required":["responsibleId","month","targetCents","version"],"additionalProperties":false},
+      "CrmGoals": {"type":"object","properties":{"month":{"type":"string","pattern":"^20[0-9]{2}-(0[1-9]|1[012])$"},"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"},"active":{"type":"boolean"},"targetCents":{"type":["string","null"]},"bookedCents":{"type":"string"},"won":{"type":"integer"},"lost":{"type":"integer"},"unpriced":{"type":"integer"},"version":{"type":"integer"},"leads":{"type":"integer"},"replies":{"type":"integer"},"conversion":{"type":["number","null"]},"firstReplyMinutes":{"type":["number","null"]}},"required":["id","name","active","targetCents","bookedCents","won","lost","unpriced","version","leads","replies","conversion","firstReplyMinutes"],"additionalProperties":false}}},"required":["month","items"],"additionalProperties":false},
       "InternalCrmNote": {
         "type": "object",
-        "properties": {"kind": {"enum": ["note", "task_done"]}, "text": {"type": "string", "minLength": 1, "maxLength": 2000}, "version": {"type": "integer"}},
+        "properties": {"kind": {"enum": ["note", "task_done", "first_reply"]}, "text": {"type": "string", "minLength": 1, "maxLength": 2000}, "version": {"type": "integer"}},
         "required": ["kind", "text", "version"],
         "additionalProperties": false
       },
