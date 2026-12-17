@@ -7,7 +7,7 @@ const routes = [
   ["POST","crm/tasks"], ["PUT","crm/tasks/"+uuid], ["GET","crm/goals"], ["PUT","crm/goals"], ["GET","crm/agenda"], ["POST","crm/"+uuid+"/tasks"], ["PUT","crm/"+uuid+"/tasks/"+uuid], ["POST","crm/"+uuid+"/proposals"], ["PUT","crm/"+uuid+"/proposals/"+uuid],
   ["GET","crm"], ["POST","crm"], ["GET","crm/" + uuid], ["PUT","crm/" + uuid], ["POST","crm/" + uuid + "/activities"],
   ["GET","finance/targets"], ["POST","finance/targets"], ["PUT","finance/targets/"+uuid], ["POST","finance/targets/"+uuid+"/charge"],
-  ["GET","finance"], ["POST","finance/services"], ["PUT","finance/services/" + uuid], ["PUT","finance/services/" + uuid + "/cost"], ["POST","finance/entries"], ["PUT","finance/entries/" + uuid], ["PUT","finance/settings"],
+  ["POST","finance/import"], ["GET","finance"], ["POST","finance/services"], ["PUT","finance/services/" + uuid], ["PUT","finance/services/" + uuid + "/cost"], ["POST","finance/entries"], ["PUT","finance/entries/" + uuid], ["PUT","finance/settings"],
   ["POST","auth/session"], ["POST","auth/activation"], ["GET","session"], ["DELETE","session"],
   ["GET","team"], ["POST","team"], ["GET","team/managers"], ["PATCH","team/" + uuid], ["POST","team/" + uuid + "/code"],
   ["POST","factor/secret"], ["POST","factor"], ["POST","team/" + uuid + "/factor-reset"],
@@ -144,7 +144,7 @@ export function createAdminBff({apiOrigin, webOrigin, serviceKey, adminKey, netw
         headers.Authorization = "Bearer " + token;
       }
       // The page sends nothing on these routes, and the real API (the integrated environment) answers 400 to a POST or a PUT without a JSON body even where the contract lists none: the door gives it an empty object.
-      const body = bodiless.test(path) ? (req.method === "POST" || req.method === "PUT" ? "{}" : undefined) : await bodyOf(req);
+      const body = bodiless.test(path) ? (req.method === "POST" || req.method === "PUT" ? "{}" : undefined) : await bodyOf(req,path==="finance/import"?512*1024:8192);
       if (body !== undefined) headers["Content-Type"] = "application/json";
       const response = await fetch(api.origin + "/v1/admin/" + path + search, {method:req.method, headers, body, redirect:"error", signal:AbortSignal.timeout(9000)});
       const ends = req.method === "DELETE" && (path === "session" || path === "support") && response.ok;

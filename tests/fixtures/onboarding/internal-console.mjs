@@ -3,7 +3,7 @@ import {createCommercialWork} from './crm-work.mjs';
 import {createClientTargets} from './client-targets.mjs';
 import {randomUUID} from 'node:crypto';
 export function createInternalConsole({json,body,error,staff,companies,gainFor}){
- const goals=new Map();
+ const goals=new Map(),imports=new Map();
  const links=new Map(staff.map(p=>[p.id,randomUUID()]));
  const deals=new Map(),activities=new Map(),services=new Map(),entries=new Map(),settings=new Map(),costs=new Map();
  const stamp=()=>new Date().toISOString(),month=stamp().slice(0,7),day=stamp().slice(0,10),seller=staff.find(p=>p.role==='account_manager');
@@ -31,7 +31,7 @@ export function createInternalConsole({json,body,error,staff,companies,gainFor})
    });
    const es=[...entries.values()].filter(e=>e.day.slice(0,7)===m).map(e=>({...e,brlCents:convert(e.amount_cents,e.currency)})),known=rows.filter(s=>s.record);
    const sum=xs=>xs.some(x=>x.brlCents===null)?null:xs.reduce((n,x)=>n+x.brlCents,0);
-   months.push({month:m,settings:{version:s.version,usdBrl:s.usdBrl,budgetCents:s.budgetCents,cardFee:s.cardFee,budgetFrom:s.budgetCents===null?null:m,manual:{usdBrl:s.usdBrl,budgetCents:s.budgetCents,cardFee:s.cardFee}},services:rows,entries:es,totals:{costsCents:sum(known),actualCents:sum(known.filter(s=>s.record.basis==='actual')),estimatedCents:sum(known.filter(s=>s.record.basis==='estimate')),revenueCents:sum(es.filter(e=>e.direction==='revenue'&&e.status==='paid')),paidExpensesCents:sum(es.filter(e=>e.direction==='expense'&&e.status==='paid')),missingServices:rows.filter(s=>!s.record).length,missingFx:known.some(s=>s.brlCents===null)}});
+   months.push({month:m,...(imports.has(m)?{costImport:imports.get(m)}:{}),settings:{version:s.version,usdBrl:s.usdBrl,budgetCents:s.budgetCents,cardFee:s.cardFee,budgetFrom:s.budgetCents===null?null:m,manual:{usdBrl:s.usdBrl,budgetCents:s.budgetCents,cardFee:s.cardFee}},services:rows,entries:es,totals:{costsCents:sum(known),actualCents:sum(known.filter(s=>s.record.basis==='actual')),estimatedCents:sum(known.filter(s=>s.record.basis==='estimate')),revenueCents:sum(es.filter(e=>e.direction==='revenue'&&e.status==='paid')),paidExpensesCents:sum(es.filter(e=>e.direction==='expense'&&e.status==='paid')),missingServices:rows.filter(s=>!s.record).length,missingFx:known.some(s=>s.brlCents===null)}});
    const next=new Date(m+'-01T12:00:00Z');next.setUTCMonth(next.getUTCMonth()+1);m=next.toISOString().slice(0,7);
   }return{from,to,months,source:'v2_records',automaticConnections:false};
  }
@@ -69,6 +69,15 @@ export function createInternalConsole({json,body,error,staff,companies,gainFor})
    }
    const made={priority:'normal',source:'',tags:[],description:'',expectedDay:null,closedAt:null,...old,...b,id:id??randomUUID(),amountCents:b.amountCents===null?null:String(b.amountCents),companyName:b.companyId?companies.get(b.companyId)?.name:null,responsibleName:staff.find(p=>p.id===b.responsibleId)?.name??null,manualStage:b.stage,stage:b.companyId&&['new','contact','proposal'].includes(b.stage)?'account_created':b.stage,version:(old?.version??0)+1,createdAt:old?.createdAt??stamp(),updatedAt:stamp()};
    deals.set(made.id,made);if(!activities.has(made.id))activities.set(made.id,[]);json(res,id?200:201,made);return true;
+  }
+  if(path==='finance/import'&&req.method==='POST'){
+   const b=await body(req);
+   if(!b.csv.includes(b.month)){error(res,400,'invalid_request','Confira o mês.');return true;}
+   const line={provider:'servico-teste',currency:'BRL',basis:'actual',amount:-5,brlCents:-500,originalBrlCents:-500,recurring:true,source:'manual'};
+   const report={month:b.month,actualCents:-500,estimateCents:null,missing:0,missingFx:false,credits:1,differences:0,lines:[line],rate:null,fee:null,fxSource:'unknown'};
+   const revision='a'.repeat(64),saved=b.apply&&!imports.has(b.month);
+   if(saved)imports.set(b.month,{report,revision,loadedAt:stamp()});
+   json(res,200,{report,revision,saved});return true;
   }
   if(path==='finance'&&req.method==='GET'){const to=url.searchParams.get('to')??month;json(res,200,snapshot(url.searchParams.get('from')??to,to));return true;}
   const b=await body(req);
