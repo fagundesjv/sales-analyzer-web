@@ -21,7 +21,7 @@ try{
    const general=p.getByRole('button',{name:'Copiar link geral'});
    if(role==='viewer'){assert.equal(await copy.count(),0);assert.equal(await general.count(),0);}
    else{
-    await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copiedLink=text;}}}));
+    await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copiedLink=text;}}}));
     await copy.click();await p.getByText('Link individual copiado.',{exact:true}).waitFor();
     const link=new URL(await p.evaluate(()=>window.copiedLink));
     await general.click();await p.getByText('Link geral copiado.',{exact:true}).waitFor();
@@ -37,6 +37,17 @@ try{
    await p.getByText('Horizonte Decoração',{exact:true}).click();let panel=p.getByRole('dialog',{name:'Horizonte Decoração',exact:true});if(role==='owner'&&width===1440){
     await panel.getByRole('button',{name:'Editar negociação',exact:true}).click();await panel.locator('#crm-contact').fill('Rascunho não salvo');await panel.getByRole('button',{name:'Fechar painel',exact:true}).click();let confirm=p.getByRole('dialog',{name:'Descartar alterações?',exact:true});await confirm.getByRole('button',{name:'Continuar editando',exact:true}).click();assert.equal(await panel.locator('#crm-contact').inputValue(),'Rascunho não salvo');await panel.getByRole('button',{name:'Cancelar edição',exact:true}).click();confirm=p.getByRole('dialog',{name:'Descartar alterações?',exact:true});await confirm.getByRole('button',{name:'Descartar alterações',exact:true}).click();await panel.getByRole('button',{name:'Editar negociação',exact:true}).waitFor();
    }
+   await panel.getByRole('tab',{name:'Playbook'}).click();
+   const guide=panel.getByRole('region',{name:'Playbook de vendas'}),requests=[];
+   const track=r=>{if(r.method()!=='GET')requests.push(r.method());};
+   p.on('request',track);
+   await guide.getByText('O escopo atende às linhas e às pessoas envolvidas?').waitFor();
+   await guide.getByRole('combobox',{name:'Canal do roteiro'}).click();await p.getByRole('option',{name:'E-mail'}).click();
+   await guide.getByRole('combobox',{name:'Etapa do roteiro'}).click();await p.getByRole('option',{name:'Conta criada',exact:true}).click();
+   await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.playbook=text;}}}));
+   await guide.getByRole('button',{name:'Copiar texto'}).click();await guide.getByText('Texto copiado.').waitFor();
+   assert.match(await p.evaluate(()=>window.playbook),/primeira análise[\s\S]*Equipe Sales Analyzer/);
+   p.off('request',track);assert.deepEqual(requests,[]);
    await panel.getByRole('tab',{name:/Tarefas/}).click();await panel.getByText('Revisar proposta com o gestor',{exact:true}).waitFor();
    if(role!=='viewer'){
     await panel.getByRole('button',{name:'Nova tarefa',exact:true}).click();let modal=p.getByRole('dialog',{name:'Nova tarefa',exact:true});await modal.locator('#crm-work-title').fill('Ligar para confirmar decisão');await modal.locator('#crm-work-time').fill('16:45');await modal.getByRole('button',{name:'Salvar tarefa',exact:true}).click();await modal.waitFor({state:'hidden'});await panel.getByText('Ligar para confirmar decisão',{exact:true}).waitFor();
