@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {resolve} from "node:path";
 import {chromium} from "playwright";
 import {startOnboarding, startPreview} from "./fixtures/onboarding/server.mjs";
+import {staffLogins} from "./fixtures/onboarding/admin.mjs";
 
 const bundle = resolve(process.argv[2]), browser = await chromium.launch({channel:"chrome"});
 const web = await startOnboarding(bundle, {host:"onboarding-teste.localhost", admin:true}), preview = await startPreview(web, {port:0, quiet:true});
@@ -11,7 +12,8 @@ try {
   const viewer = await browser.newContext({locale:"pt-BR"});
   try {
     const p = await viewer.newPage();
-    await p.goto(preview.origin + "/abrir/adm/leitura");await p.waitForURL(/\/dashboard/);
+    await p.goto(preview.origin + "/abrir/adm/leitura");
+    await p.getByRole("button", {name:"Conta de " + staffLogins.viewer.name}).waitFor();
     await p.goto(web.origin + "/dashboard#zoe/motor");
     await p.getByRole("heading", {name:"Sem permissão", level:1}).waitFor();
     assert.equal(await p.getByRole("link",{name:"Motor da Zoe"}).count(),0);
@@ -21,7 +23,11 @@ try {
   for (const viewport of [{width:1440, height:900}, {width:390, height:780}]) {
     const ctx = await browser.newContext({viewport, locale:"pt-BR", reducedMotion:"reduce"}), p = await ctx.newPage();p.setDefaultTimeout(15000);
     const errors = [];p.on("pageerror", e => errors.push(e.message));
-    await p.goto(preview.origin + "/abrir/adm/dono");await p.waitForURL(/\/dashboard/);
+    await p.goto(preview.origin + "/abrir/adm/dono");
+    // The account menu is collapsed on mobile. Wait for the actual dashboard
+    // and the owner identity before changing the hash during hydration.
+    await p.locator('button[aria-label="Conta de ' + staffLogins.owner.name + '"]').first().waitFor({state:"attached"});
+    await p.getByRole("heading", {name:"Visão geral", level:1}).waitFor();
     await p.goto(web.origin + "/dashboard#zoe/motor");
     await p.getByRole("heading", {name:"Motor da Zoe", level:1}).waitFor();
     const health = p.getByRole("region", {name:"Saúde agora"});
