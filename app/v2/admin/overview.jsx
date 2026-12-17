@@ -3,7 +3,7 @@ import {useState} from "react";
 import {Avatar, BarChart, Button, ButtonLink, ChartCard, ChartFigures} from "@content-ventures/design-system/v3";
 import {LayoutDashboard, Search} from "lucide-react";
 import {DetailPage} from "../../../src/ui/os/detail";
-import {useStaffRead} from "../../../lib/staff-client";
+import {staffRequest, useStaffRead} from "../../../lib/staff-client";
 import {can, dollars, needsByAccount, plural, whenAgo} from "../../../lib/staff-rules.mjs";
 import css from "./staff.module.css";
 import {Failed, Loading} from "./parts";
@@ -44,17 +44,37 @@ function Needs({groups, role, onRelease}) {
   </section>;
 }
 
+// Publish totals and actions atomically only when both cursor chains are complete.
+async function readPortfolio(path, {signal}) {
+  async function pages(resource) {
+    const items = new Map(), seen = new Set();
+    let cursor = null;
+    do {
+      const page = await staffRequest(resource + (cursor ? "?cursor=" + encodeURIComponent(cursor) : ""), {signal});
+      for (const row of page.items) items.set(row.id, row);
+      cursor = page.nextCursor;
+      if (cursor !== null && (typeof cursor !== "string" || !cursor || seen.has(cursor))) {
+        throw new Error("Não foi possível carregar a carteira completa.");
+      }
+      seen.add(cursor);
+    } while (cursor);
+    return {items:[...items.values()]};
+  }
+  const [accounts, attention] = await Promise.all([pages(path), pages("attention")]);
+  return {accounts, attention};
+}
+
 function Panorama({session}) {
-  const everyone = useStaffRead("companies"), attention = useStaffRead("attention"), [quick, setQuick] = useState(null), role = session.staff.role;
-  const list = everyone.data?.items ?? [], partial = !!everyone.data?.nextCursor;
-  if (everyone.error && !everyone.data) return <Failed error={everyone.error} retry={everyone.retry} />;
-  if (!everyone.data) return <Loading label="Carregando a visão geral…" />;
-  const spent = list.reduce((sum, x) => sum + Number(x.ai.spentMicros), 0), groups = needsByAccount(list, attention.data);
+  const portfolio = useStaffRead("companies", 0, readPortfolio), [quick, setQuick] = useState(null), role = session.staff.role;
+  if (portfolio.error) return <Failed error={portfolio.error} retry={portfolio.retry} />;
+  if (!portfolio.data || portfolio.loading) return <Loading label="Carregando a visão geral…" />;
+  const {accounts:{items:list},attention} = portfolio.data;
+  const spent = list.reduce((sum, x) => sum + Number(x.ai.spentMicros), 0), groups = needsByAccount(list, attention);
   return <div className={css.page}>
-    {quick && <QuickRelease id={quick} close={() => setQuick(null)} done={() => {setQuick(null);everyone.retry();attention.retry();}} />}
-    <ChartCard titleAs="h2" title="Situação das contas" description={partial ? "Primeiras 50 empresas da carteira" : "Distribuição atual da carteira de clientes"}
+    {quick && <QuickRelease id={quick} close={() => setQuick(null)} done={() => {setQuick(null);portfolio.retry();}} />}
+    <ChartCard titleAs="h2" title="Situação das contas" description="Distribuição atual da carteira de clientes"
       actions={<ButtonLink size="sm" variant="ghost" href="#contas?vista=todas">Ver todas as contas</ButtonLink>}
-      figures={<ChartFigures items={[{label:partial ? "Empresas nesta página" : "Empresas na carteira",value:list.length}, {label:"Pedidos e problemas",value:groups.length,color:groups.length ? "amber" : "green"}, {label:partial ? "IA no mês · nesta página" : "IA no mês",value:dollars(String(spent))}]} />}>
+      figures={<ChartFigures items={[{label:"Empresas na carteira",value:list.length}, {label:"Pedidos e problemas",value:groups.length,color:groups.length ? "amber" : "green"}, {label:"IA no mês",value:dollars(String(spent))}]} />}>
       <BarChart label="Empresas por situação da conta" data={portfolioChartData(list)} series={[{key:"companies",label:"Empresas",color:"green"}]} orientation="horizontal" height={240} values="all" format={value => value.toLocaleString("pt-BR")} />
     </ChartCard>
     <Needs groups={groups} role={role} onRelease={setQuick} />
