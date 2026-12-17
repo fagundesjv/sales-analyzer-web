@@ -190,7 +190,7 @@ function Pages({session, onSession, route, dark, changeTheme, context, account, 
   const area = isInbox ? "entrada" : isRadar ? "radar" : page === "zoe" ? "chat" : page;
   const radar = useV2Page(page === "dashboard" ? "radar" : null, context, revision);
   const connections = useV2Page(["diagnosticos","conexao"].includes(page) || (page === "whatsapps" && session.capabilities?.lines !== true) ? "connections" : null, context);
-  const detailId = isInbox ? (page === "conversa" ? route.split("/")[1] : threadId) : undefined;
+  const detailId = isInbox ? (page === "conversa" ? detail : threadId) : undefined;
   const own = useLines(context,page === "dashboard" && sellerConnects(session)), mine = sellerConnects(session) ? own : null;
   const onboarding = useOnboarding(page === "dashboard" && session.capabilities?.onboarding === true,context);
   const isManager = session.workspace.role === "manager";

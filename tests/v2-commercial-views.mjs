@@ -72,6 +72,11 @@ async function scenario(width){
     const last=calls.filter(c=>c.path==="commercial/inbox").at(-1).params;assert.equal(last.windowDays,"41");assert.equal(last.connectionId,line.id);assert.equal(last.ownerId,seller.id);assert.equal(last.favorite,"true");
     const next=page.waitForResponse(r=>new URL(r.url()).searchParams.get("cursor")===cursor);await page.getByRole("button",{name:"Próxima",exact:true}).click();await next;assert.equal(calls.filter(c=>c.path==="commercial/inbox").at(-1).params.windowDays,"41");
     if(evidence)await page.screenshot({path:evidence+`/inbox-${width}.png`,fullPage:true});
+    // A direct thread link can include a scope even when it has no order segment.
+    await page.goto(fixture.origin+"/#conversa/"+conversationId+"?windowDays=90&connectionId="+line.id);
+    await page.getByRole("article",{name:"Atendimento de "+talk.title,exact:true}).waitFor();
+    assert.equal(calls.filter(c=>c.path==="commercial/inbox").at(-1).params.windowDays,"90");
+    assert.equal(calls.filter(c=>c.path==="commercial/inbox").at(-1).params.connectionId,line.id);
     await page.goto(fixture.origin+"/#resultados?windowDays=41&connectionId="+line.id+"&ownerId="+seller.id);
     await page.getByText("Vendas sem valor informado",{exact:true}).waitFor();await page.getByText(/^Período de /).waitFor();assert.equal(await page.getByRole("link",{name:talk.title}).count(),2);await page.getByText("Valor não informado",{exact:true}).waitFor();
     if(evidence)await page.screenshot({path:evidence+`/sales-${width}.png`,fullPage:true});
