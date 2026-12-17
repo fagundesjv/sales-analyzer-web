@@ -50,6 +50,11 @@ try{
      await p.getByText(existing?'A mesma cópia já estava salva.':'Cópia conferida e salva.').waitFor();
      await p.getByRole('table',{name:'Custos da cópia'}).waitFor();
     }
+    await p.getByRole('table',{name:'Custos dos conectores'}).waitFor();
+    await p.getByText('Os valores e as fontes conferem com o CSV da V1.').waitFor();
+    await p.getByRole('button',{name:'Conferir agora'}).click();
+    await p.getByText('Conferência concluída sem novas alterações.').waitFor();
+    assert.equal(await p.getByRole('table',{name:'Custos dos conectores'}).locator('tbody tr').count(),1);
     await p.screenshot({path:evidence+'/financeiro-'+width+'.png',fullPage:false});
    }
    assert.deepEqual(errors,[]);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'page overflow '+role+' '+width);

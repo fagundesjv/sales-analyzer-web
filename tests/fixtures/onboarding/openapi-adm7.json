@@ -11299,6 +11299,7 @@
     },
     "/v1/admin/finance/import": {"post":{"operationId":"importFinanceCopy","description":"contracts/crm-commercial-work.md — sessão interna e segundo fator.","security":[{"ServiceKey":[],"AdminKey":[],"StaffSession":[]}],"parameters":[],"responses":{"200":{"description":"Sucesso","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CostPreview"}}}},"default":{"description":"Erro HTTP.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}},"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CostImport"}}}}}},
     "/v1/admin/finance/ptax": {"post":{"operationId":"readAndStorePtax","description":"contracts/crm-commercial-work.md — sessão interna e segundo fator.","security":[{"ServiceKey":[],"AdminKey":[],"StaffSession":[]}],"parameters":[],"responses":{"200":{"description":"Sucesso","content":{"application/json":{"schema":{"$ref":"#/components/schemas/FinanceQuote"}}}},"default":{"description":"Erro HTTP.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}},"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/FinanceQuoteRequest"}}}}}},
+    "/v1/admin/finance/sync": {"post":{"operationId":"syncFinanceMonth","description":"contracts/crm-commercial-work.md — sessão interna e segundo fator.","security":[{"ServiceKey":[],"AdminKey":[],"StaffSession":[]}],"parameters":[],"responses":{"200":{"description":"Sucesso","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SyncResult"}}}},"default":{"description":"Erro HTTP.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}},"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SyncRequest"}}}}}},
     "/v1/admin/finance/settings": {
       "put": {
         "operationId": "saveInternalFinanceSettings",
@@ -25821,19 +25822,22 @@
       "CostPreview": {"type":"object","properties":{"report":{"$ref":"#/components/schemas/CostReport"},"revision":{"type":"string"},"saved":{"type":"boolean"}},"required":["report","revision","saved"],"additionalProperties":false},
       "FinanceQuoteRequest": {"type":"object","properties":{"month":{"type":"string","pattern":"^20[0-9]{2}-(0[1-9]|1[012])$"}},"required":["month"],"additionalProperties":false},
       "FinanceQuote": {"type":"object","properties":{"date":{"type":"string"},"rate":{"type":"number"},"kind":{"enum":["monthly_average","latest"]}},"required":["date","rate","kind"],"additionalProperties":false},
+      "SyncResult": {"type":"object","properties":{"revision":{"type":"string"},"saved":{"type":"boolean"}},"required":["revision","saved"],"additionalProperties":false},
+      "SyncRequest": {"type":"object","properties":{"month":{"type":"string","pattern":"^20[0-9]{2}-(0[1-9]|1[012])$"},"previous":{"type":["string","null"]}},"required":["month","previous"],"additionalProperties":false},
       "InternalFinanceSnapshot": {
         "type": "object",
         "properties": {
           "from": {"type": "string"},
           "to": {"type": "string"},
           "source": {"enum": ["v2_records"]},
-          "automaticConnections": {"enum": [false]},
+          "automaticConnections": {"type":"boolean"},
           "months": {
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
                 "month": {"type": "string"},
+                "connectorImport": {"type":"object","properties":{"revision":{"type":"string"},"loadedAt":{"type":"string"},"report":{"$ref":"#/components/schemas/CostReport"}},"required":["revision","loadedAt","report"],"additionalProperties":false},
                 "costImport": {"type":"object","properties":{"revision":{"type":"string"},"loadedAt":{"type":"string"},"report":{"$ref":"#/components/schemas/CostReport"}},"required":["report","revision","loadedAt"],"additionalProperties":false},
                 "settings": {
                   "type": "object",

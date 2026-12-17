@@ -6,13 +6,13 @@ import {useStaffAction} from '../../../lib/staff-client';
 import {brl,monthLabel} from '../../../lib/internal-console-rules.mjs';
 import css from './console.module.css';
 
-export function CostReport({report:r}){
+export function CostReport({report:r,label="Custos da cópia"}){
  return <div className={css.form}>
   <ChartFigures items={[{label:'Confirmados',value:brl(r.actualCents)},{label:'Estimativas',value:brl(r.estimateCents)},{label:'Sem valor',value:r.missing},{label:'Créditos',value:r.credits}]} />
   {r.missingFx&&<Alert tone="warning">Cotação ausente. Confira o câmbio antes de fechar.</Alert>}
   {r.differences>0?<Alert tone="warning">{r.differences} conversões diferem do arquivo de origem. Confira os valores.</Alert>:
    <p>Sem diferenças nos valores comparáveis. {r.rate?'USD/BRL '+r.rate.toLocaleString('pt-BR',{maximumFractionDigits:8}):'Sem câmbio informado'} · Tarifa {r.fee??0}%</p>}
-  <DataTable label="Custos da cópia" rows={r.lines} rowKey={line=>line.provider} columns={[
+  <DataTable label={label} rows={r.lines} rowKey={line=>line.provider} columns={[
    {key:'provider',header:'Serviço',render:l=><span>{l.provider}{l.recurring?' · recorrente':''}</span>},
    {key:'original',header:'Original',render:l=>l.amount===null?'Sem valor':l.currency+' '+l.amount.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:6})},
    {key:'type',header:'Base',render:l=>l.amount===null?'Pendente':l.basis==='estimate'?'Estimativa':l.amount<0?'Crédito':'Confirmado'},
