@@ -104,6 +104,20 @@ try{
     await form.getByLabel('Meta de vendas em reais').fill('1000');
     await form.getByRole('button',{name:'Salvar meta'}).click();await goals.getByText('50% da meta').waitFor();
    }else assert.equal(await setGoal.count(),0);
+   await p.getByRole('tab',{name:'Demonstrações',exact:true}).click();
+   const demo=p.getByRole('region',{name:'Demonstração por segmento'});await demo.waitFor();
+   const calls=[],observe=r=>{if(r.url().includes('/api/admin/crm')||r.method()!=='GET')calls.push(r.method());};
+   p.on('request',observe);
+   for(const sector of ['Turismo','Varejo','Educação','Serviços','Imobiliário']){
+    await demo.getByRole('combobox',{name:'Segmento da demonstração'}).click();await p.getByRole('option',{name:sector,exact:true}).click();
+    await demo.getByText('Cliente fictício').waitFor();
+    await demo.getByRole('button',{name:'Ver resposta'}).click();await demo.getByRole('button',{name:'Ver venda'}).click();
+    await demo.getByText(/R\$/).first().waitFor();
+    assert.doesNotMatch(await demo.innerText(),/Horizonte Decoração/);
+    await demo.getByRole('button',{name:'Reiniciar roteiro'}).click();
+   }
+   p.off('request',observe);assert.deepEqual(calls,[]);assert.equal(await p.getByRole('button',{name:'Novo lead'}).count(),0);
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await p.goto(web.origin+'/dashboard#resultados');await p.getByRole('heading',{name:'Resultados dos clientes',level:1}).waitFor();await p.getByRole('table',{name:'Resultados por empresa'}).waitFor();
    assert.equal(await p.getByRole('table',{name:'Resultados por empresa'}).getByRole('switch').count(),0,'A tabela de resultados não deve suspender acessos');
    await p.screenshot({path:evidence+'/clients-'+role+'-'+width+'.png'});
