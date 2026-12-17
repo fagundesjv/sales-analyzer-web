@@ -51,7 +51,12 @@ async function scenario(width, enabled) {
       opportunities.push(made); receipts.set(key, made); return json(res, 201, made);
     }
     if (action === "outcome" && req.method === "PUT" && record) {
-      assert.equal(record.legacy, false);
+      if (record.legacy) {
+        assert.equal(record.id, legacy.id);
+        assert.equal(record.status, "won");
+        assert.equal(body.status, "won");
+        assert.equal(body.amountCents, 12025);
+      }
       if (state.stale) {state.stale=false; record.version++;}
       if (body.expectedVersion !== record.version) return json(res, 409, {error:{code:"opportunity_version_conflict", message:"Atualize a negociação antes de continuar."}});
       record.version++; record.status=body.status;
@@ -125,11 +130,32 @@ async function scenario(width, enabled) {
     await page.reload();
     await totals.getByText("1 venda", {exact:true}).waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    // A historical win and a more recent order share the same conversation.
+    const recent = structuredClone(opportunities.slice(1));
+    Object.assign(legacy, {status:"won",version:1,outcome:{status:"won",amountCents:10000,confirmedAt:new Date().toISOString()}});
+    await page.reload();
+    await selected.getByRole("button", {name:"Corrigir valor da venda"}).click();
+    const edit = page.getByRole("dialog", {name:"Corrigir valor da venda"});
+    const save = edit.getByRole("button", {name:"Salvar correção"});
+    assert.equal(await save.isDisabled(), true);
+    assert.equal(await edit.getByRole("checkbox").count(), 0);
+    const field = edit.getByRole("textbox", {name:"Valor da venda do pedido"});
+    await field.fill("0");
+    assert.equal(await save.isDisabled(), true);
+    await field.fill("120,25");
+    await save.click();
+    await edit.waitFor({state:"hidden"});
+    await selected.getByText(/120,25/).waitFor();
+    await totals.getByText(/220,25/).waitFor();
+    assert.deepEqual(opportunities.slice(1), recent);
+    assert.equal(legacy.version, 2);
+    assert.equal(summary().sales, 2);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     state.blocked=true; await page.reload();
     await panel.getByRole("alert").first().waitFor();
     assert.equal(await selected.count(), 0);
     assert.deepEqual(errors, []);
-    console.log(JSON.stringify({width, enabled, sameCustomerTwoWins:true, unknownAmount:true, staleBlocked:true, secondLossPreservesFirst:true, accessRevoked:true}));
+    console.log(JSON.stringify({width, enabled, sameCustomerTwoWins:true, unknownAmount:true, staleBlocked:true, secondLossPreservesFirst:true, legacyAmountCorrected:true, accessRevoked:true}));
   } finally {await context.close(); await fixture.close();}
 }
 try {
