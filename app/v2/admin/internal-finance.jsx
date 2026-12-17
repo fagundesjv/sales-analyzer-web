@@ -6,6 +6,7 @@ import {DetailPage} from '../../../src/ui/os/detail';
 import {useStaffAction,useStaffRead} from '../../../lib/staff-client';
 import {brl,currencyText,currentMonth,monthLabel,shiftMonth} from '../../../lib/internal-console-rules.mjs';
 import {Reading,TextAction} from './parts';
+import {FinanceExport} from './finance-export';
 import {FinanceSync} from './finance-sync';
 import {CostCopy} from './finance-copy';
 import {FinanceDialog} from './internal-finance-dialog';
@@ -59,6 +60,7 @@ export function InternalFinance(){
      {read.error&&<Alert tone="danger" compact>{read.error.message}</Alert>}
      <FxQuote key={'fx-'+current.month} current={current} refresh={read.retry} />
      <FinanceCharts data={data} />
+     <FinanceExport key={'export-'+current.month} current={current} />
      <FinanceSync key={'sync-'+current.month} current={current} enabled={data.automaticConnections} refresh={read.retry} />
      <CostCopy key={current.month} current={current} refresh={read.retry} />
      <ChartCard titleAs="h2" title="Planilha de serviços" description="Valores manuais por mês, com recorrência e indicação de estimativa." footer="As cópias de meses fechados aparecem separadamente em Histórico da V1.">
