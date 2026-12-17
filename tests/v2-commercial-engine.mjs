@@ -15,7 +15,7 @@ async function scenario(width){
   let round=null,actions=[],followups=[],sends=0,internals=0,consents=0;const receiptKeys=new Set();
   let settings={version:0,cadenceMinutes:60,dailyTime:"08:00",windowDays:7,effective:{cadenceMinutes:60,windowDays:7,reason:null},cadences:[5,10,15,30,60,120,360,720,1440].map(minutes=>({minutes,allowed:true,readsAs:minutes})),windows:[1,7,15,30,60,90].map(days=>({days})),coverage:{read:1,total:1},estimate:{measured:false}};
   let touch={version:0,touchDelaysMinutes:[1440,2880,4320]};
-  let policy={connectionId:line.id,version:0,enabled:false,categories:["reply"],timezone:"America/Sao_Paulo",startTime:"08:00",endTime:"18:00",weekdays:[1,2,3,4,5],dailyLimit:20,minGapMinutes:30};
+  let policy={connectionId:line.id,version:0,enabled:false,categories:["followup"],followupWindow:{state:"later",timezone:"America/Sao_Paulo",nextAt:"2026-12-21T12:00:00.000Z"},timezone:"America/Sao_Paulo",startTime:"08:00",endTime:"18:00",weekdays:[1,2,3,4,5],dailyLimit:20,minGapMinutes:30};
   const fixture=await startFixtureWeb(bundle,0,async(req,res,path)=>{
     if(path==="session")return json(res,200,{user,workspace,workspaces:[workspace],capabilities:{opportunities:true,commercialEngine:true,readingSettings:true}});
     assert.equal(req.headers["x-v2-context"],user.id+"/"+workspace.id);
@@ -53,7 +53,7 @@ async function scenario(width){
     if(path==="connections")return json(res,200,{items:[line],nextCursor:null});
     if(path==="connections/"+line.id+"/status")return json(res,200,line);
     if(path.endsWith("/diagnostic-schedule"))return json(res,200,{connectionId:line.id,version:0,enabled:false,localTime:"08:00",timeZone:"America/Sao_Paulo"});
-    if(path==="automation/policies/"+line.id){if(body){assert.equal(body.version,policy.version);consents++;policy={...body,connectionId:line.id,version:policy.version+1};}return json(res,200,policy);}
+    if(path==="automation/policies/"+line.id){if(body){assert.equal(body.version,policy.version);consents++;policy={...body,followupWindow:{state:"missing"},connectionId:line.id,version:policy.version+1};}return json(res,200,policy);}
     return json(res,404,{error:{message:"Indisponível"}});
   });
   const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();page.setDefaultTimeout(12000);await page.addLocatorHandler(page.locator('button[aria-pressed="false"]',{hasText:"O que fazer"}),async()=>{await page.locator('button[aria-pressed="false"]',{hasText:"O que fazer"}).click();}); // Narrow screens keep the reading (orders, suggestion) in the "Leitura da Zoe" pane of the unified Web.
@@ -90,11 +90,21 @@ async function scenario(width){
     await page.getByRole("button",{name:"Salvar periodicidade e período",exact:true}).click();await page.getByText("Periodicidade e período salvos.",{exact:true}).waitFor();assert.equal(settings.windowDays,1);
     await choose("Conversas de qual período","Escolher quantidade de dias");await page.getByLabel("Quantidade de dias da análise",{exact:true}).fill("45");
     await page.getByRole("button",{name:"Salvar periodicidade e período",exact:true}).click();await page.getByText("Últimos 45 dias",{exact:true}).waitFor();assert.equal(settings.windowDays,45);
-    await page.getByLabel("Prazo do toque 1 em minutos",{exact:true}).fill("60");await page.getByRole("button",{name:"Salvar cadência de follow-ups",exact:true}).click();
+    await choose("Unidade do toque 1","Horas");await page.getByLabel("Prazo do toque 1",{exact:true}).fill("1");
+    for(let i=0;i<3;i++)await page.getByRole("button",{name:"Adicionar toque",exact:true}).click();
+    assert.equal(await page.getByRole("button",{name:"Adicionar toque",exact:true}).isDisabled(),true);
+    await page.getByRole("button",{name:"Salvar cadência de follow-ups",exact:true}).click();
     await page.goto(fixture.origin+"/#whatsapps");await page.getByRole("button",{name:"Ver conexão de Linha sintética",exact:true}).click();
     dialog=page.getByRole("dialog",{name:"Linha sintética",exact:true});await dialog.getByRole("switch",{name:"Envio automático da Zoe nesta linha",exact:true}).check();
+    assert.deepEqual(touch.touchDelaysMinutes,[60,2880,4320,5760,7200,8640]);
+    await dialog.getByText(/Próximo horário permitido.*09:00/).waitFor();
+    assert.equal(await dialog.getByRole("checkbox",{name:"Respostas sugeridas",exact:true}).isChecked(),false);
     assert.equal(await dialog.getByRole("button",{name:"Ativar envio automático",exact:true}).isDisabled(),true);assert.equal(consents,0);
-    await dialog.getByRole("checkbox",{name:"Autorizo a Zoe a enviar automaticamente nas condições acima",exact:true}).check();await dialog.getByRole("button",{name:"Ativar envio automático",exact:true}).click();await dialog.getByText("Consentimento e condições salvos.",{exact:true}).waitFor();assert.equal(policy.enabled,true);
+    await dialog.getByRole("checkbox",{name:"Autorizo a Zoe a enviar automaticamente nas condições acima",exact:true}).check();await dialog.getByRole("button",{name:"Ativar envio automático",exact:true}).click();await dialog.getByText("Consentimento e condições salvos.",{exact:true}).waitFor();assert.equal(policy.enabled,true);assert.deepEqual(policy.categories,["followup"]);
+    await dialog.getByText(/Follow-ups bloqueados/).waitFor();
+    const replies=dialog.getByRole("checkbox",{name:"Respostas sugeridas",exact:true});await replies.check();
+    assert.equal(await dialog.getByRole("button",{name:"Salvar condições dos envios",exact:true}).isDisabled(),true);
+    await replies.uncheck();
     await dialog.getByRole("switch",{name:"Envio automático da Zoe nesta linha",exact:true}).uncheck();await dialog.getByRole("button",{name:"Salvar envio automático desligado",exact:true}).click();await dialog.getByText("Desligado. A Zoe só envia automaticamente após sua autorização.",{exact:true}).waitFor();assert.equal(policy.enabled,false);assert.equal(consents,2);
     assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     if(shots)await page.screenshot({path:shots+`/automacao-${width}.png`,fullPage:true});
