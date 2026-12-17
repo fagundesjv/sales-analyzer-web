@@ -24,7 +24,7 @@ const routes = [
   ["GET","proposal-terms"], ["PUT","proposal-terms"],
   ["GET","companies/" + uuid + "/conversations"], ["GET","desk/conversations/" + uuid], ["GET","desk/conversations/" + uuid + "/messages"], ["PUT","desk/conversations/" + uuid + "/favorite"], ["DELETE","desk/conversations/" + uuid + "/favorite"],
   ["GET","overview"], ["GET","runs"], ["GET","runs/" + uuid], ["GET","users"], ["GET","users/" + uuid], ["PATCH","users/" + uuid], ["GET","gains"],
-  ["GET","usage"], ["GET","usage/companies"], ["GET","presence"], ["GET","companies/" + uuid + "/accesses"], ["GET","zoe"],
+  ["GET","usage"], ["GET","usage/companies"], ["GET","usage/support"], ["GET","presence"], ["GET","companies/" + uuid + "/accesses"], ["GET","zoe"],
 ].map(([method, pattern]) => ({method, matches:new RegExp("^" + pattern + "$")}));
 // What each GET may ask for, by route: the name of the filter and what it can be. Nothing else goes to the API.
 const days = list => value => list.includes(value), date = value => /^\d{4}-\d\d-\d\d$/.test(value) && Number.isFinite(Date.parse(value));
@@ -61,6 +61,7 @@ const queryRules = [
   [/^runs$/, {q:text(120), status:only("active","completed","attention"), days:days(["7","14","30"]), companyId:id, page, limit}],
   [/^users$/, {...period, q:text(120), page, account:only("confirmed","pending","blocked"), connection:only("connected","other"), zoe:only("active","inactive"), companyId:id, role:only("manager","seller"),
     sort:only("last_access_desc","last_access_asc","created_desc","created_asc"), signup:only("today","period"), activity:only("period","inactive","never","unmeasured"), focus:only("zoe_review")}],
+  [/^usage\/support$/, {...period}],
   [/^usage$/, {...period, q:text(120), sort:only("focus","completed","name"), page, personId:id}],
   [/^usage\/companies$/, {...period, q:text(120), companyId:id, page}],
   [/^zoe$/, {q:text(120), state:only("acompanhando","parcial","tentando","atrasada","sem_leitura","pausado","desligado","primeira_leitura","bloqueado","atencao"), view:only("pedidos")}],

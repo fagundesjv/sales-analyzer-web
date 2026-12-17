@@ -552,6 +552,12 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
     if (path === "runs" && method === "GET") return json(res, 200, panels_.runsRoute(url));
     const run_ = path.match(/^runs\/([^/]+)$/);
     if (run_ && method === "GET") {const found = panels_.runRoute(run_[1]);return found ? json(res, 200, found) : error(res, 404, "not_found", "Processamento não encontrado.");}
+    if (path === "usage/support" && method === "GET") {
+      if (who.role!=="owner") return error(res,403,"forbidden","Sem acesso.");
+      return json(res,200,{label:"Período selecionado",items:[owner,manager].map((p,i)=>({
+        id:p.id,name:p.name,sessions:i+1,operatingSessions:i,actions:i*3,accounts:1,connectedMs:(i+1)*600000
+      }))});
+    }
     if (path === "usage" && method === "GET") return json(res, 200, people_.usageRoute(url));
     if (path === "usage/companies" && method === "GET") return json(res, 200, people_.usageCompaniesRoute(url));
     if (path === "presence" && method === "GET") return json(res, 200, people_.presenceRoute());

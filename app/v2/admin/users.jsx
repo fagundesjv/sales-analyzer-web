@@ -12,6 +12,7 @@ import {Companies, RiskToGain} from "./users-companies";
 import {CreateUser} from "./users-create";
 import {PeopleGains, UserList} from "./users-list";
 import {Panorama} from "./users-panorama";
+import {SupportUsage} from "./support-usage";
 import {UsageTab} from "./users-usage";
 import {AccessTab} from "./users-access";
 import {Person} from "./person";
@@ -66,7 +67,10 @@ export function Users({session, route}) {
       {period}
       {query === null ? <p className={css.note}>Escolha o primeiro e o último dia do período.</p> : read.error && !data ? <Failed error={read.error} retry={read.retry} /> : !data ? <Loading label="Carregando os usuários…" /> : <>
         {state.tab === "panorama" && <Panorama data={data} state={state} setState={set} />}
-        {state.tab === "uso" && <UsageTab state={state} setState={set} />}
+        {state.tab === "uso" && <>
+          <UsageTab state={state} setState={set} />
+          {role === "owner" && <SupportUsage state={state} />}
+        </>}
         {state.tab === "acessos" && <AccessTab state={state} setState={set} companies={data.companies} presence={presence} />}
         {state.tab === "empresas" && <><RiskToGain gains={gains} state={state} /><Companies data={data} state={state} setState={set} /></>}
         {state.tab === "lista" && <><PeopleGains gains={gains} total={data.insights.total} /><UserList data={data} state={state} setState={set} reading={read.loading} /></>}
