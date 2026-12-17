@@ -36,6 +36,10 @@ try{
     await p.getByRole('button',{name:'Câmbio e orçamento',exact:true}).click();dialog=p.getByRole('dialog');await dialog.locator('#fin-usdBrl').fill('5,25');await dialog.locator('#fin-budget').fill('1500');await dialog.locator('#fin-cardFee').fill('4');await dialog.getByRole('button',{name:'Salvar',exact:true}).click();await dialog.waitFor({state:'hidden'});
     await p.getByLabel('Mês de referência').fill('2024-10');
     const copy=p.getByRole('button',{name:'Importar CSV da V1'});
+    await copy.waitFor();
+    await p.getByRole('button',{name:'Consultar PTAX'}).click();
+    await p.getByText('Média mensal · 01/10/2024 · USD/BRL 5,1234').waitFor();
+    await p.getByText('USD/BRL aplicado · 5,1234 (PTAX)').waitFor();
     const file={name:'exemplo.csv',mimeType:'text/csv',buffer:Buffer.from('Mês;Provedor;Valor original;Moeda;Valor BRL;Base;Fonte;Escopo;Dados até;Atualização;Referência;USD/BRL\n2024-10;servico-teste;-5;BRL;-5;actual;manual;;;;;')};
     for(const existing of [false,true]){
      await copy.click();const box=p.getByRole('dialog',{name:'Conferir custos'});

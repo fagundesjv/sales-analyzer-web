@@ -21,9 +21,10 @@ export function createInternalConsole({json,body,error,staff,companies,gainFor})
   return{total:filtered.length,items:filtered.slice(offset,offset+100).map(work.workDeal),stages,performance,missing:found.filter(d=>!d.nextAction&&!work.workDeal(d).nextTask&&!['won','lost'].includes(d.stage)).length,openAmountCents:String(found.filter(x=>!['won','lost'].includes(x.stage)).reduce((n,x)=>n+Number(x.amountCents??0),0)),due:found.filter(x=>x.nextAction&&x.dueDay&&x.dueDay<=day).length,
    team:staff.filter(p=>p.active&&p.role!=='viewer').map(({id,name})=>({id,name})),clients:{companies:companies.size,users:[...companies.values()].reduce((n,c)=>n+c.crew.length,0),connected:[...companies.values()].filter(c=>c.lines.some(l=>l.status==='connected')).length}};
  }
+ const quotes=new Map();
  function snapshot(from,to){
   const months=[];for(let m=from;m<=to;){
-   const s=settings.get(m)??{version:0,usdBrl:null,budgetCents:null,cardFee:null},convert=(amount,currency)=>currency==='BRL'?amount:s.usdBrl?Math.round(amount*s.usdBrl*(1+(s.cardFee??0)/100)):null;
+   const s=settings.get(m)??{version:0,usdBrl:null,budgetCents:null,cardFee:null},ptax=quotes.get(m)??null,fx=s.usdBrl??ptax?.rate??null,convert=(amount,currency)=>currency==='BRL'?amount:fx?Math.round(amount*fx*(1+(s.cardFee??0)/100)):null;
    const rows=[...services.values()].filter(s=>!s.archived).map(service=>{
     const recent=[...costs.values()].filter(c=>c.service_id===service.id&&c.month.slice(0,7)<=m).sort((a,b)=>b.month.localeCompare(a.month))[0];
     const record=recent&&(recent.month.slice(0,7)===m||recent.recurring)?recent:null;
@@ -31,7 +32,7 @@ export function createInternalConsole({json,body,error,staff,companies,gainFor})
    });
    const es=[...entries.values()].filter(e=>e.day.slice(0,7)===m).map(e=>({...e,brlCents:convert(e.amount_cents,e.currency)})),known=rows.filter(s=>s.record);
    const sum=xs=>xs.some(x=>x.brlCents===null)?null:xs.reduce((n,x)=>n+x.brlCents,0);
-   months.push({month:m,...(imports.has(m)?{costImport:imports.get(m)}:{}),settings:{version:s.version,usdBrl:s.usdBrl,budgetCents:s.budgetCents,cardFee:s.cardFee,budgetFrom:s.budgetCents===null?null:m,manual:{usdBrl:s.usdBrl,budgetCents:s.budgetCents,cardFee:s.cardFee}},services:rows,entries:es,totals:{costsCents:sum(known),actualCents:sum(known.filter(s=>s.record.basis==='actual')),estimatedCents:sum(known.filter(s=>s.record.basis==='estimate')),revenueCents:sum(es.filter(e=>e.direction==='revenue'&&e.status==='paid')),paidExpensesCents:sum(es.filter(e=>e.direction==='expense'&&e.status==='paid')),missingServices:rows.filter(s=>!s.record).length,missingFx:known.some(s=>s.brlCents===null)}});
+   months.push({month:m,...(imports.has(m)?{costImport:imports.get(m)}:{}),settings:{version:s.version,usdBrl:fx,ptax,fxSource:s.usdBrl?'manual':ptax?'ptax':'missing',budgetCents:s.budgetCents,cardFee:s.cardFee,budgetFrom:s.budgetCents===null?null:m,manual:{usdBrl:s.usdBrl,budgetCents:s.budgetCents,cardFee:s.cardFee}},services:rows,entries:es,totals:{costsCents:sum(known),actualCents:sum(known.filter(s=>s.record.basis==='actual')),estimatedCents:sum(known.filter(s=>s.record.basis==='estimate')),revenueCents:sum(es.filter(e=>e.direction==='revenue'&&e.status==='paid')),paidExpensesCents:sum(es.filter(e=>e.direction==='expense'&&e.status==='paid')),missingServices:rows.filter(s=>!s.record).length,missingFx:known.some(s=>s.brlCents===null)}});
    const next=new Date(m+'-01T12:00:00Z');next.setUTCMonth(next.getUTCMonth()+1);m=next.toISOString().slice(0,7);
   }return{from,to,months,source:'v2_records',automaticConnections:false};
  }
@@ -69,6 +70,10 @@ export function createInternalConsole({json,body,error,staff,companies,gainFor})
    }
    const made={priority:'normal',source:'',tags:[],description:'',expectedDay:null,closedAt:null,...old,...b,id:id??randomUUID(),amountCents:b.amountCents===null?null:String(b.amountCents),companyName:b.companyId?companies.get(b.companyId)?.name:null,responsibleName:staff.find(p=>p.id===b.responsibleId)?.name??null,manualStage:b.stage,stage:b.companyId&&['new','contact','proposal'].includes(b.stage)?'account_created':b.stage,version:(old?.version??0)+1,createdAt:old?.createdAt??stamp(),updatedAt:stamp()};
    deals.set(made.id,made);if(!activities.has(made.id))activities.set(made.id,[]);json(res,id?200:201,made);return true;
+  }
+  if(path==='finance/ptax'&&req.method==='POST'){
+   const {month}=await body(req),quote={date:month+'-01',rate:5.1234,kind:'monthly_average'};
+   quotes.set(month,quote);json(res,200,quote);return true;
   }
   if(path==='finance/import'&&req.method==='POST'){
    const b=await body(req);
