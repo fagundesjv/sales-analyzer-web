@@ -1,6 +1,6 @@
 "use client";
 import {useEffect, useState} from "react";
-import {Badge, BarChart, Card, ChartCard, ChartFigures, Drawer, IconTile, Meter, Select, StatCard, Tabs} from "@content-ventures/design-system/v3";
+import {Badge, BarChart, ButtonLink, Card, ChartCard, ChartFigures, Drawer, IconTile, Meter, Select, StatCard, Tabs} from "@content-ventures/design-system/v3";
 import {Activity, ArrowUpRight, AudioLines, CircleDollarSign, Clock3, FileText, ImageIcon, Link2, ListOrdered, MessageSquareText, RefreshCw, SearchX, Sparkles, Tags} from "lucide-react";
 import {DetailPage} from "../../../src/ui/os/detail";
 import {EmptyState} from "../../../src/ui/os/empty-state";
@@ -156,7 +156,7 @@ export function Motor({route: hash}) {
   const verdict = read.data ? verdictOf(healthOf(read.data)) : null;
   return <DetailPage icon={Activity} title="Motor da Zoe" status={verdict ? <Badge tone={verdict.tone} dot size="sm">{verdict.word}</Badge> : null}
     description={read.data ? "Atualizado às " + clock(read.data.at) + " · se atualiza a cada minuto" : "Como a IA da Zoe está trabalhando agora"}
-    actions={<IconAction type="button" aria-label="Atualizar o motor" disabled={read.loading} onClick={read.retry}><RefreshCw size={15} aria-hidden="true" /></IconAction>}
+    actions={<><ButtonLink href="/#central-ia" variant="secondary" size="sm">Central de IA</ButtonLink><IconAction type="button" aria-label="Atualizar o motor" disabled={read.loading} onClick={read.retry}><RefreshCw size={15} aria-hidden="true" /></IconAction></>}
     tabs={<div className={css.tabs}><Tabs label="Seções do motor" size="sm" value={tab} items={motorTabs.map(x => ({value:x.id, label:x.label}))} onChange={value => {window.location.hash = value ? callsHash({}) : "zoe/motor";}} /></div>}>
     {tab === "chamadas" ? <Calls params={here.params} /> : <Now span={span} setSpan={setSpan} read={read} />}
   </DetailPage>;

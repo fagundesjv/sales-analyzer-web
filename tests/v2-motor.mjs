@@ -15,6 +15,7 @@ try {
     await p.goto(web.origin + "/dashboard#zoe/motor");
     await p.getByRole("heading", {name:"Sem permissão", level:1}).waitFor();
     assert.equal(await p.getByRole("link",{name:"Motor da Zoe"}).count(),0);
+    assert.equal(await p.getByRole("link",{name:"Central de IA"}).count(),0);
     assert.equal(await p.getByRole("region",{name:"Saúde agora"}).count(),0);
   } finally {await viewer.close();}
   for (const viewport of [{width:1440, height:900}, {width:390, height:780}]) {
@@ -43,6 +44,12 @@ try {
       await list.getByRole("listitem").nth(50).waitFor();
       assert.equal(await p.getByRole("link", {name:"Motor da Zoe"}).getAttribute("aria-current"), "page");
     }
+    const central = p.getByRole("link",{name:"Central de IA",exact:true});
+    assert.equal(await central.getAttribute("href"),"/#central-ia");
+    const box = await central.boundingBox();
+    assert.ok(box && box.x >= 0 && box.x+box.width <= viewport.width);
+    await central.click();
+    await p.waitForURL(web.origin+"/#central-ia");
     assert.deepEqual(errors, []);
     await ctx.close();
   }
