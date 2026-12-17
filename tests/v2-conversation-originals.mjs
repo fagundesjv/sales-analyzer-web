@@ -60,7 +60,8 @@ try{
       state.failed=false;await p.goto(web.origin+'/#entrada/todos/'+id);
       const log=p.getByRole('region',{name:'Mensagens da conversa'});
       const audio=log.getByLabel('Ouvir áudio da conversa');
-      await audio.first().waitFor();assert.equal(await audio.count(),2,'Incoming and outgoing audios retain their own players');
+      // The two sources load independently. Wait for both before counting and playing them.
+      await audio.nth(1).waitFor();assert.equal(await audio.count(),2,'Incoming and outgoing audios retain their own players');
       for(const player of await audio.all()){
         await player.scrollIntoViewIfNeeded();
         assert.equal(await player.getAttribute('controls'),'');
