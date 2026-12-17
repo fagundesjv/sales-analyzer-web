@@ -56,6 +56,7 @@ import {CentralAi} from "./central-ai";
 import {CommercialSettings} from "./commercial-settings";
 import {ReadingSettings} from "./reading-settings-panel";
 import {MemoryContext} from "./memory-context";
+import {useSalesTheme} from "../../lib/use-sales-theme";
 import {LineAlert} from "./line-alert";
 import {ReadingBanner} from "./reading-banner";
 import {CommercialInbox} from "./commercial-inbox";
@@ -244,7 +245,7 @@ function CustomerSales() {
   const [epoch, setEpoch] = useState(0);
   const [session, setSession] = useState(undefined);
   const [route, setRoute] = useState("entrada");
-  const [dark, setDark] = useState(false);
+  const [dark, changeTheme] = useSalesTheme();
   const [signingUp, setSigningUp] = useState(false);
   const initial = useV2Read(session === undefined ? "session" : null, undefined, epoch);
   useEffect(() => {
@@ -259,7 +260,6 @@ function CustomerSales() {
     const signing = isSignupPath(window.location.pathname);
     setSigningUp(signing);
     if (signing) askSignupStatus();
-    setDark(localStorage.getItem("sales-v2-integrated-theme") === "dark");
     window.addEventListener("hashchange", changeRoute);
     window.addEventListener(sessionEvent, resync);
     const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(sessionEvent) : null;
@@ -281,7 +281,7 @@ function CustomerSales() {
         showCompanies={() => {setSession(undefined);setEpoch(v => v + 1);jump("empresa");}} /> :
         session ? (() => {
           const workspace = <Workspace key={[session.user.id,session.workspace.id,session.workspace.role].join("/")} session={session} onSession={setSession}
-            route={route} dark={dark} changeTheme={() => {localStorage.setItem("sales-v2-integrated-theme", dark ? "light" : "dark"); setDark(!dark);}} />;
+            route={route} dark={dark} changeTheme={changeTheme} />;
           return session.support ? <div style={{"--sales-support-bar":"36px"}}><SupportBar session={session} />{workspace}</div> : workspace;
         })() :
         session === null ? supportTab() ? <SupportEnded /> : route === "recuperar" ? <PasswordRecovery /> :
@@ -299,6 +299,6 @@ export function IntegratedSales() {
     if (moved) window.history.replaceState(window.history.state, "", moved);
     setStaff(isStaffPath(window.location.pathname));
   }, []);
-  if (staff === null) return <div className={gate.gate} data-sales-mode="integrated"><LoadingSurface full /></div>;
+  if (staff === null) return <ThemeV3 className={skin.brand} mode="dark"><div className={gate.gate} data-sales-mode="integrated"><LoadingSurface full /></div></ThemeV3>;
   return staff ? <StaffApp /> : <CustomerSales />;
 }

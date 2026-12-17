@@ -307,8 +307,7 @@ async function scenario(role,width) {
     state.catalog=false;
     if(role==="manager" && width===390) {
       await open("catalogo","Seu catálogo começa aqui");
-      await page.getByRole("switch",{name:"Tema escuro"}).click();
-      assert.equal(await page.getByRole("switch",{name:"Tema escuro"}).getAttribute("aria-checked"),"true");
+      assert.equal(await page.locator(".sales-theme-switch").first().getAttribute("aria-checked"),"true");
       assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('[data-color-scheme="dark"]')).backgroundColor),"rgb(0, 0, 0)");
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       if(shots) await page.screenshot({path:shots+"/vazio-manager-catalogo-dark-390.png",animations:"disabled"});
@@ -319,7 +318,6 @@ async function scenario(role,width) {
     const visible = text => page.getByText(text,{exact:true}).first().waitFor();
     const clickLink = label => page.getByRole("link",{name:label,exact:true}).last().click();
     const button = label => page.getByRole("button",{name:label,exact:true});
-    if(role==="manager" && width===390) await page.getByRole("switch",{name:"Tema escuro"}).click();
     await open("oportunidades","Acompanhe suas primeiras negociações");
     await page.locator('[data-preview="deals"]').waitFor();
     await clickLink(channelAction);
