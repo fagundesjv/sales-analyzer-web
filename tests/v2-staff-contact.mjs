@@ -20,6 +20,16 @@ async function check(width,who){
     await page.getByRole("heading",{name:"Visão geral",level:1}).waitFor();
     await page.goto(web.origin+"/dashboard#usuarios/"+customer.id+"/seguranca");
     const security=page.getByRole("region",{name:"Segurança da conta"});await security.waitFor();
+    await security.getByText("Desvincular de uma empresa",{exact:true}).waitFor();
+    await security.getByText("Excluir a identidade",{exact:true}).waitFor();
+    assert.equal(await security.getByRole("button",{name:/Excluir/}).count(),0);
+    if(who!=="viewer"){
+      await security.getByRole("button",{name:"Suspender",exact:true}).click();
+      const confirm=page.getByRole("dialog");
+      await confirm.getByText(/sessões encerradas em todas as empresas/).waitFor();
+      assert.equal(await confirm.getByRole("button",{name:"Suspender",exact:true}).isDisabled(),true);
+      await page.keyboard.press("Escape");await confirm.waitFor({state:"detached"});
+    }
     const action=security.getByRole("button",{name:"Corrigir cadastro"});
     if(who==="owner"){
       await action.click();

@@ -57,6 +57,7 @@ function RemoveDialog({person, company, close, done}) {
   return <ResponsiveDialog open size="sm" title={"Tirar " + person.name + " da " + company.name} onClose={close}>
     <form className={css.dialog} onSubmit={event => {event.preventDefault();action.run("companies/" + company.id + "/people/" + person.id + "/removal", "POST", {reason:reason.trim(), keepConnected:keep}, done);}}>
       <p>{person.name} perde o acesso à {company.name} e deixa de atender pelas linhas dela.</p>
+      <p>As outras empresas, o histórico e a identidade são preservados. Confira os números antes de confirmar a desvinculação.</p>
       {!read.data ? (read.error ? <Failed error={read.error} retry={read.retry} /> : <Loading />) : own.length === 0 ? <p>Nenhum número do vendedor será desconectado.</p> :
         <fieldset className={css.checks}><legend>Números que serão desconectados. Marque os que ficam conectados.</legend>
           {own.map(line => <label key={line.id} className={css.choice}><input type="checkbox" checked={keep.includes(line.id)} onChange={event => setKeep(old => event.target.checked ? [...old, line.id] : old.filter(x => x !== line.id))} /><span>{line.name} <small>manter conectado</small></span></label>)}</fieldset>}
@@ -71,7 +72,7 @@ function SuspendDialog({person, returning, close, done}) {
   const action = useStaffAction(), [reason, setReason] = useState("");
   return <ResponsiveDialog open size="sm" title={(returning ? "Devolver " : "Suspender ") + person.name} onClose={close}>
     <form className={css.dialog} onSubmit={event => {event.preventDefault();action.run("people/" + person.id + (returning ? "/return" : "/suspension"), "POST", {reason:reason.trim()}, done);}}>
-      <p>{returning ? person.name + " volta a poder entrar, em todas as empresas." : person.name + " cai na hora e não entra em nenhuma empresa até ser devolvida. Continua contando acesso."}</p>
+      <p>{returning ? person.name + " volta a poder entrar, em todas as empresas." : person.name + " terá as sessões encerradas em todas as empresas. Os vínculos, o histórico e os acessos contratados são mantidos. Para reverter, use Devolver."}</p>
       <Why value={reason} onChange={setReason} />
       {action.error && <Alert tone="danger" role="alert" compact>{action.error}</Alert>}
       <Buttons pending={action.pending} disabled={reason.trim().length < 3} submit={returning ? "Devolver" : "Suspender"} close={close} />
