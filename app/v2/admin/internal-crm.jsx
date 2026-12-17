@@ -8,6 +8,7 @@ import {can} from '../../../lib/staff-rules.mjs';
 import {brl,crmStages} from '../../../lib/internal-console-rules.mjs';
 import {crmQuery,dateLabel,dueState,nextWork,taskKinds,taskPayload} from '../../../lib/crm-work-rules.mjs';
 import {Reading} from './parts';
+import {SignupLinks} from './crm-signup';
 import {DealDialog} from './internal-crm-dialog';
 import {CrmPipeline} from './crm-pipeline';
 import {CrmSummary} from './crm-summary';
@@ -50,6 +51,7 @@ export function InternalCrm({session}){
   tabs={<Tabs label="Visões do CRM" value={view} onChange={setView} items={[{value:'board',label:'Pipeline',icon:Columns3},{value:'list',label:'Lista',icon:List},{value:'agenda',label:'Agenda',icon:CalendarDays},{value:'performance',label:'Resultados',icon:ChartColumn}]} />}>
   {selected&&<DealDialog key={selected} id={selected} team={team} staffId={session.staff.id} writable={writable} close={()=>setSelected(null)} done={()=>{setSelected(null);read.retry();}} onChanged={read.retry} />}
   <div className={css.workspace}>
+   {writable&&<SignupLinks signupRef={read.data?.signupRef} />}
    <div className={css.filters}><label>Buscar no CRM<Input type="search" value={f.q} onChange={e=>set('q',e.target.value)} maxLength={120} placeholder="Empresa, contato, origem ou etiqueta" /></label><label>Responsável<Select label="Responsável" value={f.responsible} onChange={v=>set('responsible',v)} options={[{value:'',label:'Toda a equipe'},{value:'none',label:'Sem responsável'},...team.map(p=>({value:p.id,label:p.name}))]} /></label>{view!=='agenda'&&<><label>Etapa<Select label="Etapa" value={f.stage} onChange={v=>set('stage',v)} options={[{value:'',label:'Todas as etapas'},...crmStages]} /></label><label>Prioridade<Select label="Prioridade no quadro" value={f.priority} onChange={v=>set('priority',v)} options={[{value:'',label:'Todas'},{value:'high',label:'Alta prioridade'},{value:'normal',label:'Normal'}]} /></label></>}</div>
    {view==='agenda'?<Agenda q={f.q} responsible={f.responsible} writable={writable} open={setSelected} />:<>
     <div className={css.focusRow}>{[{value:'',label:'Todas'},{value:'overdue',label:'Atrasadas'},{value:'today',label:'Para hoje'},{value:'missing',label:'Sem próximo passo'}].map(item=><Button key={item.value} size="sm" variant={f.focus===item.value?'primary':'secondary'} onClick={()=>set('focus',item.value)}>{item.label}</Button>)}<Checkbox label="Ver negociações arquivadas" checked={f.archived} onChange={e=>set('archived',e.target.checked)} /></div>

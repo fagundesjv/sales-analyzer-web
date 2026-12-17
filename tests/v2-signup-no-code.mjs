@@ -20,7 +20,8 @@ try {
   for (const look of ["padrao", "conversa", "frase"]) {
     const width = look === "frase" ? 1440 : 390, t = await open(web, width), {page, posts} = t, w = words[look];
     const step = name => page.locator(`[data-look="${look}"][data-step="${name}"]`).waitFor({state:"attached"}), send = name => page.getByRole("button", {name, exact:true}).filter({visible:true}).first();
-    await page.goto(web.origin + link(look));await step("email");
+    const ref="792ea7b3-16b4-46ee-9c2e-551d2e2eede3";
+    await page.goto(web.origin + link(look)+(look==="conversa"?"?ref=desconhecido":"?ref="+ref));await step("email");
     await page.locator("#nome").fill("Ana Prado");await page.locator("#email").fill("ana-sem-codigo-" + look + "@example.test");await send(w.email).click();
     // The next screen is the account: the company and the password; a code box is never on the way.
     await step("account");assert.equal(await page.locator("[autocomplete=one-time-code]").count(), 0, look + ": sem a caixa do código");
@@ -29,6 +30,8 @@ try {
     await page.locator("#empresa").fill("Casa Sem Codigo " + look);await page.locator("#senha").fill("demonstracao1");await send(w.account).click();
     await page.waitForFunction(() => !document.querySelector("#senha"), null, {timeout:15000});
     const made = posts.find(x => x.path === "complete");assert.ok(made, look + ": a conta foi criada");assert.equal("termsVersion" in made.body, false, look + ": sem versão de termos");
+    assert.equal(made.body.signupRef,look==="conversa"?undefined:ref);
+    assert.equal(web.control.last.signupRef,made.body.signupRef);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), look + " ultrapassa " + width);
     await t.close();
   }

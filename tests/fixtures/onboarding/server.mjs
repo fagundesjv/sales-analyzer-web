@@ -355,7 +355,7 @@ export async function startOnboarding(bundle,{port=0,host="onboarding.localhost"
     if(path==="signup/complete"){
       const data=await body(req),open=signups.get(data.email),is=word=>new RegExp("^"+word,"i").test(data.companyName);
       control.last=data;
-      if(!strict(data,["email","proof","password","name","companyName",...(control.termsVersion?["termsVersion"]:[])],["visitor","experience"]) || data.companyName.length>100 || data.name.length>100 || Buffer.byteLength(data.password)>72)return error(res,400,"invalid_request","Pedido inválido.");
+      if(!strict(data,["email","proof","password","name","companyName",...(control.termsVersion?["termsVersion"]:[])],["visitor","experience","signupRef"]) || data.companyName.length>100 || data.name.length>100 || Buffer.byteLength(data.password)>72)return error(res,400,"invalid_request","Pedido inválido.");
       if(!control.open || is("fechado"))return error(res,409,"signup_closed","Cadastro fechado.");
       if(!open || open.proof!==data.proof || is("prova vencida"))return error(res,400,"signup_invalid_proof","Confirme o e-mail de novo.");
       const once=word=>is(word) && !open[word] && (open[word]=true);

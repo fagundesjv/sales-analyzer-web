@@ -3,6 +3,7 @@ import {createCommercialWork} from './crm-work.mjs';
 import {createClientTargets} from './client-targets.mjs';
 import {randomUUID} from 'node:crypto';
 export function createInternalConsole({json,body,error,staff,companies,gainFor}){
+ const links=new Map(staff.map(p=>[p.id,randomUUID()]));
  const deals=new Map(),activities=new Map(),services=new Map(),entries=new Map(),settings=new Map(),costs=new Map();
  const stamp=()=>new Date().toISOString(),month=stamp().slice(0,7),day=stamp().slice(0,10),seller=staff.find(p=>p.role==='account_manager');
  const d={id:randomUUID(),title:'Horizonte Decoração',contact:'Clara (exemplo)',email:'clara@example.test',phone:'',companyId:null,companyName:null,stage:'proposal',manualStage:'proposal',amountCents:'149000',responsibleId:seller.id,responsibleName:seller.name,nextAction:'Retomar apresentação',dueDay:day,lostReason:'',archived:false,version:1,createdAt:stamp(),updatedAt:stamp()};
@@ -40,7 +41,7 @@ export function createInternalConsole({json,body,error,staff,companies,gainFor})
   if(path.startsWith('client-invoices')&&who.role==='viewer'){deny();return true;}
   if(req.method!=='GET'&&who.role==='viewer'){deny();return true;}
   if(await work.handle(req,res,path,url,who)||await targets.handle(req,res,path,url,who))return true;
-  if(path==='crm'&&req.method==='GET'){json(res,200,list(url.searchParams));return true;}
+  if(path==='crm'&&req.method==='GET'){json(res,200,{...list(url.searchParams),...(who.role==='viewer'?{}:{signupRef:links.get(who.id)})});return true;}
   const match=/^crm(?:\/([^/]+)(\/activities)?)?$/.exec(path);
   if(match){
    const id=match[1],old=deals.get(id);

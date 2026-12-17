@@ -25616,6 +25616,7 @@
       "InternalCrmList": {
         "type": "object",
         "properties": {
+          "signupRef": {"type": "string", "format": "uuid", "description": "Referência de cadastro da própria pessoa da equipe comercial."},
           "items": {"type": "array", "items": {"$ref": "#/components/schemas/InternalCrmDeal"}},
           "total": {"type": "integer"},
           "stages": {"type": "object", "additionalProperties": {"type": "integer"}},
