@@ -26,6 +26,7 @@ import {ConnectedInbox} from "./inbox";
 import {ConnectedZoe, ZoeHistory} from "./zoe";
 import {BudgetUsage,MonthlySales} from "./budget-usage";
 import {AcceptInvitation, InviteSeller} from "./invitations";
+import {CustomerHelp} from "./customer-help";
 import {PersonalProfile} from "./personal-profile";
 import {CompanyProfile} from "./company-profile";
 import {ZoeConfig} from "./zoe-config";
@@ -67,7 +68,7 @@ import {CommercialSales} from "./commercial-sales";
 // The team's pages are another app: they are only fetched where the team's address is opened.
 const StaffApp = dynamic(() => import("./admin/staff-app").then(m => m.StaffApp), {ssr:false});
 const titles = Object.fromEntries(settingsSections.map(x => [x.id, x.title]));
-Object.assign(titles, {perfil:"Meu perfil",performance:"Performance", dashboard:"Resultados", radar:"Radar", oportunidades:"Negociações",
+Object.assign(titles, {ajuda:"Ajuda e tour",perfil:"Meu perfil",performance:"Performance", dashboard:"Resultados", radar:"Radar", oportunidades:"Negociações",
   entrada:"Conversas", conversa:"Conversa", tarefas:"Retornos", chat:"Chat da Zoe", zoe:"Chat da Zoe",
   resultados:"Ganhos", diagnosticos:"Configuração da Zoe", crm:"Pipeline comercial", alertas:"Alertas","raio-x":"Raio-X comercial",tv:"TV da operação"});
 const jump = where => { window.location.hash = where; };
@@ -212,6 +213,7 @@ function Pages({session, onSession, route, dark, changeTheme, context, account, 
   else if (page === "whatsapps" && session.capabilities?.lines === true) content = <ConnectedLines key={page} session={session} context={context} />;
   else if (page === "whatsapps") content = <ConnectedChannels key={page}
     session={session} context={context} connections={connections} />;
+  else if (page === "ajuda" && !session.support) content = <CustomerHelp context={context} manager={isManager}/>;
   else if (page === "perfil" && session.capabilities?.personalProfile && !session.support) content = <PersonalProfile context={context}
     onSaved={({name,email})=>{announceSessionChange();onSession({...session,user:{...session.user,name,email}});}}
     onRecover={()=>logout.run("auth/session","DELETE",undefined,()=>{announceSessionChange();jump("recuperar");onSession(null);})}/>;
@@ -237,7 +239,7 @@ function Pages({session, onSession, route, dark, changeTheme, context, account, 
     <title>{title + " · Sales Analyzer"}</title>
     {logout.error && <p role="alert">{logout.error}</p>}<LineAlert key={context} context={context} page={page} session={session} />
     <ReadingBanner key={"reading/"+context} context={context} page={page} />{content}
-    <ResultTour page={page} context={context} />
+    {!session.support && <ResultTour page={page} context={context} record={session.capabilities?.onboarding===true} />}
   </SalesFrame>;
 }
 

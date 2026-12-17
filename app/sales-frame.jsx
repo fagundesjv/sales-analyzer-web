@@ -298,6 +298,7 @@ export function SalesFrame({
         id: "conta",
         label: "Conta",
         items: [
+          ...(live&&!live.session.support?[{id:"ajuda",label:"Ajuda e tour",icon:BookOpen,href:"#ajuda"}]:[]),
           ...(personal ? [{id:"perfil",label:"Meu perfil",icon:Users,href:"#perfil"}] : []),
           { id: "tema", label: "Tema escuro", icon: dark ? Moon : Sun, detail: dark ? "Ligado" : "Desligado", onSelect: changeTheme },
           ...(live ? [{ id: "sair", label: "Sair da conta", icon: LogOut, onSelect: live.logout, danger: true }] : []),
@@ -345,6 +346,7 @@ export function SalesFrame({
               {
                 label: live?.session.workspace.name || "Conta",
                 items: [
+                  ...(live&&!live.session.support?[{label:"Ajuda e tour",icon:BookOpen,onSelect:()=>go("ajuda")}]:[]),
                   ...(personal ? [{label:"Meu perfil",icon:Users,onSelect:()=>go("perfil")}] : []),
                   ...(live ? [{label:"Sair da V2", icon:Users, onSelect:live.logout}] : []),
                   {
