@@ -2,7 +2,7 @@
 import {useState} from "react";
 import {Activity, CalendarDays, ChevronLeft, ChevronRight, LockKeyhole} from "lucide-react";
 import {Alert, Badge, Button, ButtonLink, IconButton} from "@content-ventures/design-system/v3";
-import {DetailPage} from "../../src/ui/os/detail";
+import {DetailPage,DetailSection} from "../../src/ui/os/detail";
 import {EmptyState} from "../../src/ui/os/empty-state";
 import {useV2Read} from "../../lib/v2-client";
 import {SellerUsage} from "./seller-usage";
@@ -91,18 +91,24 @@ export function BudgetUsage({session,context}) {
   const currentMonth = new Date().toISOString().slice(0,7);
   const [period,setPeriod] = useState(currentMonth);
   const manager = session.workspace.role === "manager";
-  const individual = session.capabilities?.settings?.sellerUsage === true;
   const usage = useV2Read(manager ? "budget/usage?period=" + period : null,context,0,"budget/usage");
-  const ready = usage.data && !readingIssue(usage.data,period,session.workspace.id);
-  return <DetailPage title={manager || !individual ? "Uso" : "Meu uso"} icon={Activity}
-    actions={(manager || individual) && <MonthPicker value={period} max={currentMonth} onChange={setPeriod} />}>
+  return <DetailPage title="Uso de análises" icon={Activity}>
+    {manager && <div><MonthPicker value={period} max={currentMonth} onChange={setPeriod} /></div>}
     {manager ? <ReadState read={usage}>{data => <UsageResult data={data} period={period}
       currentMonth={currentMonth} workspaceId={session.workspace.id} showCurrent={() => setPeriod(currentMonth)} />}</ReadState> :
-      !individual && <EmptyState icon={LockKeyhole} size="page" preview="usage" title="Uso disponível para gestores"
-        description="O gestor acompanha o consumo da empresa. Você pode seguir para o seu trabalho no Dashboard."
-        action={<ButtonLink href="#dashboard" variant="primary">Abrir Dashboard</ButtonLink>} />}
-    {individual && <SellerUsage key={period} period={period} context={context} session={session}
-      past={period < currentMonth} showCurrent={() => setPeriod(currentMonth)}
-      quiet={manager && (!ready || isIdle(usage.data))} />}
+      <EmptyState icon={LockKeyhole} size="page" preview="usage" title="Uso disponível para gestores"
+        description="O gestor acompanha o consumo de análises da empresa."
+        action={<ButtonLink href="#performance" variant="primary">Ver minha performance</ButtonLink>} />}
+    {manager && <ButtonLink href="#performance" variant="ghost">Ver atividade e vendas da equipe</ButtonLink>}
   </DetailPage>;
+}
+
+export function MonthlySales({session,context}){
+  const currentMonth=new Date().toISOString().slice(0,7);
+  const [period,setPeriod]=useState(currentMonth);
+  return <DetailSection title="Ganhos por mês">
+    <MonthPicker value={period} max={currentMonth} onChange={setPeriod}/>
+    <SellerUsage key={period} period={period} context={context} session={session}
+      past={period<currentMonth} showCurrent={()=>setPeriod(currentMonth)}/>
+  </DetailSection>;
 }

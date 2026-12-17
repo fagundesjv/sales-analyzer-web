@@ -85,7 +85,8 @@ async function exercise(role,width,dark){
     }
     const members=page.getByRole("table",{name:"Ganhos registrados e confirmados no mês"});
     if(role==="manager"){
-      await members.waitFor();
+      assert.equal(await members.count(),0);
+      await route("performance");await members.waitFor();
       const pager=page.getByRole("navigation",{name:"Paginação de pessoas"}),amounts=[];
       for(;;){
         const rows=await members.locator("tbody tr").allInnerTexts();
@@ -194,9 +195,9 @@ async function exercise(role,width,dark){
       const recorded="**/api/v2/usage/sellers?*",ganhos=page.getByRole("heading",{name:"Ganhos registrados pela equipe"});
       assert.equal(await ganhos.count(),0);
       await page.route(recorded,r=>r.fulfill({status:503,json:{error:{code:"temporarily_unavailable",message:"Leitura indisponível."}}}));
-      await page.reload();await ganhos.waitFor();await exact("Leitura indisponível.").waitFor();
-      await page.unroute(recorded);await btn("Tentar novamente").click();await ganhos.waitFor({state:"detached"});
-      await exact("Nenhuma análise neste mês").waitFor();
+      await route("performance");await ganhos.waitFor();await exact("Leitura indisponível.").waitFor();
+      await page.unroute(recorded);await btn("Tentar novamente").last().click();await exact("Leitura indisponível.").waitFor({state:"detached"});
+      await route("uso");await exact("Nenhuma análise neste mês").waitFor();
       await route("catalogo");await emptyScale("Seu catálogo começa aqui","Adicionar primeiro item");
       await emptyScale("Seu catálogo começa aqui","Importar itens");
       const tone=name=>btn(name).evaluate(el=>getComputedStyle(el).backgroundColor);

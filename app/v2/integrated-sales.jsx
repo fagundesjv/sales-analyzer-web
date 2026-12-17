@@ -24,7 +24,7 @@ import {ConnectedChannels} from "./channels";
 import {ConnectedReturns} from "./seller-work";
 import {ConnectedInbox} from "./inbox";
 import {ConnectedZoe, ZoeHistory} from "./zoe";
-import {BudgetUsage} from "./budget-usage";
+import {BudgetUsage,MonthlySales} from "./budget-usage";
 import {AcceptInvitation, InviteSeller} from "./invitations";
 import {CompanyProfile} from "./company-profile";
 import {ZoeConfig} from "./zoe-config";
@@ -214,8 +214,12 @@ function Pages({session, onSession, route, dark, changeTheme, context, account, 
   else if (page === "empresa" || page === "ajustes") content = <Company session={session} context={context}
     onSwitch={value => {announceSessionChange(); jump("empresa"); onSession(value);}} />;
   else if ((page === "config-zoe" || page === "diagnosticos") && session.capabilities?.readingSettings === true) content = <ZoeConfig session={session} context={context} />;
-  else if (page === "uso") content = <BudgetUsage session={session} context={context} />;
-  else if (page === "performance") content = <DetailPage title="Performance"><PerformanceView context={context} /></DetailPage>;
+  else if (page === "uso" && (isManager || !session.capabilities?.settings?.sellerUsage)) content = <BudgetUsage session={session} context={context} />;
+  else if (page === "performance" || page === "uso") content = <DetailPage icon={ChartColumn} title={isManager?"Performance":"Minha performance"}
+    actions={isManager&&<ButtonLink variant="secondary" href="#uso">Uso de análises</ButtonLink>}>
+    <PerformanceView context={context} />
+    {session.capabilities?.settings?.sellerUsage && <MonthlySales session={session} context={context}/>}
+  </DetailPage>;
   else if (page === "equipe") content = isManager && uuid.test(detail || "") ? <MemberSheet id={detail} context={context} /> : <ConnectedTeam session={session} context={context} />;
   else if (page === "crm") content = <ConnectedPipeline session={session} context={context} />;
   else if (page === "alertas") content = <ConnectedAlerts session={session} context={context} />;

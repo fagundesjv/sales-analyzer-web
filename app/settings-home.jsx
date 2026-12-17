@@ -24,8 +24,8 @@ export const settingsSections = [
     terms: "avisos alerta risco perda desconexão notificação e-mail" },
   { id: "catalogo", title: "Produtos e serviços", icon: Package, group: "Operação",
     terms: "catálogo preço estoque disponibilidade reposição cadastro" },
-  { id: "uso", title: "Uso", icon: Activity, group: "Uso e cobrança",
-    terms: "atividade consumo utilização por usuário empresa tempo foco atendimentos" },
+  { id: "uso", title: "Uso de análises", icon: Activity, group: "Uso e cobrança",
+    terms: "análises consumo franquia saldo limite mensal disponibilidade" },
   { id: "plano", title: "Plano e créditos", icon: Wallet, group: "Uso e cobrança",
     terms: "mensalidade assinatura licença seat IA crédito franquia limite saldo consumo recarga implementação cobrança preço vendedor" },
 ];

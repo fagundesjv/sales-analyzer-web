@@ -2,6 +2,7 @@
 // Resultados › Performance (the V1's "Uso", owner 30/11): the time each person used the platform against the time in Zoe's
 // Focus, the conversations opened in Focus and the sales registered, day by day. A seller sees only themself.
 import {useState} from "react";
+import {DetailRows} from "../../src/ui/os/detail";
 import {Avatar} from "@content-ventures/design-system/v3";
 import {Clock3, Target, CheckCheck} from "lucide-react";
 import {DailySales, PerformanceSales, saleActivity} from "./performance-sales";
@@ -49,6 +50,7 @@ function Body({data}) {
       <article className={css.card}><p className={css.cardLabel}><span className={css.icon}><CheckCheck size={15} aria-hidden="true" /></span>Conversas concluídas</p><strong className={css.big}>{conclusions(everyone)?.toLocaleString("pt-BR") ?? "—"}</strong><small>{conclusions(everyone) == null ? "sem dados de conclusão" : "dentro e fora do Foco"}</small></article>
       <PerformanceSales days={everyone} />
     </section>
+    <DailyActivity people={data.people} since={data.since}/>
     <article className={css.panel} aria-label="Por pessoa"><header className={css.panelHead}><h2>{solo ? "Seu dia a dia" : "Por pessoa"}</h2>
       <span className={p.legend}><i data-kind="active" />Uso<i data-kind="focus" />Foco da Zoe</span></header>
       {data.people.map(person => <Person key={person.userId} person={person} />)}
@@ -73,4 +75,25 @@ function Person({person}) {
         <span className={p.label}>{i % step === 0 || i === person.days.length - 1 ? dayLabel(d.day) : ""}</span></div>)}
     </div>
   </section>;
+}
+
+function DailyActivity({people,since}){
+  if(!since||!people.length)return null;
+  const daily=new Map();
+  for(const person of people)for(const day of person.days){
+    const date=day.day;
+    if(!daily.has(date))daily.set(date,[]);
+    daily.get(date).push(day);
+  }
+  if(!daily.size)return null;
+  return <details className={css.panel}>
+    <summary>{people.length===1?"Atividade por dia":"Atividade diária da equipe"}</summary>
+    <DetailRows items={[...daily.keys()].sort().reverse().map(day=>{
+      const entries=daily.get(day);
+      const measured=entries.every(item=>Number.isFinite(item.activeMs));
+      const usage=measured?timeWords(sum(entries,"activeMs"))+" de uso":"Uso sem medição";
+      const focus=entries.every(item=>Number.isFinite(item.focusMs))?timeWords(sum(entries,"focusMs"))+" no Foco":"Foco sem medição";
+      return {label:day.split("-").reverse().join("/"),value:<>{usage} · {focus}<br/>{conversationTotals(entries)}</>};
+    })}/>
+  </details>;
 }

@@ -160,6 +160,7 @@ export async function startSettingsReview(bundle,{role="manager",port=0,reviewHo
     }
     const now=new Date(),period=now.toISOString().slice(0,7),query=params.get("period");
     const limit=current.large?12000:600, consumed=current.large?8630:0, reserved=current.large?420:0;
+    if(path==="performance")return json(res,200,{since:null,people:[]});
     if(path==="budget/usage"){
       if(!manager)return forbidden(res);const past=period!==query;
       return json(res,200,{workspaceId:current.id,period:query,scope:"diagnostic_analysis",mode:"provider_metered",

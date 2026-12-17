@@ -33,7 +33,7 @@ try {
       const number=async name=>cards.locator("article").filter({hasText:name}).locator("strong").innerText();
       assert.equal(await number("Abertas no Foco"),"2");
       assert.equal(await number("Conversas concluídas"),"1");
-      await page.getByText(/2 abertas no Foco · 1 concluída/).waitFor();
+      await page.getByRole("region",{name:member.name,exact:true}).getByText(/2 abertas no Foco · 1 concluída/).waitFor();
       const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
       assert.ok(await fits());
       assert.match(await number("Vendas confirmadas"), /120$/);
