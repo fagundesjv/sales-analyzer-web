@@ -1,5 +1,6 @@
 // Exact packaged Web + local API/worker/PostgreSQL. No response fixtures or business writes.
 import assert from "node:assert/strict";
+import {commercialReadOnlyRequest} from "./commercial-read-only.mjs";
 import {readFile,mkdir,writeFile} from "node:fs/promises";
 import {resolve,join} from "node:path";
 import {chromium} from "playwright";
@@ -19,7 +20,7 @@ const normalized=value=>String(value).replaceAll('\u00a0',' ').replaceAll(/\s+/g
 async function scenario(width){
   const context=await browser.newContext({viewport:{width,height:width<600?844:1000},reducedMotion:"reduce"}),page=await context.newPage();page.setDefaultTimeout(30000);
   const errors=[],writes=[];page.on("pageerror",error=>errors.push(error.message));
-  page.on("request",request=>{if(request.method()!=="GET"&&request.method()!=="HEAD"&&!request.url().endsWith('/api/v2/auth/session'))writes.push(request.method()+" "+new URL(request.url()).pathname);});
+  page.on("request",request=>{if(!commercialReadOnlyRequest(request,origin))writes.push(request.method()+" "+new URL(request.url()).pathname);});
   await context.route(/^https?:/,route=>{if(new URL(route.request().url()).origin===origin)return route.continue();errors.push("request_outside_local_runtime");return route.abort();});
   let identity;
   const wait=(path,expected={})=>page.waitForResponse(response=>{const url=new URL(response.url());return url.pathname==="/api/v2/"+path&&response.request().method()==="GET"&&Object.entries(expected).every(([key,value])=>url.searchParams.get(key)===String(value));});
