@@ -56,6 +56,7 @@ import {CentralAi} from "./central-ai";
 import {CommercialSettings} from "./commercial-settings";
 import {ReadingSettings} from "./reading-settings-panel";
 import {MemoryContext} from "./memory-context";
+import {LineAlert} from "./line-alert";
 import {ReadingBanner} from "./reading-banner";
 import {CommercialInbox} from "./commercial-inbox";
 import {CommercialReport} from "./commercial-report";
@@ -169,9 +170,9 @@ function Workspace(props) {
     <BlockedShell><SalesFrame route={route} area={page === "conversa" ? "entrada" : page === "oportunidades" ? "radar" : page === "zoe" ? "chat" : page} title={titles[page] || "Área da empresa"}
       live={{session, logout:signOut}} threads={{}} dark={props.dark} changeTheme={props.changeTheme} ask={() => {}}><BlockedPage /></SalesFrame></BlockedShell>
     <AccountStop account={account.data} session={session} context={context} signOut={signOut} leaving={logout.pending} retry={account.retry} /></>;
-  if (page === "acesso" && session.workspace.role === "manager") return <><title>Acessos · Sales Analyzer</title><ContractAccess session={session} context={context} account={account.data} signOut={signOut} initial={Number.parseInt(route.split("/")[1],10) || null}
+  if (page === "acesso" && session.workspace.role === "manager") return <><title>Acessos · Sales Analyzer</title><LineAlert key={context} context={context} page={page} session={session} /><ContractAccess session={session} context={context} account={account.data} signOut={signOut} initial={Number.parseInt(route.split("/")[1],10) || null}
     leaving={logout.pending} back={() => window.history.length > 1 ? window.history.back() : jump("dashboard")} /></>;
-  if (page === "configurar" && (session.capabilities?.onboarding === true || sellerConnects(session))) return <Setup session={session} route={route} />;
+  if (page === "configurar" && (session.capabilities?.onboarding === true || sellerConnects(session))) return <><LineAlert key={context} context={context} page={page} session={session} /><Setup session={session} route={route} /></>;
   return <Pages {...props} context={context} account={account} logout={logout} signOut={signOut} />;
 }
 function Pages({session, onSession, route, dark, changeTheme, context, account, logout, signOut}) {
@@ -225,7 +226,8 @@ function Pages({session, onSession, route, dark, changeTheme, context, account, 
     chatHistory={isChat && <ZoeHistory history={chatHistory} route={route} />}
     dark={dark} changeTheme={changeTheme} ask={() => jump("chat")}>
     <title>{title + " · Sales Analyzer"}</title>
-    {logout.error && <p role="alert">{logout.error}</p>}<ReadingBanner key={context} context={context} page={page} />{content}
+    {logout.error && <p role="alert">{logout.error}</p>}<LineAlert key={context} context={context} page={page} session={session} />
+    <ReadingBanner key={"reading/"+context} context={context} page={page} />{content}
     <ResultTour page={page} context={context} />
   </SalesFrame>;
 }

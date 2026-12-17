@@ -64,7 +64,7 @@ export function LineSheet({id, context, session}) {
           })}</ul> : <p className={css.empty}>Ninguém atende por esta linha ainda. Use "Gerenciar linha" para incluir pessoas.</p>}
         </article>}
         {managing && found && managed.data && <LineDialog line={managed.lines.find(x => x.connectionId === id) ?? found} session={session} context={context}
-          refresh={() => {lines.retry();managed.retry();}} close={() => setManaging(false)} />}
+          refresh={() => {lines.retry();managed.retry();window.dispatchEvent(new Event("sales:line-updated"));}} close={() => setManaging(false)} />}
         <section className={css.duo}>
           <article className={css.panel} aria-label="Últimas conversas"><header className={css.panelHead}><h2>Últimas conversas</h2><a className={css.more} href={"#entrada?whatsapp=" + id}>Ver todas</a></header>
             <ReadState retain read={recent}>{list => list.items.length ? <ul className={m.lines}>{list.items.map(item => <li key={item.id} className={m.convo}>

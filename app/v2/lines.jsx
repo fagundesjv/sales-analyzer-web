@@ -147,7 +147,7 @@ export function ConnectedLines({session, context}) {
   useFreshLines(read,context);
   const [id,setId] = useState(null);
   const [joining,setJoining] = useState(false);
-  const refresh = () => {read.retry();if (access && !manager) open.retry();};
+  const refresh = () => {read.retry();window.dispatchEvent(new Event("sales:line-updated"));if (access && !manager) open.retry();};
   const free = (open.data ?? open.previousData)?.lines ?? [];
   if (!read.data) return <ReadState read={read} />;
   const can = read.create?.available === true, line = read.lines.find(item => item.connectionId === id);
