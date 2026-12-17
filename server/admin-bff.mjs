@@ -31,6 +31,7 @@ const days = list => value => list.includes(value), date = value => /^\d{4}-\d\d
 const page = value => /^[1-9][0-9]{0,4}$/.test(value), limit = value => /^[1-9][0-9]{0,2}$/.test(value), id = value => uuidValue.test(value), only = (...list) => value => list.includes(value);
 const text = max => value => value.length <= max && !value.includes("\0");
 const period = {days:days(["1","7","14","30","90"]), from:date, to:date, all:only("true")};
+const deskPeriod = {...period, days:days(["7","30","90"])};
 const queryRules = [
   [/^client-invoices$/, {companyId:id,q:text(120),year:value=>/^20\d\d$/.test(value),month:value=>/^20\d\d-(0[1-9]|1[012])$/.test(value),state:only("tracking","ready","open","partial","paid","void"),page}],
   [/^crm$/, {archived:only("true"),priority:only("high","normal"),focus:only("overdue","today","missing"),unassigned:only("true"),q:text(120),stage:only("new","contact","proposal","account_created","analysis_done","follow_up","won","lost"),responsibleId:id,page}],
@@ -38,7 +39,7 @@ const queryRules = [
   [/^finance\/targets$/, {q:text(120),companyId:id,state:only("tracking","eligible","expected","paid","void"),page}],
   [/^finance$/, {from:value => /^20\d\d-(0[1-9]|1[012])$/.test(value),to:value => /^20\d\d-(0[1-9]|1[012])$/.test(value)}],
   [new RegExp("^companies/" + uuid + "/(?:report|attendance)$"), {days:days(["7","30","90"])}],
-  [new RegExp("^companies/" + uuid + "/sales$"), {days:days(["7","30","90"]), page}],
+  [new RegExp("^companies/" + uuid + "/sales$"), {...deskPeriod, page}],
   [new RegExp("^companies/" + uuid + "/lines/" + uuid + "/members/" + uuid + "$"), {confirm:only("true")}],
   [new RegExp("^companies/" + uuid + "/conversations$"), {filter:only("em_risco","esperando","esperando_30","todas","intencao","hoje","vendas","vendas_hoje","resolvidos","perdidos","atividade_24h","atividade_48h","quentes_esperando","quentes","mornos","frios","sem_temperatura"), lineId:id, sellerId:id, favorites:only("true"),
     q:text(80), order:only("recentes","urgencia","valor_em_risco","valor_venda"), page, limit}],
@@ -52,7 +53,7 @@ const queryRules = [
   [/^attention$/, {companyId:id, cursor:value => /^[A-Za-z0-9_=.-]{1,300}$/.test(value)}],
   [/^desk$/, {scope:only("equipe","minha","operacao"), q:text(80), page, limit}],
   [/^desk\/conversations$/, {scope:only("equipe","minha","operacao"), companyId:id, sellerId:id, filter:only("todos","mais30","risco","valor"), order:only("urgencia","valor"), page, limit}],
-  [/^desk\/results$/, {days:days(["7","30","90"]), q:text(80), manager:value => value === "unassigned" || value === "all" || id(value), filter:only("all","risk","won","stale","syncing"), sort:only("name","known","risk","won"), direction:only("asc","desc"), page, limit}],
+  [/^desk\/results$/, {...deskPeriod, q:text(80), manager:value => value === "unassigned" || value === "all" || id(value), filter:only("all","risk","won","stale","syncing"), sort:only("name","known","risk","won","usage"), direction:only("asc","desc"), page, limit}],
   [/^desk\/pendencias$/, {scope:only("equipe","minha","operacao"), q:text(80), estado:only("abertas","adiadas","todas"), severidade:only("alta","media")}],
   [/^motor$/, {span:only("15m","1h","24h")}],
   [/^motor\/calls$/, {stage:only("classify","draft","transcribe","image","document","chat","link"), provider:value => /^[a-z][a-z0-9_-]{0,39}$/.test(value), state:only("reserved","settled","refused","indeterminate"),

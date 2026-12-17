@@ -161,7 +161,7 @@ export function createUsers({companies, audit, hashOf, ago, reportOf, numbersOf,
       rounds:person ? person.days.flatMap((day, i) => person.focus[i] > 0 ? [{id:hashId(person.row.id, i), companyId:placesOf(person.row)[0]?.id ?? "00000000-0000-4000-8000-000000000000", company:placesOf(person.row)[0]?.name ?? "—", status:"finished", startedAt:day + "T10:00:00.000Z", finishedAt:day + "T10:" + String(10 + Math.round(person.focus[i] / 60000) % 50).padStart(2, "0") + ":00.000Z", activeMs:person.focus[i], opened:3 + i % 5}] : []).slice(-10) : []};
   }
   const hashId = (base, i) => base.slice(0, 24) + String(i + 1).padStart(12, "0");
-  function usageCompaniesRoute(url) {
+  function usageCompaniesRoute(url, allCompanies = false) {
     const p = url.searchParams, period = periodOf(p), q = (p.get("q") ?? "").toLowerCase(), by = p.get("companyId"), rows = everyone();
     const items = [...companies.values()].filter(c => (!q || c.name.toLowerCase().includes(q)) && (!by || c.id === by)).map(c => {
       const people = c.crew.map(one => {const row = rows.get(one.id), u = peopleUsage(row, period.from, period.to);return {id:one.id, name:one.name, email:one.email, usageMs:u.usageMs, focusMs:u.focusMs, opened:u.opened, concluded:u.concluded, wonCents:u.wonCents, daily:u.days.map((day, i) => ({day, usageMs:u.usage[i], focusMs:u.focus[i], opened:u.usage[i] ? Math.round(u.usage[i] / 90000) : 0, concluded:0, wonCents:"0"})).slice(-14)};});
@@ -169,6 +169,7 @@ export function createUsers({companies, audit, hashOf, ago, reportOf, numbersOf,
       return {id:c.id, name:c.name, memberCount:c.crew.length, activeUsers:measured ? people.filter(x => (x.usageMs ?? 0) > 0).length : null, usageMs:measured ? people.reduce((sum, x) => sum + (x.usageMs ?? 0), 0) : null, focusMs:measured ? people.reduce((sum, x) => sum + (x.focusMs ?? 0), 0) : null, opened:people.reduce((sum, x) => sum + x.opened, 0), concluded:people.reduce((sum, x) => sum + x.concluded, 0), wonCents:String(people.reduce((sum, x) => sum + Number(x.wonCents), 0)),
         daily:Array.from({length:Math.min(14, period.span)}, (_, i) => ({day:dayOf(period.to, -(Math.min(14, period.span) - 1 - i)), usageMs:measured ? people.reduce((sum, x) => sum + (x.daily[x.daily.length - Math.min(14, period.span) + i]?.usageMs ?? 0), 0) : null, focusMs:measured ? 0 : null, opened:0, concluded:0, wonCents:"0"})), people};
     }).sort((a, b) => (b.usageMs ?? -1) - (a.usageMs ?? -1) || a.name.localeCompare(b.name, "pt-BR"));
+    if (allCompanies) return items;
     const page = Number(p.get("page") ?? 1), limit = 10;
     return {from:period.from, to:period.to, label:period.label, bucket:period.bucket, measuredSince:items.some(x => x.usageMs !== null) ? measuredSince : null, total:items.length, page, limit, items:items.slice((page - 1) * limit, page * limit)};
   }
@@ -187,5 +188,5 @@ export function createUsers({companies, audit, hashOf, ago, reportOf, numbersOf,
     return {from:period.from, to:period.to, label:period.label, measuredSince, total:items.length, page, limit, items:items.slice((page - 1) * limit, page * limit),
       timeline:keys.map(k => ({day:k, managers:new Set(c.crew.filter(one => one.role === "manager" && days.filter(d => key(d) === k).some(d => used(rows.get(one.id), d))).map(one => one.id)).size, sellers:new Set(c.crew.filter(one => one.role === "seller" && days.filter(d => key(d) === k).some(d => used(rows.get(one.id), d))).map(one => one.id)).size}))};
   }
-  return {usersRoute, fileRoute, rename, gainsRoute, everyone, departed, usageRoute, usageCompaniesRoute, presenceRoute, accessesRoute};
+  return {periodOf, usersRoute, fileRoute, rename, gainsRoute, everyone, departed, usageRoute, usageCompaniesRoute, presenceRoute, accessesRoute};
 }
