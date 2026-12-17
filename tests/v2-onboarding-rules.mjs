@@ -4,7 +4,7 @@ import {test} from "node:test";
 import {initials, presence, tooLong} from "../lib/onboarding-names.mjs";
 import {closedExample, groupsOf, hoursGrid, hoursLine, openStretches, simpleHours} from "../lib/onboarding-week.mjs";
 import {contactName, firstName, lastMessages, resultView, valueOf, waitsForAnswer, wavePath, when} from "../lib/onboarding-result.mjs";
-import {currentReading, finishedReading, readingPace, readingView} from "../lib/onboarding-reading.mjs";
+import {currentReading, finishedReading, readingLines, readingPace, readingView} from "../lib/onboarding-reading.mjs";
 import {segmentLabel, segmentOf, segments, segmentSaid} from "../lib/onboarding-segments.mjs";
 import {daySpan, hoursData, profileIssue, suggestedHours, wholeDay} from "../lib/company-profile.mjs";
 
@@ -147,6 +147,9 @@ test("a stop says what the API says and only offers what it allows", () => {
 test("with more than one line, the reading under way comes first and the result stays found", () => {
   const list = [{stage:"empty"},{stage:"radar",report:{conversations:3}},{stage:"reading"},{stage:"failed"}];
   assert.equal(currentReading(list).stage,"reading");assert.equal(currentReading(list.slice(0,2)).stage,"radar");assert.equal(currentReading([{stage:"empty"},{stage:"failed"}]).stage,"failed");assert.equal(currentReading([]),null);assert.equal(currentReading(undefined),null);
+  assert.equal(currentReading(list.filter(x=>x.stage!=="reading")).stage,"failed");
+  assert.deepEqual(readingLines(list).map(r=>r.value),["Sem conversas","Concluída","Em análise","Erro na análise"]);
+  assert.equal(currentReading([{stage:"radar"},{stage:"empty",resumesAt:"later"}]).stage,"empty");
   assert.equal(finishedReading(list).report.conversations,3);assert.equal(finishedReading([{stage:"empty"}]),null);
   assert.equal(readingPace(null),2500);assert.equal(readingPace({stage:"radar"}),null);assert.ok(readingPace({stage:"history",hold:"trial_paused"}) > 10_000);assert.ok(readingPace({stage:"empty"}) > 10_000);
 });

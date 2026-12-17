@@ -5,3 +5,4 @@
 .spin { animation: spin 1s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+.lines { min-width: 0; width: 100%; overflow-wrap: anywhere; }

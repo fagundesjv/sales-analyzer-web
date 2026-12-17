@@ -6,6 +6,7 @@ import {zoneLabel, zones} from "../../../../lib/company-profile.mjs";
 import {keptText} from "../../../../lib/onboarding";
 import {cnpjMask, segments, useCompany} from "../../../../lib/onboarding-company";
 import {useHours} from "../../../../lib/onboarding-hours";
+import {ReadingLines} from "../../reading-banner";
 import {useReading} from "../../../../lib/onboarding-reading";
 import {useResult} from "../../../../lib/onboarding-result";
 import {contactName} from "../../../../lib/onboarding-result.mjs";
@@ -132,7 +133,7 @@ function ReadingStep({flow, go}) {
   const links = busy && <p className={s.line}>Enquanto isso, dá para {reading.extras.has("products") && <><a href="#catalogo">cadastrar produtos</a>, </>}{reading.extras.has("team") && <><a href="#equipe">convidar a equipe</a> ou </>}
     <LinkButton tone="inherit" size="md" onClick={() => setNumbers(true)}>{reading.internalNumbers ? "ver os números internos" : "informar números internos"}</LinkButton>.{reading.internalNumbers > 0 && <> {reading.internalNumbers === 1 ? "1 número" : reading.internalNumbers + " números"} fora da leitura.</>}</p>;
   return <><Screen {...frameOf(flow)} phase="night" title={reading.title}
-    below={<>{reading.choices.length > 0 && <div className={s.options} role="group" aria-label="O que fazer agora">{reading.choices.map(item => <Button key={item.id} variant="secondary" size="lg" loading={reading.pending === item.id} onClick={() => reading.ask(item.id)}>{item.title}</Button>)}</div>}
+    below={<><ReadingLines items={flow.data.firstReadings} />{reading.choices.length > 0 && <div className={s.options} role="group" aria-label="O que fazer agora">{reading.choices.map(item => <Button key={item.id} variant="secondary" size="lg" loading={reading.pending === item.id} onClick={() => reading.ask(item.id)}>{item.title}</Button>)}</div>}
       {reading.support && <div className={s.panel}><SupportPlace /></div>}{reading.note && <p className={s.line}>{reading.note}</p>}
       {stage && <p className={s.line}>Agora: <b>{stage}</b></p>}{links}{reading.error && <Alert tone="danger" role="alert" compact>{reading.error}</Alert>}</>}
     actions={action && <Button variant="primary" size="lg" loading={!!reading.pending} onClick={act}>{action.label}</Button>} sub={busy ? reading.text : undefined}>
