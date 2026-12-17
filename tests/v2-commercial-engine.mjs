@@ -64,8 +64,14 @@ async function scenario(width){
   try {
     await page.goto(fixture.origin+"/#conversa/"+talk.id);await work.getByText(r.draftText,{exact:true}).waitFor();
     assert.equal(await page.getByText("Sugestão antiga da conversa",{exact:true}).count(),0);assert.equal(sends,0);
+    // The phone starts rounds from the queue. Only an active round appears inside a thread.
+    if(width===390)await page.getByRole("link",{name:"Voltar à lista de conversas"}).click();
     await page.getByRole("button",{name:"Iniciar Foco da Zoe",exact:true}).click();await page.getByRole("button",{name:"Encerrar rodada",exact:true}).click();
-    await page.getByRole("button",{name:"Encerrar agora",exact:true}).click();await page.getByText(/Última rodada/).waitFor();assert.equal(sends+internals,0);
+    await page.getByRole("button",{name:"Encerrar agora",exact:true}).click();await page.getByRole("dialog",{name:"Encerrar a rodada?"}).waitFor({state:"hidden"});
+    assert.equal(round.status,"finished");
+    if(width===1440)await page.getByText(/Última rodada/).waitFor();
+    else await page.getByRole("button",{name:"Encerrar rodada",exact:true}).waitFor({state:"hidden"});
+    assert.equal(sends+internals,0);
     await work.getByRole("button",{name:"Resolver e enviar sugestão",exact:true}).click();let dialog=page.getByRole("dialog",{name:"Enviar a sugestão da Zoe?",exact:true});
     await dialog.getByRole("button",{name:"Confirmar Resolver e enviar",exact:true}).dblclick();await dialog.waitFor({state:"hidden"});
     await work.getByText("Entrega incerta",{exact:true}).waitFor();assert.equal(sends,1);assert.equal(await work.getByRole("button",{name:"Resolver e enviar sugestão",exact:true}).count(),0);

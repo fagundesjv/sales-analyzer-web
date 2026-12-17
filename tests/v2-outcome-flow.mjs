@@ -44,7 +44,9 @@ try {
     const page=await context.newPage(); page.setDefaultTimeout(7000);
     try {
       // The outcome is told in the reading of the Zoe, beside the chat; on a narrow screen it is the other pane.
-      const showReading=async()=>{const pane=page.getByRole("button",{name:"O que fazer",exact:true});if(await pane.isVisible().catch(()=>false))await pane.click();};
+      const showReading=async()=>{
+        if(width===390) await page.getByRole("button",{name:"O que fazer",exact:true}).click();
+      };
       async function openFromRadar(web){
         // The Radar became the "Precisam de você" filter of Conversas.
         await page.goto(web.origin+"/#entrada?filtro=todas");

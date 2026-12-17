@@ -35,7 +35,7 @@ async function verify(width,role) {
     await page.goto(fixture.origin+"/#whatsapps");
     const state=fixture.state;
     const connect=page.getByRole("button",{name:"Conectar WhatsApp",exact:true});
-    const dialog=page.getByRole("dialog");
+    const dialog=page.getByRole("dialog",{name:/^(Conectar WhatsApp|WhatsApp atribuído|Comercial Sul|Atendimento)$/});
     const schedule=dialog.getByRole("region",{name:"Diagnóstico diário"});
     await page.getByRole("heading",{name:role==="manager" ? "Conecte seu primeiro WhatsApp":"Nenhum número atribuído"}).waitFor();
     await layout("vazio");

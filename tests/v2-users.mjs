@@ -169,7 +169,7 @@ try {
     await p.getByRole("button", {name:"Criar usuário"}).click();await p.getByRole("dialog").getByRole("button", {name:/^Cliente novo/}).click();await p.getByRole("dialog", {name:"Nova empresa"}).waitFor();
     await p.getByLabel("Nome da empresa").fill("Loja Criada Aqui");await p.getByLabel("E-mail do primeiro gestor").fill("gestor@lojacriada.test");await p.getByRole("button", {name:"Abrir a empresa"}).click();await p.waitForURL(/#contas\/[0-9a-f-]{36}\/resumo/);
     assert.ok(company(web, "Loja Criada Aqui"));await p.goto(web.origin + "/dashboard#usuarios");await p.getByRole("region", {name:"Funil de ativação"}).waitFor();
-    await p.getByRole("button", {name:"Criar usuário"}).click();await p.getByRole("dialog").getByRole("button", {name:/^Pessoa da equipe/}).click();await p.waitForURL(/#ajustes\/dashboard/);await t.close();}
+    await p.getByRole("button", {name:"Criar usuário"}).click();await p.getByRole("dialog").getByRole("button", {name:/^Pessoa da equipe/}).click();await p.waitForURL(/#ajustes\/equipe$/);await t.close();}
   {const t = await page(web), {p} = t;await signIn(t, web, "manager");await p.goto(web.origin + "/dashboard#usuarios");await p.getByRole("region", {name:"Funil de ativação"}).waitFor();await p.getByRole("button", {name:"Criar usuário"}).click();
     const team = p.getByRole("dialog").getByRole("button", {name:/^Pessoa da equipe/});assert.equal(await team.isDisabled(), true);assert.match(await team.innerText(), /Só o dono da equipe cria acessos da equipe/);await t.close();}
 
