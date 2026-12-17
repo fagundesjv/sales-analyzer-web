@@ -2,6 +2,7 @@
 import {useState} from 'react';
 import {Alert,Badge,Button,DataTable,Field,Input,Select,Textarea} from '@content-ventures/design-system/v3';
 import {Plus,Check,ExternalLink,Pencil,RotateCcw} from 'lucide-react';
+import {ProposalVersions} from './crm-proposal-versions';
 import {ResponsiveDialog} from '../../../src/ui/os/responsive-dialog';
 import {useStaffAction} from '../../../lib/staff-client';
 import {brl,cents,editAmount} from '../../../lib/internal-console-rules.mjs';
@@ -13,7 +14,7 @@ export function WorkItemForm({category,item,dealId,team,staffId,close,done}){
  const [form,setForm]=useState(()=>item?{...item,amount:editAmount(item.amountCents)}:isTask?blankTask(staffId):{title:'',amount:'',url:'',description:'',status:'draft'});
  const [dirty,setDirty]=useState(false),[discard,setDiscard]=useState(false);
  const set=(key,value)=>{setDirty(true);setForm(f=>({...f,[key]:value}));};
- function submit(e){e.preventDefault();const payload=isTask?taskPayload(form):{title:form.title,amountCents:cents(form.amount),url:form.url,description:form.description,status:form.status,version:form.version};if(!item)delete payload.version;
+ function submit(e){e.preventDefault();const payload=isTask?taskPayload(form):{title:form.title,amountCents:cents(form.amount),url:form.url,description:form.description,scope:form.scope??'',validUntil:form.validUntil||null,status:form.status,version:form.version};if(!item)delete payload.version;
   action.run('crm/'+dealId+'/'+category+(item?'/'+item.id:''),item?'PUT':'POST',payload,done);
  }
  const valid=form.title.trim().length>=2&&(isTask?Boolean(form.dueDay):Number.isFinite(cents(form.amount)??0)&&(!form.url||safeProposalLink(form.url)));
@@ -28,8 +29,10 @@ export function WorkItemForm({category,item,dealId,team,staffId,close,done}){
    </>:<>
     <div className={css.fields}><Field id="crm-work-amount" label="Valor proposto (R$)">{()=> <Input id="crm-work-amount" inputMode="decimal" value={form.amount} onChange={e=>set('amount',e.target.value)} placeholder="Não informado" />}</Field><label>Situação<Select label="Situação da proposta" value={form.status} options={proposalStatuses} onChange={v=>set('status',v)} /></label></div>
     <Field id="crm-work-url" label="Link da proposta">{()=> <Input id="crm-work-url" type="url" value={form.url} maxLength={1000} onChange={e=>set('url',e.target.value)} placeholder="https://…" />}</Field>
+    <Field id="crm-valid-until" label="Validade da proposta">{()=> <Input id="crm-valid-until" type="date" value={form.validUntil??''} onChange={e=>set('validUntil',e.target.value)} />}</Field>
+    <Field id="crm-scope" label="Escopo">{()=> <Textarea id="crm-scope" rows={3} maxLength={2000} value={form.scope??''} onChange={e=>set('scope',e.target.value)} />}</Field>
     <Field id="crm-work-description" label="Condições e observações">{()=> <Textarea id="crm-work-description" value={form.description} maxLength={2000} onChange={e=>set('description',e.target.value)} />}</Field>
-    <p className={css.muted}>Marcar como enviada registra um envio feito pela equipe. Proposta aceita não registra recebimento financeiro.</p>
+    <p className={css.muted}>Preencha valor, validade, escopo e condições para baixar o PDF. Salvar cria uma versão. Marcar como enviada registra um envio feito pela equipe. Proposta aceita não registra recebimento financeiro.</p>
    </>}
    {action.error&&<Alert tone="danger" compact>{action.error}</Alert>}
    <div className={css.actions}><Button variant="secondary" onClick={()=>dirty?setDiscard(true):close()}>Cancelar</Button><Button type="submit" loading={action.pending} disabled={!valid}>{isTask?'Salvar tarefa':'Salvar proposta'}</Button></div>
@@ -54,6 +57,7 @@ export function DealProposals({data,writable,changed}){
    {key:'title',header:'Proposta',render:p=><span className={css.cell}><b>{p.title}</b><small>{p.description}</small>{safeProposalLink(p.url)&&<a href={safeProposalLink(p.url)} target="_blank" rel="noopener noreferrer">Abrir documento <ExternalLink size={12} /></a>}</span>},
    {key:'amount',header:'Valor',numeric:true,render:p=>brl(p.amountCents)},
    {key:'status',header:'Situação',render:p=><Badge tone={p.status==='accepted'?'green':p.status==='rejected'?'red':'gray'}>{proposalStatuses.find(s=>s.value===p.status)?.label}</Badge>},
+   {key:'versions',header:'Documento',render:p=><ProposalVersions key={p.id+'-'+p.version} proposal={p} history={data.proposalHistory} />},
    ...(writable?[{key:'edit',header:'',render:p=><Button variant="ghost" size="sm" aria-label={'Editar proposta '+p.title} onClick={()=>setEditing(p)}>Editar</Button>}]:[])
   ]} />
   {editing&&<WorkItemForm category="proposals" item={editing==='new'?null:editing} dealId={data.deal.id} close={()=>setEditing(null)} done={()=>{setEditing(null);changed();}} />}

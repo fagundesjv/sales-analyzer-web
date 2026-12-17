@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {mkdir} from 'node:fs/promises';
+import {mkdir,readFile} from 'node:fs/promises';
+import {getDocument} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {resolve} from 'node:path';
 import {chromium} from 'playwright';
 import {startOnboarding} from './fixtures/onboarding/server.mjs';
@@ -41,7 +42,25 @@ try{
     await panel.getByRole('button',{name:'Nova tarefa',exact:true}).click();let modal=p.getByRole('dialog',{name:'Nova tarefa',exact:true});await modal.locator('#crm-work-title').fill('Ligar para confirmar decisão');await modal.locator('#crm-work-time').fill('16:45');await modal.getByRole('button',{name:'Salvar tarefa',exact:true}).click();await modal.waitFor({state:'hidden'});await panel.getByText('Ligar para confirmar decisão',{exact:true}).waitFor();
     await panel.getByRole('button',{name:'Concluir Ligar para confirmar decisão',exact:true}).click();await panel.getByRole('button',{name:'Reabrir Ligar para confirmar decisão',exact:true}).waitFor();
     await panel.getByRole('button',{name:'Reabrir Ligar para confirmar decisão',exact:true}).click();await panel.getByRole('button',{name:'Concluir Ligar para confirmar decisão',exact:true}).waitFor();
-    await panel.getByRole('tab',{name:/Propostas/}).click();await panel.getByRole('button',{name:'Nova proposta',exact:true}).click();modal=p.getByRole('dialog',{name:'Nova proposta',exact:true});await modal.locator('#crm-work-title').fill('Plano comercial anual');await modal.locator('#crm-work-amount').fill('1800');await modal.locator('#crm-work-url').fill('https://example.test/proposta');await modal.locator('#crm-work-description').fill('Implantação e acompanhamento.\nCondições revisadas com o cliente.');await modal.getByRole('button',{name:'Salvar proposta',exact:true}).click();await modal.waitFor({state:'hidden'});await panel.getByText('Plano comercial anual',{exact:true}).waitFor();await p.screenshot({path:evidence+'/deal-'+role+'-'+width+'.png'});
+    await panel.getByRole('tab',{name:/Propostas/}).click();await panel.getByRole('button',{name:'Nova proposta',exact:true}).click();modal=p.getByRole('dialog',{name:'Nova proposta',exact:true});await modal.locator('#crm-work-title').fill('Plano comercial anual');await modal.locator('#crm-work-amount').fill('1800');await modal.locator('#crm-scope').fill('Duas linhas');await modal.locator('#crm-valid-until').fill('2027-01-31');await modal.locator('#crm-work-url').fill('https://example.test/proposta');await modal.locator('#crm-work-description').fill('Implantação e acompanhamento.\nCondições revisadas com o cliente.');await modal.getByRole('button',{name:'Salvar proposta',exact:true}).click();await modal.waitFor({state:'hidden'});await panel.getByText('Plano comercial anual',{exact:true}).waitFor();await p.screenshot({path:evidence+'/deal-'+role+'-'+width+'.png'});
+    const checkPdf=async(version,content)=>{
+     const [download]=await Promise.all([p.waitForEvent('download'),panel.getByRole('button',{name:'Baixar PDF v'+version,exact:true}).click()]);
+     assert.ok(download.suggestedFilename().endsWith('-v'+version+'.pdf'));
+     const task=getDocument({data:new Uint8Array(await readFile(await download.path()))}),doc=await task.promise;
+     const body=(await (await doc.getPage(1)).getTextContent()).items.map(s=>s.str).join(' ');
+     await task.destroy();
+     assert.ok(body.includes('Versão '+version)&&body.includes(content)&&body.includes('31/01/2027')&&body.includes('1.800,00'));
+     assert.ok(body.includes('Condições revisadas')&&body.includes('pagamento são registros separados'));
+     assert.doesNotMatch(body,/12h|18h|12:00|18:00/);
+    };
+    await checkPdf(1,'Duas linhas');
+    await panel.getByRole('button',{name:'Editar proposta Plano comercial anual'}).click();
+    modal=p.getByRole('dialog',{name:'Editar proposta',exact:true});await modal.locator('#crm-scope').fill('Três linhas');
+    await modal.getByRole('button',{name:'Salvar proposta',exact:true}).click();await modal.waitFor({state:'hidden'});
+    await checkPdf(2,'Três linhas');
+    await panel.getByRole('combobox',{name:'Versão da proposta Plano comercial anual'}).click();
+    await p.getByRole('option',{name:/Versão 1/}).click();
+    await checkPdf(1,'Duas linhas');
    }else assert.equal(await panel.getByRole('button',{name:'Nova tarefa'}).count(),0);
    await panel.getByRole('button',{name:'Fechar painel',exact:true}).click();await panel.waitFor({state:'hidden'});await p.getByRole('tab',{name:'Agenda',exact:true}).click();await p.getByRole('heading',{name:'Agenda da equipe',exact:true}).waitFor();await p.getByText('Revisar proposta com o gestor',{exact:true}).waitFor();
    await p.goto(web.origin+'/dashboard#resultados');await p.getByRole('heading',{name:'Resultados dos clientes',level:1}).waitFor();await p.getByRole('table',{name:'Resultados por empresa'}).waitFor();

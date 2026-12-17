@@ -1,6 +1,7 @@
 // Local-only synthetic commercial work. Production never imports this module.
 import {randomUUID} from 'node:crypto';
 export function createCommercialWork({deals,activities,staff,json,body,error}){
+ const history=[];
  const tasks=new Map(),proposals=new Map(),stamp=()=>new Date().toISOString(),day=stamp().slice(0,10),manager=staff.find(p=>p.role==='account_manager');
  const first=[...deals.values()][0];
  for(const [i,title] of ['Ateliê Aurora','Clínica Horizonte','Estúdio Jardim','Ótica Monte Azul','Escola Caminhos','Mercado da Vila'].entries()){
@@ -17,11 +18,16 @@ export function createCommercialWork({deals,activities,staff,json,body,error}){
   }
   const m=/^crm\/([^/]+)(?:\/(tasks|proposals)(?:\/([^/]+))?)?$/.exec(path);if(!m)return false;
   const d=deals.get(m[1]);if(!d){error(res,404,'not_found','Negociação não encontrada.');return true;}
-  if(!m[2]){if(req.method!=='GET')return false;json(res,200,{deal:workDeal(d),activities:activities.get(d.id)??[],tasks:[...tasks.values()].filter(t=>t.dealId===d.id).map(task),proposals:[...proposals.values()].filter(t=>t.dealId===d.id)});return true;}
+  if(!m[2]){if(req.method!=='GET')return false;json(res,200,{deal:workDeal(d),activities:activities.get(d.id)??[],tasks:[...tasks.values()].filter(t=>t.dealId===d.id).map(task),proposalHistory:history.filter(t=>t.dealId===d.id),proposals:[...proposals.values()].filter(t=>t.dealId===d.id)});return true;}
   const b=await body(req),map=m[2]==='tasks'?tasks:proposals,old=map.get(m[3]);
   if(m[3]&&(!old||old.dealId!==d.id)){error(res,404,'not_found','Registro não encontrado.');return true;}
   if(old&&old.version!==b.version){error(res,409,'stale_record','O registro mudou.');return true;}
-  const record={...b,id:old?.id??randomUUID(),dealId:d.id,version:(old?.version??0)+1,createdAt:old?.createdAt??stamp(),updatedAt:stamp(),...(m[2]==='tasks'?{completedAt:b.status==='done'?stamp():null}:{amountCents:b.amountCents===null?null:String(b.amountCents)})};map.set(record.id,record);d.version++;d.updatedAt=stamp();
+  const record={...b,id:old?.id??randomUUID(),dealId:d.id,version:(old?.version??0)+1,createdAt:old?.createdAt??stamp(),updatedAt:stamp(),...(m[2]==='tasks'?{completedAt:b.status==='done'?stamp():null}:{amountCents:b.amountCents===null?null:String(b.amountCents)})};
+  if(m[2]==='proposals'){
+   if(old)history.unshift(old);
+   Object.assign(record,{scope:b.scope??'',validUntil:b.validUntil??null,number:old?.number??String(map.size+1),customer:d.contact||d.title,opportunity:d.title});
+  }
+  map.set(record.id,record);d.version++;d.updatedAt=stamp();
   activities.get(d.id).unshift({id:randomUUID(),kind:'changed',text:(m[2]==='tasks'?'Tarefa: ':'Proposta: ')+record.title+' · '+record.status,at:stamp(),staffName:who.name});
   json(res,old?200:201,m[2]==='tasks'?task(record):record);return true;
  }

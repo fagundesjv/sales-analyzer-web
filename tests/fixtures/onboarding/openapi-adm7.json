@@ -25608,6 +25608,7 @@
         "type": "object",
         "properties": {"deal": {"$ref": "#/components/schemas/InternalCrmDeal"}, "activities": {"type": "array", "items": {"$ref": "#/components/schemas/InternalCrmActivity"}},
           "tasks": {"type": "array", "items": {"$ref": "#/components/schemas/InternalCrmTask"}},
+          "proposalHistory": {"type": "array", "items": {"$ref": "#/components/schemas/InternalCrmProposal"}},
           "proposals": {"type": "array", "items": {"$ref": "#/components/schemas/InternalCrmProposal"}}
         },
         "required": ["deal", "activities"],
@@ -25954,6 +25955,8 @@
       "InternalCrmProposalBody": {
         "type": "object",
         "properties": {
+          "scope": {"type": "string", "maxLength": 2000},
+          "validUntil": {"type": ["string", "null"], "format":"date"},
           "title": {"type": "string", "minLength": 2, "maxLength": 140},
           "amountCents": {"type": ["integer", "null"], "minimum": 0, "maximum": 100000000000},
           "url": {"type": "string", "maxLength": 1000},
@@ -25966,6 +25969,8 @@
       "InternalCrmProposalUpdate": {
         "type": "object",
         "properties": {
+          "scope": {"type": "string", "maxLength": 2000},
+          "validUntil": {"type": ["string", "null"], "format":"date"},
           "title": {"type": "string", "minLength": 2, "maxLength": 140},
           "amountCents": {"type": ["integer", "null"], "minimum": 0, "maximum": 100000000000},
           "url": {"type": "string", "maxLength": 1000},
@@ -25979,6 +25984,9 @@
       "InternalCrmProposal": {
         "type": "object",
         "properties": {
+          "scope": {"type": "string", "maxLength": 2000},
+          "validUntil": {"type": ["string", "null"], "format":"date"},
+          "number": {"type": "string"}, "customer": {"type": "string"}, "opportunity": {"type": "string"},
           "title": {"type": "string", "minLength": 2, "maxLength": 140},
           "amountCents": {"type": ["string", "null"]},
           "url": {"type": "string", "maxLength": 1000},
