@@ -12,6 +12,15 @@ import p from "./performance.module.css";
 
 const periods = [7, 15, 30, 60, 90];
 const sum = (days, key) => days.reduce((total, d) => total + (d[key] ?? 0), 0);
+// While the API rolls out, handled still means openings. No conclusion count
+// can be inferred from a response without the new field.
+export const openings = days => days.length ? days.reduce((n,d) => n + (d.opened ?? d.handled ?? 0), 0) : null;
+export const conclusions = days => days.length && days.every(d => Number.isInteger(d.concluded)) ? sum(days,"concluded") : null;
+export const conversationTotals = days => {
+  const opened = openings(days), closed = conclusions(days);
+  return [opened == null ? "Aberturas sem dados" : opened + (opened === 1 ? " aberta no Foco" : " abertas no Foco"),
+    closed == null ? "Conclusões sem dados" : closed + (closed === 1 ? " concluída" : " concluídas")].join(" · ");
+};
 export const timeWords = ms => {
   const minutes = Math.round(ms / 60000);
   return minutes < 60 ? minutes + " min" : Math.floor(minutes / 60) + " h" + (minutes % 60 ? " " + (minutes % 60) + " min" : "");
@@ -34,10 +43,10 @@ function Body({data}) {
   const solo = data.people.length === 1;
   return <>
     <section className={css.cards} aria-label="Números do período">
-      <article className={css.card}><p className={css.cardLabel}><span className={css.icon}><Clock3 size={15} aria-hidden="true" /></span>{solo ? "Seu uso" : "Uso da equipe"}</p><strong className={css.big}>{timeWords(active)}</strong><small>na plataforma</small></article>
-      <article className={css.card}><p className={css.cardLabel}><span className={css.icon} data-tone="green"><Target size={15} aria-hidden="true" /></span>Foco da Zoe</p><strong className={css.big}>{timeWords(focus)}</strong>
-        <small>{active ? Math.round((focus / active) * 100) + "% do uso" : "sem uso no período"}</small></article>
-      <article className={css.card}><p className={css.cardLabel}><span className={css.icon}><CheckCheck size={15} aria-hidden="true" /></span>Atendimentos no Foco</p><strong className={css.big}>{sum(everyone, "handled").toLocaleString("pt-BR")}</strong><small>conversas abertas na rodada</small></article>
+      <article className={css.card}><p className={css.cardLabel}><span className={css.icon}><Clock3 size={15} aria-hidden="true" /></span>{solo ? "Seu uso" : "Uso da equipe"}</p><strong className={css.big}>{timeWords(active)}</strong><small>{timeWords(focus)} no Foco da Zoe{active ? " (" + Math.round((focus / active) * 100) + "% do uso)" : ""}</small></article>
+      <article className={css.card}><p className={css.cardLabel}><span className={css.icon} data-tone="green"><Target size={15} aria-hidden="true" /></span>Abertas no Foco</p><strong className={css.big}>{openings(everyone)?.toLocaleString("pt-BR") ?? "—"}</strong>
+        <small>uma vez por conversa em cada rodada</small></article>
+      <article className={css.card}><p className={css.cardLabel}><span className={css.icon}><CheckCheck size={15} aria-hidden="true" /></span>Conversas concluídas</p><strong className={css.big}>{conclusions(everyone)?.toLocaleString("pt-BR") ?? "—"}</strong><small>{conclusions(everyone) == null ? "sem dados de conclusão" : "dentro e fora do Foco"}</small></article>
       <article className={css.card}><p className={css.cardLabel}><span className={css.icon} data-tone="green"><Trophy size={15} aria-hidden="true" /></span>Ganhos</p><strong className={css.big}>{money(sum(everyone, "winsCents"))}</strong><small>{sum(everyone, "wins")} {sum(everyone, "wins") === 1 ? "venda registrada" : "vendas registradas"}</small></article>
     </section>
     <article className={css.panel} aria-label="Por pessoa"><header className={css.panelHead}><h2>{solo ? "Seu dia a dia" : "Por pessoa"}</h2>
@@ -54,9 +63,9 @@ function Person({person}) {
   const step = Math.max(1, Math.ceil(person.days.length / 10));
   return <section className={p.person} aria-label={person.name}>
     <div className={p.who}><Avatar name={person.name} decorative /><span><strong>{person.name}{person.me && <small> (você)</small>}</strong>
-      <small>{timeWords(active)} de uso · {timeWords(focus)} no Foco · {sum(person.days, "handled")} atendimentos · {money(sum(person.days, "winsCents"))}</small></span></div>
+      <small>{timeWords(active)} de uso · {timeWords(focus)} no Foco · {conversationTotals(person.days)} · {money(sum(person.days, "winsCents"))}</small></span></div>
     <div className={p.chart} role="img" aria-label={"Uso e Foco por dia de " + person.name}>
-      {person.days.map((d, i) => <div key={d.day} className={p.day} title={dayLabel(d.day) + ": " + timeWords(d.activeMs) + " de uso, " + timeWords(d.focusMs) + " no Foco, " + d.handled + " atendimentos"}>
+      {person.days.map((d, i) => <div key={d.day} className={p.day} title={dayLabel(d.day) + ": " + timeWords(d.activeMs) + " de uso, " + timeWords(d.focusMs) + " no Foco, " + conversationTotals([d])}>
         <span className={p.bars}><span className={p.bar} data-kind="active" style={{height:(d.activeMs / max) * 100 + "%"}} />
           <span className={p.bar} data-kind="focus" style={{height:(d.focusMs / max) * 100 + "%"}} /></span>
         <span className={p.label}>{i % step === 0 || i === person.days.length - 1 ? dayLabel(d.day) : ""}</span></div>)}

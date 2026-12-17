@@ -7,7 +7,7 @@ import {useState} from "react";
 import {useV2Read} from "../../lib/v2-client";
 import {lineStates as stateWords, useLines} from "../../lib/v2-lines";
 import {LineDialog} from "./lines";
-import {timeWords} from "./performance-view";
+import {conversationTotals, timeWords} from "./performance-view";
 import {money} from "../../lib/operation";
 import {contactName} from "../../lib/contact-name.mjs";
 import {ReadState} from "./read-state";
@@ -59,7 +59,7 @@ export function LineSheet({id, context, session}) {
           {members.length ? <ul className={m.lines}>{members.map(person => {
             const days = people.find(p => p.userId === person.id)?.days ?? [], sum = key => days.reduce((t, d) => t + (d[key] ?? 0), 0);
             return <li key={person.id}><span><a className={m.name} href={"#equipe/" + person.id}><strong>{person.name}</strong></a>{found?.owner?.id === person.id && <span className={m.tags}><Badge tone="gray">Responsável</Badge></span>}</span>
-              <span className={m.stats}><span>{timeWords(sum("activeMs"))} de uso</span><span>{timeWords(sum("focusMs"))} no Foco</span><span>{sum("handled")} atendimentos</span>
+              <span className={m.stats}><span>{timeWords(sum("activeMs"))} de uso</span><span>{timeWords(sum("focusMs"))} no Foco</span><span>{conversationTotals(days)}</span>
                 <span data-tone={sum("winsCents") ? "green" : undefined}>{money(sum("winsCents"))}</span></span><span /></li>;
           })}</ul> : <p className={css.empty}>Ninguém atende por esta linha ainda. Use "Gerenciar linha" para incluir pessoas.</p>}
         </article>}
