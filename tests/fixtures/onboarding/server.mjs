@@ -646,7 +646,7 @@ export async function startOnboarding(bundle,{port=0,host="onboarding.localhost"
     if(path==="performance"){
       const days=Number(url.searchParams.get("days") ?? 7),today=new Date();
       const dayList=Array.from({length:days},(_,i)=>new Date(today.getTime()-(days-1-i)*86400000).toISOString().slice(0,10));
-      const person=(p,k,me)=>({userId:p.id,name:p.name,role:me?"manager":"seller",me,days:dayList.map((day,i)=>({day,activeMs:((i*7+k*13)%9)*600000+300000,focusMs:((i*5+k*3)%5)*300000,handled:(i+k)%4,opened:(i+k)%4,concluded:(i+k)%3,wins:(i+k)%5===0?1:0,winsCents:(i+k)%5===0?42000:0}))});
+      const person=(p,k,me)=>({userId:p.id,name:p.name,role:me?"manager":"seller",me,days:dayList.map((day,i)=>({day,activeMs:((i*7+k*13)%9)*600000+300000,focusMs:((i*5+k*3)%5)*300000,handled:(i+k)%4,opened:(i+k)%4,concluded:(i+k)%3,wins:(i+k)%5===0?1:0,winsCents:(i+k)%5===0?42000:0,confirmedWins:(i+k)%5===1?1:0,confirmedWinsCents:(i+k)%5===1?42000:0}))});
       return json(res,200,{since:new Date(Date.now()-40*86400000).toISOString(),from:dayList[0],through:dayList.at(-1),people:[person(people[0],1,true),person(people[1],2,false),person(people[2],3,false)]});
     }
     // Resultados › Visão geral (backend overview.mjs) over the preview's conversations, with a made-up timeline and products.

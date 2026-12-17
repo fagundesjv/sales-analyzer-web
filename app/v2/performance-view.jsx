@@ -3,8 +3,8 @@
 // Focus, the conversations opened in Focus and the sales registered, day by day. A seller sees only themself.
 import {useState} from "react";
 import {Avatar} from "@content-ventures/design-system/v3";
-import {Clock3, Target, CheckCheck, Trophy} from "lucide-react";
-import {money} from "../../lib/operation";
+import {Clock3, Target, CheckCheck} from "lucide-react";
+import {DailySales, PerformanceSales, saleActivity} from "./performance-sales";
 import {useV2Read} from "../../lib/v2-client";
 import {ReadState} from "./read-state";
 import css from "./overview.module.css";
@@ -47,7 +47,7 @@ function Body({data}) {
       <article className={css.card}><p className={css.cardLabel}><span className={css.icon} data-tone="green"><Target size={15} aria-hidden="true" /></span>Abertas no Foco</p><strong className={css.big}>{openings(everyone)?.toLocaleString("pt-BR") ?? "—"}</strong>
         <small>uma vez por conversa em cada rodada</small></article>
       <article className={css.card}><p className={css.cardLabel}><span className={css.icon}><CheckCheck size={15} aria-hidden="true" /></span>Conversas concluídas</p><strong className={css.big}>{conclusions(everyone)?.toLocaleString("pt-BR") ?? "—"}</strong><small>{conclusions(everyone) == null ? "sem dados de conclusão" : "dentro e fora do Foco"}</small></article>
-      <article className={css.card}><p className={css.cardLabel}><span className={css.icon} data-tone="green"><Trophy size={15} aria-hidden="true" /></span>Ganhos</p><strong className={css.big}>{money(sum(everyone, "winsCents"))}</strong><small>{sum(everyone, "wins")} {sum(everyone, "wins") === 1 ? "venda registrada" : "vendas registradas"}</small></article>
+      <PerformanceSales days={everyone} />
     </section>
     <article className={css.panel} aria-label="Por pessoa"><header className={css.panelHead}><h2>{solo ? "Seu dia a dia" : "Por pessoa"}</h2>
       <span className={p.legend}><i data-kind="active" />Uso<i data-kind="focus" />Foco da Zoe</span></header>
@@ -63,7 +63,9 @@ function Person({person}) {
   const step = Math.max(1, Math.ceil(person.days.length / 10));
   return <section className={p.person} aria-label={person.name}>
     <div className={p.who}><Avatar name={person.name} decorative /><span><strong>{person.name}{person.me && <small> (você)</small>}</strong>
-      <small>{timeWords(active)} de uso · {timeWords(focus)} no Foco · {conversationTotals(person.days)} · {money(sum(person.days, "winsCents"))}</small></span></div>
+      <small>{timeWords(active)} de uso · {timeWords(focus)} no Foco · {conversationTotals(person.days)}</small>
+      <small>{saleActivity(person.days)}</small>
+      <DailySales person={person} /></span></div>
     <div className={p.chart} role="img" aria-label={"Uso e Foco por dia de " + person.name}>
       {person.days.map((d, i) => <div key={d.day} className={p.day} title={dayLabel(d.day) + ": " + timeWords(d.activeMs) + " de uso, " + timeWords(d.focusMs) + " no Foco, " + conversationTotals([d])}>
         <span className={p.bars}><span className={p.bar} data-kind="active" style={{height:(d.activeMs / max) * 100 + "%"}} />

@@ -20,8 +20,11 @@ try {
       await page.route("**/api/v2/performance?*",route=>{
         const previous=new URL(route.request().url()).searchParams.get("days")==="15";
         const day={day:"2026-12-01",activeMs:3600000,focusMs:1200000,handled:2,wins:0,winsCents:0};
-        if (!previous) Object.assign(day,{opened:2,concluded:1});
-        return route.fulfill({json:{since:day.day,people:[{userId:member.id,name:member.name,days:[day]}]}});
+        if (!previous) Object.assign(day,{opened:2,concluded:1,wins:1,winsCents:12000,confirmedWins:0,confirmedWinsCents:0});
+        const people=[{userId:member.id,name:member.name,days:[day]}];
+        if (!previous) people.push({userId:"80000000-0000-4000-8750-000000000014",name:"Gestor de teste",
+          days:[{day:"2026-12-02",activeMs:0,focusMs:0,opened:0,concluded:0,wins:0,winsCents:0,confirmedWins:1,confirmedWinsCents:12000}]});
+        return route.fulfill({json:{since:day.day,people}});
       });
       await page.route("**/api/v2/team/"+member.id,route=>route.fulfill({json:member}));
       await page.route("**/api/v2/lines",route=>route.fulfill({json:{lines:[{connectionId:line,name:"Linha teste",state:"connected",members:[member]}]}}));
@@ -33,9 +36,21 @@ try {
       await page.getByText(/2 abertas no Foco · 1 concluída/).waitFor();
       const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
       assert.ok(await fits());
+      assert.match(await number("Vendas confirmadas"), /120$/);
+      await cards.getByText(/Registradas · R\$\s*120 /).waitFor();
+      for (const [person,date,label] of [[member.name,"01/12/2026","Registradas"],["Gestor de teste","02/12/2026","Confirmadas"]]) {
+        await page.getByRole("button",{name:"Vendas por dia de "+person}).click();
+        const dialog=page.getByRole("dialog",{name:"Vendas de "+person});
+        await dialog.getByText(date).waitFor();
+        assert.match(await dialog.getByText(label+" ·",{exact:false}).innerText(),/120 \(1 venda\)/);
+        assert.ok(await fits());
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({state:"detached"});
+      }
       await page.getByRole("button",{name:"15 dias",exact:true}).click();
       await cards.getByText("sem dados de conclusão").waitFor();
       assert.equal(await number("Conversas concluídas"),"—");
+      assert.equal(await number("Vendas confirmadas"),"—");
       assert.equal(await number("Abertas no Foco"),"2");
       await page.goto(web.origin+"/#equipe/"+member.id);
       await page.getByText("2 abertas no Foco",{exact:true}).waitFor();
