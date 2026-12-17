@@ -27,7 +27,12 @@ async function scenario(width){
       if(req.method==="POST"){round={id:randomUUID(),conversationId:talk.id,status:"running",version:1,activeMs:0,openedCount:1};return json(res,201,round);}
       return json(res,200,{round});
     }
-    if(path.startsWith("focus/")){round={...round,status:"finished",version:2};return json(res,200,round);}
+    if(path==="focus/"+round?.id){
+      assert.equal(req.method,"PATCH");assert.equal(body.version,round.version);
+      const command=round.status==="paused"?{resume:"running"}:{pause:"paused",finish:"finished"};
+      assert.ok(Object.hasOwn(command,body.action));
+      round={...round,status:command[body.action],version:round.version+1};return json(res,200,round);
+    }
     if(path==="conversations/"+talk.id+"/opportunities")return json(res,200,{items:[op],nextCursor:null});
     if(path==="opportunities/summary")return json(res,200,{period:"all_time",scope:"authorized_opportunities",customerIdentity:"source_conversation",opportunities:1,customers:1,sales:0,salesWithoutAmount:0,amountCents:"0"});
     if(path==="opportunities/"+op.id)return json(res,200,{...op,history:{items:[],limited:false}});
@@ -66,7 +71,14 @@ async function scenario(width){
     assert.equal(await page.getByText("Sugestão antiga da conversa",{exact:true}).count(),0);assert.equal(sends,0);
     // The phone starts rounds from the queue. Only an active round appears inside a thread.
     if(width===390)await page.getByRole("link",{name:"Voltar à lista de conversas"}).click();
-    await page.getByRole("button",{name:"Iniciar Foco da Zoe",exact:true}).click();await page.getByRole("button",{name:"Encerrar rodada",exact:true}).click();
+    await page.getByRole("button",{name:"Iniciar Foco da Zoe",exact:true}).click();
+    await page.getByRole("button",{name:"Pausar rodada",exact:true}).click();
+    await page.getByRole("button",{name:"Retomar rodada",exact:true}).waitFor();
+    assert.equal(round.status,"paused");assert.equal(round.openedCount,1);assert.equal(sends+internals,0);
+    await page.getByRole("button",{name:"Retomar rodada",exact:true}).click();
+    await page.getByRole("button",{name:"Pausar rodada",exact:true}).waitFor();
+    assert.equal(round.status,"running");assert.equal(round.version,3);
+    await page.getByRole("button",{name:"Encerrar rodada",exact:true}).click();
     await page.getByRole("button",{name:"Encerrar agora",exact:true}).click();await page.getByRole("dialog",{name:"Encerrar a rodada?"}).waitFor({state:"hidden"});
     assert.equal(round.status,"finished");
     if(width===1440)await page.getByText(/Última rodada/).waitFor();
