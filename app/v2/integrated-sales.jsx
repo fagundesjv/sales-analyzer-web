@@ -2,7 +2,7 @@
 import {useEffect, useState} from "react";
 import dynamic from "next/dynamic";
 import {Alert, Button, ButtonLink, Field, Input, PasswordField, Section, Select, ThemeV3} from "@content-ventures/design-system/v3";
-import {Building2, ChartColumn, Users} from "lucide-react";
+import {Building2, ChartColumn, MailOpen, Users} from "lucide-react";
 import {SalesFrame} from "../sales-frame";
 import {settingsSections} from "../settings-home";
 import {DetailPage, DetailRows, DetailText} from "../../src/ui/os/detail";
@@ -58,7 +58,7 @@ import {CentralAi} from "./central-ai";
 import {CommercialSettings} from "./commercial-settings";
 import {ReadingSettings} from "./reading-settings-panel";
 import {MemoryContext} from "./memory-context";
-import {useSalesTheme} from "../../lib/use-sales-theme";
+import {IntegratedTheme, useIntegratedTheme} from "./integrated-theme";
 import {LineAlert} from "./line-alert";
 import {ReadingBanner} from "./reading-banner";
 import {CommercialInbox} from "./commercial-inbox";
@@ -88,21 +88,23 @@ function Login({onLogin}) {
   const [password,setPassword] = useState("");
   // Who was sent here by the sign-up does not type the same e-mail again.
   const [known] = useState(takeEntry);
-  return <AccessPage corner={<a href="/criar-conta">Criar conta</a>} footer={<span>Ainda não tem conta? <a href="/criar-conta">Criar conta</a></span>}>
+  return <AccessPage footer={<span>Ainda não tem conta? <a href="/criar-conta">Criar conta</a></span>}>
     <form className={access.form} onSubmit={e => {
       e.preventDefault();
       action.run("auth/session", "POST", {email:new FormData(e.currentTarget).get("email").trim(), password}, onLogin);
     }}>
-      <div className={access.head}><h1>Entrar no Sales Analyzer</h1></div>
+      <div className={access.head}><h1>Entrar no Sales Analyzer</h1><p>Use seu e-mail e senha para continuar.</p></div>
       <div className={access.fields}>
         <Field id="login-email" label="E-mail">{() => <Input id="login-email" name="email" type="email" inputMode="email" required
-          maxLength={254} autoComplete="username" autoCapitalize="none" spellCheck={false} defaultValue={known} />}</Field>
+          maxLength={254} autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="voce@empresa.com" defaultValue={known} />}</Field>
         <Field id="login-senha" label="Senha" meta={<a href="#recuperar">Esqueci minha senha</a>}>{() => <PasswordField id="login-senha"
-          name="password" required maxLength={256} value={password} onValueChange={setPassword} />}</Field>
+          name="password" placeholder="Digite sua senha" required maxLength={256} value={password} onValueChange={setPassword} />}</Field>
       </div>
       {action.error && <Alert tone="danger" role="alert" compact>{action.error}</Alert>}
-      <Button type="submit" variant="primary" size="lg" className={access.submit} loading={action.pending}>Entrar</Button>
-      <div className={access.links}><a href="#convite">Tenho um convite</a></div>
+      <div className={access.actions}>
+        <Button type="submit" variant="primary" size="lg" loading={action.pending}>Entrar</Button>
+        <ButtonLink href="#convite" variant="secondary" size="lg" icon={MailOpen}>Tenho um convite</ButtonLink>
+      </div>
     </form>
   </AccessPage>;
 }
@@ -255,7 +257,7 @@ function CustomerSales() {
   const [epoch, setEpoch] = useState(0);
   const [session, setSession] = useState(undefined);
   const [route, setRoute] = useState("entrada");
-  const [dark, changeTheme] = useSalesTheme();
+  const [dark, changeTheme] = useIntegratedTheme();
   const [signingUp, setSigningUp] = useState(false);
   const initial = useV2Read(session === undefined ? "session" : null, undefined, epoch);
   useEffect(() => {
@@ -310,5 +312,5 @@ export function IntegratedSales() {
     setStaff(isStaffPath(window.location.pathname));
   }, []);
   if (staff === null) return <ThemeV3 className={skin.brand} mode="dark"><div className={gate.gate} data-sales-mode="integrated"><LoadingSurface full /></div></ThemeV3>;
-  return staff ? <StaffApp /> : <CustomerSales />;
+  return <IntegratedTheme>{staff ? <StaffApp /> : <CustomerSales />}</IntegratedTheme>;
 }

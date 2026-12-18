@@ -1,6 +1,6 @@
 "use client";
 import {Skeleton} from "@content-ventures/design-system/v3";
-import {ArrowUpDown, Bell, CheckCheck, CircleHelp, KeyRound, Laptop, LoaderCircle, Lock, MessageSquareText, Plus, SendHorizontal} from "lucide-react";
+import {ArrowUpDown, Bell, CircleHelp, KeyRound, Laptop, LoaderCircle, Lock, MessageSquareText, Plus} from "lucide-react";
 import {exactReais} from "../../work-queue";
 import {initials, presence} from "../../../../lib/onboarding-names.mjs";
 import {closedExample, hoursGrid, shortDays} from "../../../../lib/onboarding-week.mjs";
@@ -13,42 +13,8 @@ import s from "./scene.module.css";
 const integers = new Intl.NumberFormat("pt-BR");
 export const Example = () => <span className={s.example}>Exemplo</span>;
 
-// ---- The conversation beside the sign-up. Every person in it is fictitious and the scene says so.
-const Silhouette = () => <span className={s.person}><svg viewBox="0 0 44 44"><circle cx="22" cy="17.5" r="7.6" /><path d="M6.5 44c0-11 7-15.6 15.5-15.6S37.5 33 37.5 44z" /></svg></span>;
-function Bubble({me, first, time, mark, children}) {
-  return <div className={s.bubble} data-me={me || undefined} data-first={first || undefined}><span>{mark ? <mark>{children}</mark> : children}</span>
-    <small>{time}{me && <CheckCheck size={14} />}</small></div>;
-}
 function Note({children}) {
   return <div className={s.note}><b><Zoe />Zoe</b><p>{children}</p></div>;
-}
-const reply = "Oi Marina, consigo em até 10x de R$ 389 sem juros. Quer que eu já separe a areia pra você?";
-export function Thread({step}) {
-  const asked = <Bubble first={false} time="11:05" mark>vcs parcelam em quantas vezes?</Bubble>;
-  return <div className={s.door} data-step={step}><Example />
-    <div className={s.thread}>
-      <div className={s.threadTop}><Silhouette /><span><b>Marina Costa</b><small>visto por último hoje às 09:40</small></span></div>
-      <div className={s.messages}>
-        <i className={s.date} data-early>segunda-feira</i>
-        <div className={s.early}><Bubble first time="10:12">oii, vi a poltrona bouclé no insta de vcs</Bubble><Bubble time="10:12">ainda tem na cor areia?</Bubble></div>
-        <Bubble me first time="10:31">Oi Marina, tem sim</Bubble>
-        <div className={s.bubble} data-me><span className={s.file}><i>PDF</i><span>Orcamento_1182.pdf<small>1 página, 214 KB</small></span></span><small>10:32<CheckCheck size={14} /></small></div>
-        <Bubble me time="10:33">à vista fica 3.890</Bubble>
-        <Bubble first time="11:05">hmm</Bubble>
-        {step === "email" ? <div className={s.noted}>{asked}<i className={s.line} /><Note>Marina gostou, recebeu o preço e perguntou o parcelamento. <b>Está esperando resposta.</b></Note></div> : asked}
-        {step === "email" && ["terça-feira","quarta-feira","hoje"].map(day => <i key={day} className={s.date} data-far>{day}</i>)}
-        {step === "account" && <><i className={s.date}>hoje</i><Bubble me first time="09:41">{reply}</Bubble><Bubble first time="09:44">quero!! pode separar</Bubble>
-          <div className={s.noted}><Bubble time="09:44">passo o cartão hoje a tarde</Bubble><i className={s.line} /><Note><b>Venda de R$ 3.890 confirmada.</b> Entra em Ganhos, com o nome de quem registrou.</Note></div></>}
-      </div>
-      {step === "code" && <div className={s.composer}><span>{reply}<i className={s.caret} /></span><em><SendHorizontal size={18} /></em>
-        <div className={s.noted}><i className={s.line} /><Note>A Zoe só lê. <b>Nada sai sem alguém apertar enviar.</b></Note></div></div>}
-    </div>
-  </div>;
-}
-/** On a phone, only the moment that matters, above the first question. */
-export function ThreadStrip() {
-  return <div className={s.strip} aria-hidden="true"><Example /><div><Bubble me first time="10:33">à vista fica 3.890</Bubble><Bubble first time="11:05" mark>vcs parcelam em quantas vezes?</Bubble>
-    <p><Zoe />Esperando resposta</p></div></div>;
 }
 
 // ---- The company, as the person writes it
