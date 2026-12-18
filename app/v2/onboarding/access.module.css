@@ -91,6 +91,8 @@
 }
 
 .masthead [role="switch"] {
+  /* The authenticated phone app moves this action into its menu. Sign-in has no menu. */
+  display: inline-flex !important;
   -webkit-tap-highlight-color: transparent;
 }
 
