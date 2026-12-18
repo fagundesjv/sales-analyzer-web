@@ -22,7 +22,7 @@ function Qr({uri}) {
 }
 
 function Frame({title, lead, children, out}) {
-  return <AccessPage plain footer={<TextAction onClick={out}>Sair</TextAction>}>
+  return <AccessPage audience="team" footer={<TextAction onClick={out}>Sair</TextAction>}>
     <div className={access.form}>
       <div className={access.head}><h1>{title}</h1>{lead && <p>{lead}</p>}</div>
       {children}

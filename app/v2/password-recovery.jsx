@@ -55,15 +55,15 @@ export function PasswordRecovery() {
   if (step === "done") return <AccessPage><title>Recuperar senha · Sales Analyzer</title><div className={s.done}>
     <Heading text="Senha atualizada"><p role="status">Entre com a nova senha.</p></Heading>
     <ButtonLink href="#dashboard" variant="primary" size="lg">Voltar ao login</ButtonLink></div></AccessPage>;
-  if (step === "email") return <AccessPage footer={back} corner={back}><title>Recuperar senha · Sales Analyzer</title><form className={s.form} onSubmit={request}>
+  if (step === "email") return <AccessPage footer={back}><title>Recuperar senha · Sales Analyzer</title><form className={s.form} onSubmit={request}>
     <Heading text="Recuperar senha"><p>Informe o e‑mail da sua conta. Enviamos um código para criar outra senha.</p></Heading>
     <div className={s.fields}><Field id="recuperar-email" label="E-mail">{() => <Input id="recuperar-email" name="email" type="email" inputMode="email" required maxLength={254} autoComplete="username"
-      autoCapitalize="none" spellCheck={false} defaultValue={email} />}</Field></div>
+      autoCapitalize="none" spellCheck={false} placeholder="voce@empresa.com" defaultValue={email} />}</Field></div>
     {send.error && <Alert tone="danger" role="alert" compact>{send.error}</Alert>}
     <Button type="submit" variant="primary" size="lg" className={s.submit} loading={send.pending}>Solicitar código</Button>
   </form></AccessPage>;
   const short = sent && code.length !== 6 && !badCode;
-  return <AccessPage footer={back} corner={back} step="code"><title>Recuperar senha · Sales Analyzer</title><form className={s.form} noValidate onSubmit={update} aria-busy={pending || undefined}>
+  return <AccessPage footer={back}><title>Recuperar senha · Sales Analyzer</title><form className={s.form} noValidate onSubmit={update} aria-busy={pending || undefined}>
     <Button className={s.back} variant="ghost" size="sm" icon={ArrowLeft} disabled={pending} onClick={another}>Trocar e-mail</Button>
     <Heading text="Crie outra senha"><p role="status">Se <b>{email}</b> estiver cadastrado, você recebe um código válido por dez minutos.</p></Heading>
     <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />

@@ -44,7 +44,7 @@ const routes = [
   ["GET", "memory/search"], ["GET", "memory/sources/"+uuid],
   ["POST", "memory/documents"], ["PUT", "memory/documents/"+uuid], ["DELETE", "memory/documents/"+uuid],
   ["POST", "memory/materials"], ["GET", "memory/materials/"+uuid],
-  ["GET", "sources/capabilities"], ["POST", "sources/nowz"],
+  ["GET", "sources/capabilities"], ["POST", "sources/nowz"], ["POST", "sources/rdstation"],
   ["GET", attendance], ["POST", attendance], ["POST", attendance + "/messages"],
   ["GET", 'conversations/' + uuid + '/media/[A-Za-z0-9_-]{1,340}'],
   ["GET", "conversations/" + uuid + "/queue"], ["PUT", "conversations/" + uuid + "/queue"],

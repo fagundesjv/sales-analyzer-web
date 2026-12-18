@@ -119,7 +119,7 @@ export function AcceptInvitation({session, onSwitch, showCompanies}) {
 
   const away = <a href={session ? "#empresa" : "#dashboard"}>{session ? "Voltar à minha empresa" : "Voltar para entrar"}</a>;
   const done = receipt || used;
-  return <AccessPage step="code" corner={done ? null : away} footer={done ? null : away}>
+  return <AccessPage footer={done ? null : away}>
     {done ? <div className={door.done}>
       <div className={door.head}><h1>{receipt ? "Convite aceito" : "Acesso já vinculado"}</h1>
         <p>{receipt ? "Sua conta já tem acesso de vendedor à empresa." : "Entre com a conta convidada para consultar suas empresas."}</p></div>
