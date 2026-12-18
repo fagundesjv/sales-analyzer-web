@@ -130,7 +130,7 @@ function Thread({item, line, context, session, refresh, focus, evidence, initial
   return <article className={css.thread + " " + view.frame} aria-label={"Atendimento de " + contactName(item)}>
     <header className={css.threadHead + " " + view.appBar}><a className={css.back} href={backHref} aria-label="Voltar à lista de conversas"><ArrowLeft size={19} /></a>
       <span className={css.headerMark}><i className={q.mark}><Avatar name={contactName(item)} size="lg" decorative /></i></span>
-      <div className={css.identity}><div className={css.identityLine}><h2>{contactName(item)}</h2></div><small>{item.source === "synthetic" ? "Conversa de exemplo" : item.previousNumber ? "Número anterior" : item.source === "nowz" ? "Nowz" : "WhatsApp"}</small></div>
+      <div className={css.identity}><div className={css.identityLine}><h2>{contactName(item)}</h2></div><small>{item.source === "synthetic" ? "Conversa de exemplo" : item.previousNumber ? "Número anterior" : item.source === "rdstation" ? "RD Station Conversas" : item.source === "nowz" ? "Nowz" : "WhatsApp"}</small></div>
       <div className={css.threadUtilities}><IconAction className={css.headTool} disabled={favorite.pending}
         aria-label={item.favorite ? "Remover dos favoritos" : "Favoritar conversa"} aria-pressed={item.favorite}
         onClick={() => favorite.run("conversations/" + item.id + "/favorite","PUT",{favorite:!item.favorite},() => refresh())}>
@@ -168,7 +168,7 @@ function Thread({item, line, context, session, refresh, focus, evidence, initial
       onClick={attendance.retry}>Atualizar atendimento</Button></div> : info && <AttendanceComposer
       key={JSON.stringify([info.available,info.mode,info.contactName,info.lineName,info.destination])}
       path={path} context={context} info={info} refreshing={attendance.refreshing} reload={attendance.retry}
-      received={msg => setPosted(previous => [...previous.filter(old => old.id !== msg.id),msg])} suggestion={suggestion} channelLabel={item.source === "nowz" ? "Nowz" : "WhatsApp"} />}
+      received={msg => setPosted(previous => [...previous.filter(old => old.id !== msg.id),msg])} suggestion={suggestion} channelLabel={item.source === "rdstation" ? "RD Station Conversas" : item.source === "nowz" ? "Nowz" : "WhatsApp"} />}
     </div><aside className={view.side} aria-label="Leitura da Zoe">
       {session.capabilities?.attendanceQueue && !session.support && !item.previousNumber &&
         <QueueAction conversationId={item.id} context={context} refresh={refresh} revision={item} />}
