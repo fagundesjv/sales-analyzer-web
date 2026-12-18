@@ -15,6 +15,10 @@
   --ring-field: 0 0 0 3px rgb(118 227 75 / .22);
   --focus-color: var(--b-500);
   --brand-600: var(--b-500);
+  --cta: var(--b-600);
+  --cta-hover: var(--b-700);
+  --cta-pressed: var(--accent-pressed);
+  --cta-ink: var(--on-accent);
   display: grid;
   place-items: center;
   min-height: 100dvh;

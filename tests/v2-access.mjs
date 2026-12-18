@@ -63,6 +63,11 @@ async function checkAccess(width, height, dark) {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), title + " em " + width);
     if (shot) {
       for (let i = 0; i < 2; i++) {
+        if (["login", "equipe", "central"].includes(shot)) {
+          const primary = page.locator('main form button[data-variant="primary"]').first();
+          const fill = await primary.evaluate(el => getComputedStyle(el).backgroundColor);
+          assert.equal(fill, mode === "dark" ? "rgb(118, 227, 75)" : "rgb(5, 5, 5)");
+        }
         if (evidence) {
           await page.mouse.move(0, 0);
           await toggle.evaluate(el => el.blur());
