@@ -1,163 +1,83 @@
 "use client";
-import {useEffect, useState} from "react";
-import {Badge, BarChart, ButtonLink, Card, ChartCard, ChartFigures, Drawer, IconTile, Meter, Select, StatCard, Tabs} from "@content-ventures/design-system/v3";
-import {Activity, ArrowUpRight, AudioLines, CircleDollarSign, Clock3, FileText, ImageIcon, Link2, ListOrdered, MessageSquareText, RefreshCw, SearchX, Sparkles, Tags} from "lucide-react";
-import {DetailPage} from "../../../src/ui/os/detail";
-import {EmptyState} from "../../../src/ui/os/empty-state";
-import {IconAction} from "../../../src/ui/os/icon-action";
-import {Pills} from "../../../src/ui/os/pills";
-import {staffRequest, useStaffRead} from "../../../lib/staff-client";
-import {clock, plural, routeOf, whenAgo} from "../../../lib/staff-rules.mjs";
-import {byStage, callStateWords, callTone, callsFromHash, callsHash, callsQuery, healthOf, laneWords, minuteLabel, motorTabs, ms, percent, smallDollars, spans, stageShort, stageWords, tokens, verdictOf} from "../../../lib/motor-rules.mjs";
-import {Failed, Loading, TextAction} from "./parts";
+import {useState} from "react";
+import {DataTable, Segmented} from "@content-ventures/design-system/v3";
+import {Activity, ArrowUpRight, CircleX, Coins, Layers, LifeBuoy, Sparkles, Timer} from "lucide-react";
+import {useStaffRead} from "../../../lib/staff-client";
+import {plural, routeOf, whenAgo} from "../../../lib/staff-rules.mjs";
+import {byStage, gaugesOf, healthOf, ms, smallDollars, spans, stageWords, verdictOf} from "../../../lib/motor-rules.mjs";
+import {emptyCut, toHash} from "../../../lib/logs-rules.mjs";
+import {Failed, Loading} from "./parts";
 import {useEveryMinute} from "./desk";
+import {CentralPage} from "./central-page";
+import {Panel, page} from "./central-parts";
+import {Chip, RankBars, Segments, Tile, stageLook, tiles} from "./central-charts";
+import {Attention, CompanyQueue, Holds} from "./engine";
+import {Logs} from "./logs";
+import {useSession} from "./staff-session";
+import {MotorTabs} from "./central-menu";
+import {Minutes} from "./motor-minutes";
+import {OverviewPanels} from "./overview-panels";
 import css from "./motor.module.css";
 
-const stageLook = {classify:[Tags, "blue"], draft:[MessageSquareText, "green"], transcribe:[AudioLines, "violet"], image:[ImageIcon, "amber"], document:[FileText, "teal"], chat:[Sparkles, "pink"], link:[Link2, "orange"]};
-const look = stage => stageLook[stage] ?? [Activity, "gray"];
-const spanWords = {"15m":"Últimos 15 min", "1h":"Última hora", "24h":"Últimas 24 horas"};
-const time = at => at ? new Date(at).toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit", second:"2-digit", timeZone:"America/Sao_Paulo"}) : "—";
-const day = at => new Date(at).toLocaleDateString("pt-BR", {day:"2-digit", month:"2-digit", timeZone:"America/Sao_Paulo"});
+const logs = cut => "#" + toHash({...emptyCut, ...cut});
 /** Where each limit is looked into when it is past. */
-const where = {erros:"zoe/motor/chamadas?failed=true", reserva:"zoe/motor/chamadas?lane=reserve", tempo:"zoe/motor/chamadas", fila:"zoe/processamentos", atividade:"zoe/processamentos"};
-const Dot = ({tone}) => <i className={css.dot} data-tone={tone} aria-hidden="true" />;
+const where = {erros:logs({fonte:"chamadas", nivel:"problema"}), reserva:logs({fonte:"chamadas", lane:"reserve"}), tempo:logs({fonte:"chamadas"}), fila:logs({fonte:"leituras"}), atividade:logs({fonte:"leituras"})};
+const said = {green:"A Zoe está bem.", amber:"A Zoe pede atenção.", red:"A Zoe está com problema."};
+const toneOf = {ok:"green", warn:"amber", bad:"red"}, limitIcons = {erros:CircleX, reserva:LifeBuoy, tempo:Timer, fila:Layers, atividade:Activity};
 
-/** "Saúde agora": the engine's word and its five limits, each a dot, a value and the limit beside it. Problems first, with the way to look. */
-function Health({data}) {
-  const health = healthOf(data), verdict = verdictOf(health);
-  return <Card className={css.health} aria-label="Saúde agora">
-    <header className={css.healthHead}><span className={css.kicker}>Saúde agora</span>
-      <p className={css.verdict} data-tone={verdict.tone}><Dot tone={verdict.tone} />{verdict.word}</p><small>{verdict.detail}</small></header>
-    <ul className={css.checks}>{health.map(h => <li key={h.id} data-state={h.state}><Dot tone={{ok:"green", warn:"amber", bad:"red"}[h.state]} />
-      <span className={css.checkLabel}>{h.label}<small>{h.state === "ok" ? h.limit : <a href={"#" + where[h.id]}>{h.id === "fila" || h.id === "atividade" ? "Ver processamentos" : "Ver chamadas"}<ArrowUpRight size={11} aria-hidden="true" /></a>}</small></span><b>{h.value}</b></li>)}</ul>
-  </Card>;
+/** The five limits of the engine, each drawn up to where it may go. One that is past leads to the lines that explain it. */
+function Limits({data}) {
+  const gauges = gaugesOf(data);
+  return <section className={css.limits} aria-label="Limites">{healthOf(data).map(h => {const Icon = limitIcons[h.id], past = h.state !== "ok";
+    return <article key={h.id} data-tone={toneOf[h.state]} title={h.limit}><h3><Icon size={15} aria-hidden="true" />{h.label}</h3><strong>{h.value}</strong>
+      <span className={css.gauge} aria-hidden="true"><i style={{width:gauges[h.id].fill + "%"}} />{gauges[h.id].mark < 100 && <u style={{left:gauges[h.id].mark + "%"}} />}</span>
+      {past ? <a href={where[h.id]}>Ver nos logs<ArrowUpRight size={13} aria-hidden="true" /></a> : <small>{h.limit}</small>}</article>;})}</section>;
 }
-
-/** One stage of the engine in the window: how many calls, how many went well, how fast, how much, and which provider and model did them. */
-function StageCard({s}) {
-  const [Icon, tone] = look(s.stage), done = s.calls - s.failed, all = s.routes.flatMap(r => r.p50 === null ? [] : [r]);
-  const p50 = all.length ? Math.max(...all.map(r => r.p50)) : null, p95 = all.length ? Math.max(...all.map(r => r.p95)) : null;
-  return <Card as="article" className={css.stage} aria-label={stageWords[s.stage] ?? s.stage}>
-    <header className={css.stageHead}><IconTile icon={Icon} tone={tone} size="md" /><div><h3>{stageShort[s.stage] ?? s.stage}</h3><small>{plural(s.calls, "chamada", "chamadas")}</small></div>
-      <a className={css.stageLink} href={"#" + callsHash({stage:s.stage})} aria-label={"Ver chamadas de " + (stageWords[s.stage] ?? s.stage)}><ArrowUpRight size={14} aria-hidden="true" /></a></header>
-    <Meter label={"Concluídas em " + (stageWords[s.stage] ?? s.stage)} value={done} max={Math.max(1, s.calls)} tone={s.failed / Math.max(1, s.calls) >= .05 ? "amber" : "green"} size="sm"
-      start={<span className={css.meterWord}>{percent(done, s.calls)} concluídas</span>} end={s.failed ? <span className={css.bad}>{plural(s.failed, "falha", "falhas")}</span> : <span className={css.muted}>sem falhas</span>} />
-    <ul className={css.routes}>{s.routes.map(r => <li key={r.provider + r.model + r.lane}><Dot tone={{principal:"green", reserve:"amber", shadow:"gray"}[r.lane]} />
-      <span className={css.model}>{r.model}<small>{r.provider}{r.lane !== "principal" ? " · " + laneWords[r.lane].toLowerCase() : ""}</small></span><b>{r.calls}</b></li>)}</ul>
-    <footer className={css.stageFoot}><span><small>Mediana</small>{ms(p50)}</span><span><small>95%</small>{ms(p95)}</span><span><small>Custo</small>{smallDollars(s.costMicros)}</span></footer>
-  </Card>;
+/** Every stage in its colour, the busiest first: how much it worked, what failed, how long it takes, what it costs and who does it. */
+function Stages({stages}) {
+  const most = Math.max(1, ...stages.map(s => s.calls)), top = (s, key) => {const all = s.routes.flatMap(r => r[key] === null ? [] : [r[key]]);return all.length ? ms(Math.max(...all)) : "—";};
+  return <DataTable variant="plain" label="Chamadas por etapa" rows={stages} rowKey={s => s.stage} empty="Nenhuma chamada de IA nesta janela." columns={[
+    {key:"stage", header:"Etapa", pinned:true, render:s => <a className={css.stage} href={logs({fonte:"chamadas", stage:s.stage})}><Chip icon={stageLook[s.stage]?.icon ?? Sparkles} hue={stageLook[s.stage]?.hue} size="sm" />{stageWords[s.stage] ?? s.stage}</a>},
+    {key:"calls", header:"Chamadas", width:"26%", render:s => <span className={css.amount} data-hue={stageLook[s.stage]?.hue}><b>{s.calls.toLocaleString("pt-BR")}</b><span aria-hidden="true"><i style={{width:100 * (s.calls - s.failed) / most + "%"}} />{s.failed > 0 && <i data-part="failed" style={{width:Math.max(1.5, 100 * s.failed / most) + "%"}} />}</span></span>},
+    {key:"failed", header:"Falhas", numeric:true, render:s => s.failed ? <a className={css.bad} href={logs({fonte:"chamadas", stage:s.stage, nivel:"problema"})}>{s.failed}</a> : <span className={css.zero}>0</span>},
+    {key:"p95", header:"95% em até", numeric:true, render:s => top(s, "p95")},
+    {key:"model", header:"Modelo", render:s => <span className={css.model}>{s.routes[0].model}{s.reserve > 0 && <small>{s.reserve} na reserva</small>}</span>},
+  ]} />;
 }
-
-/** "Agora": the health beside the calls of the window, three facts of the queue and the money, and every stage as a card. */
-function Now({span, setSpan, read}) {
+/** What the window cost, cut by stage. */
+function Cost({stages, total}) {
+  const spent = stages.map(s => ({id:s.stage, label:stageWords[s.stage] ?? s.stage, n:Number(s.costMicros), text:smallDollars(s.costMicros), hue:stageLook[s.stage]?.hue ?? "gray"})).filter(s => s.n > 0).sort((a, b) => b.n - a.n);
+  return <Tile icon={Coins} hue="green" label="Custo" value={smallDollars(total)}>{spent.length > 0 && <div className={css.cost}><Segments label="Custo por etapa" legend={false} parts={spent} />
+    <RankBars label="Custo de cada etapa" rows={spent.slice(0, 5).map(s => ({id:s.id, name:s.label, value:s.n, text:s.text, icon:stageLook[s.id]?.icon ?? Sparkles, hue:s.hue, href:logs({fonte:"chamadas", stage:s.id})}))} /></div>}</Tile>;
+}
+function Now({read, span, setSpan, session}) {
   const data = read.data;
   if (read.error && !data) return <Failed error={read.error} retry={read.retry} />;
   if (!data) return <Loading label="Lendo o motor…" />;
-  const t = data.totals, q = data.queue, resolved = t.settled + t.failed, stages = byStage(data.byRoute);
-  const providers = Object.entries(data.byRoute.reduce((m, r) => ({...m, [r.provider]:(m[r.provider] ?? 0) + Number(r.costMicros)}), {})).sort((a, b) => b[1] - a[1]).slice(0, 2);
-  return <div className={css.page}>
-    <div className={css.hero}>
-      <ChartCard title="Chamadas de IA" titleAs="h2" description={spanWords[span] + " · " + plural(t.companies, "empresa atendida", "empresas atendidas")}
-        period={{label:"Janela", value:span, onChange:setSpan, options:spans}}
-        figures={<ChartFigures items={[
-          {label:"Chamadas", value:t.calls.toLocaleString("pt-BR"), hint:t.inFlight ? t.inFlight + " em andamento" : undefined},
-          {label:"Falharam", value:percent(t.failed, resolved), color:t.failed ? "red" : undefined, hint:plural(t.failed, "chamada", "chamadas")},
-          {label:"Na reserva", value:percent(t.reserve, t.calls), hint:t.shadow ? t.shadow + " em teste paralelo" : "o principal respondeu"},
-          {label:"Tempo de resposta", value:ms(t.p50), hint:"95% em até " + ms(t.p95)},
-        ]} />}>
-        <BarChart label="Chamadas de IA por minuto na última hora" layout="stacked" height={236} appearance="solid"
-          series={[{key:"ok", label:"Concluídas", color:"teal"}, {key:"failed", label:"Falharam", color:"red"}]}
-          data={data.series.map((s, i) => ({label:minuteLabel(s.at, i), title:clock(s.at), values:{ok:s.calls - s.failed, failed:s.failed}}))} />
-      </ChartCard>
-      <Health data={data} />
-    </div>
-    <div className={css.facts}>
-      <StatCard icon={CircleDollarSign} tone="green" title="Custo de IA" period={spanWords[span]} value={smallDollars(t.costMicros)}
-        breakdown={providers.length ? providers.map(([p, v]) => ({label:p, value:smallDollars(String(v))})) : [{label:"sem gasto", value:"—"}]} />
-      <StatCard icon={ListOrdered} tone="blue" title="Fila de leituras" period="agora" value={q.queued} href="#zoe/processamentos"
-        breakdown={[{label:"lendo", value:q.running}, {label:"travadas", value:<span className={q.stalled ? css.bad : undefined}>{q.stalled}</span>}]}
-        footer={q.oldestWaitingAt ? "A mais antiga espera há " + whenAgo(q.oldestWaitingAt).replace("há ", "") : "Ninguém esperando"} />
-      <StatCard icon={Clock3} tone="violet" title="Última chamada" period="de qualquer etapa" value={whenAgo(data.lastCallAt)}
-        breakdown={[{label:"última concluída", value:whenAgo(data.lastSettledAt)}]} />
-    </div>
-    <section className={css.stagesBlock} aria-label="Por etapa">
-      <header className={css.blockHead}><h2>Por etapa</h2><small>{spanWords[span].toLowerCase()} · fornecedor e modelo de cada etapa</small></header>
-      {stages.length === 0 ? <Card><EmptyState size="compact" icon={Activity} title="Nenhuma chamada de IA nesta janela" description="Escolha uma janela maior ou abra o registro em Chamadas de IA." /></Card> :
-        <div className={css.stages}>{stages.map(s => <StageCard key={s.stage} s={s} />)}</div>}
+  const t = data.totals, q = data.queue, verdict = verdictOf(healthOf(data)), stages = byStage(data.byRoute), reading = cut => logs({fonte:"leituras", ...cut});
+  return <CentralPage title={said[verdict.tone]} status={<i className={css.state} data-tone={verdict.tone} aria-hidden="true" />} actions={<Segmented label="Janela" value={span} onChange={setSpan} options={spans} />} tabs={<MotorTabs current="agora" />}><div className={page}>
+    <Limits data={data} />
+    <section className={tiles} data-columns={t.calls ? 2 : 1} aria-label="Chamadas de IA na janela">
+      <Tile wide icon={Sparkles} hue="teal" label="Chamadas de IA" value={t.calls.toLocaleString("pt-BR")} unit={t.failed ? <a className={css.bad} href={logs({fonte:"chamadas", nivel:"problema"})}>{plural(t.failed, "falha", "falhas")}</a> : t.calls ? undefined : "nenhuma nesta janela"}>
+        <Minutes series={data.series} height={t.calls ? 170 : 40} onChoose={at => {if (at) window.location.hash = logs({fonte:"chamadas", ate:at});}} /></Tile>
+      {t.calls > 0 && <Cost stages={stages} total={t.costMicros} />}
     </section>
-    <p className={css.foot}>Tudo vem do registro das chamadas de IA. A resposta do modelo e o conteúdo lido nunca aparecem na Central.</p>
-  </div>;
-}
-
-/** One call, whole, in the side drawer: what it did, how long, how much, the error. Never the input or the output of the model. */
-function CallDrawer({call, close}) {
-  const [Icon, tone] = look(call?.stage);
-  return <Drawer open={Boolean(call)} onClose={close} size="md" title={call ? stageWords[call.stage] ?? call.stage : ""} leading={call ? <IconTile icon={Icon} tone={tone} size="md" /> : null}
-    description={call ? call.company + " · " + day(call.createdAt) + " às " + time(call.createdAt) : ""}>
-    {call && <div className={css.drawer}>
-      <p className={css.verdict} data-tone={callTone[call.state]}><Dot tone={callTone[call.state]} />{callStateWords[call.state]}{call.httpStatus ? <small>HTTP {call.httpStatus}</small> : null}</p>
-      {call.error && <p className={css.error}>{call.error}</p>}
-      <div className={css.trio}><span><small>Tempo</small>{ms(call.latencyMs)}</span><span><small>Tokens</small>{tokens(call.inputTokens === null ? null : call.inputTokens + (call.outputTokens ?? 0))}</span>
-        <span><small>Custo</small>{call.costMicros ? smallDollars(call.costMicros) : "—"}</span></div>
-      <dl className={css.facts2}>{[
-        ["Fornecedor", call.provider], ["Modelo", call.model + (call.confirmedModel && call.confirmedModel !== call.model ? " (respondeu " + call.confirmedModel + ")" : "")],
-        ["Via", laneWords[call.lane] + (call.retry ? " · segunda tentativa" : "")], ...(call.inputTokens === null ? [] : [["Tokens", tokens(call.inputTokens) + " de entrada · " + tokens(call.outputTokens) + " de saída"]]),
-        ...(call.audioSeconds ? [["Áudio", call.audioSeconds + " s"]] : []), ["Reservado", smallDollars(call.reservedMicros)],
-        ["Começou", time(call.createdAt)], ["Terminou", time(call.resolvedAt)], ["Tabela de preço", call.priceVersion + (call.routeVersion ? " · rota v" + call.routeVersion : "")],
-        ["Pedido no fornecedor", call.requestId ?? "—"]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-      <a className={css.textLink} href={"#" + callsHash({companyId:call.companyId})} onClick={close}>Chamadas de {call.company}<ArrowUpRight size={12} aria-hidden="true" /></a>
-      <p className={css.foot}>A entrada e a resposta do modelo ficam só no banco: a Central mostra o que aconteceu, nunca o que foi lido.</p>
-    </div>}
-  </Drawer>;
-}
-
-/** "Chamadas de IA": the log, newest first, as quiet rows (time, stage, company, model, state, time and cost), cuts in the address and fifty more at a time. */
-function Calls({params}) {
-  const f = callsFromHash(params), query = callsQuery(f), read = useStaffRead(query);
-  const [more, setMore] = useState([]), [busy, setBusy] = useState(false), [error, setError] = useState(null), [open, setOpen] = useState(null);
-  useEffect(() => {setMore([]);setError(null);}, [query]);
-  const set = change => {window.location.hash = callsHash({...f, ...change});};
-  const pages = read.data ? [read.data, ...more] : [], items = pages.flatMap(p => p.items), last = pages.at(-1);
-  const next = async () => {setBusy(true);setError(null);try {const page = await staffRequest(callsQuery(f, items.at(-1)));setMore(m => [...m, page]);} catch (e) {setError(e);} finally {setBusy(false);}};
-  const company = f.companyId ? items.find(c => c.companyId === f.companyId)?.company : null;
-  return <Card className={css.log} padding="none" aria-label="Registro das chamadas">
-    <div className={css.toolbar}>
-      <Pills size="sm" label="Quais chamadas" value={f.failed ? "falhas" : "todas"} onChange={v => set({failed:v === "falhas" ? "true" : "", state:""})} items={[{value:"todas", label:"Todas"}, {value:"falhas", label:"Só falhas"}]} />
-      <div className={css.selects}>
-        <Select label="Etapa" value={f.stage} options={[{value:"", label:"Todas as etapas"}, ...(read.data?.stages ?? Object.keys(stageWords)).map(s => ({value:s, label:stageWords[s] ?? s}))]} onChange={v => set({stage:v})} />
-        <Select label="Fornecedor" value={f.provider} options={[{value:"", label:"Todos os fornecedores"}, ...(read.data?.providers ?? []).map(p => ({value:p, label:p}))]} onChange={v => set({provider:v})} />
-        <Select label="Via" value={f.lane} options={[{value:"", label:"Todas as vias"}, ...Object.entries(laneWords).map(([value, label]) => ({value, label}))]} onChange={v => set({lane:v})} />
-      </div>
+    <div className={css.duo} data-one={stages.length ? undefined : ""}>
+      {stages.length > 0 && <Panel title="Por etapa"><Stages stages={stages} /></Panel>}
+      <Panel title="Leituras" meta={q.oldestWaitingAt && <span className={css.wait}>a mais antiga espera {whenAgo(q.oldestWaitingAt).replace("há ", "")}</span>}>
+        <Segments label="Fila de leituras" parts={[{id:"lendo", label:"lendo", n:q.running, hue:"teal", href:reading({nivel:"rodando"})}, {id:"fila", label:"na fila", n:q.queued, hue:"blue", href:reading({})}, {id:"retida", label:q.held === 1 ? "retida" : "retidas", n:q.held, hue:"amber", href:reading({})},
+          {id:"travada", label:q.stalled === 1 ? "travada" : "travadas", n:q.stalled, hue:"red", href:reading({nivel:"problema"})}]} />
+        <Attention session={session} /><Holds /></Panel>
     </div>
-    {company && <p className={css.cut}>Só {company} · <TextAction onClick={() => set({companyId:""})}>ver todas as empresas</TextAction></p>}
-    {read.error && !read.data ? <div className={css.pad}><Failed error={read.error} retry={read.retry} /></div> : !read.data ? <div className={css.pad}><Loading label="Carregando as chamadas…" /></div> : items.length === 0 ?
-      <EmptyState size="compact" icon={SearchX} title="Nenhuma chamada com esses filtros" description="Tire um filtro para ver mais." /> :
-      <ol className={css.calls} aria-label="Chamadas de IA">{items.map(c => {const [Icon, tone] = look(c.stage);
-        return <li key={c.id}><button type="button" className={css.call} onClick={() => setOpen(c)} aria-label={"Abrir chamada de " + (stageWords[c.stage] ?? c.stage) + " de " + c.company + " às " + time(c.createdAt)}>
-          <span className={css.when}>{time(c.createdAt)}<small>{day(c.createdAt)}</small></span>
-          <IconTile icon={Icon} tone={tone} size="sm" />
-          <span className={css.what}><b>{stageWords[c.stage] ?? c.stage}</b><small>{c.company}</small></span>
-          <span className={css.model}>{c.model}<small>{c.provider}{c.lane !== "principal" ? " · " + laneWords[c.lane].toLowerCase() : ""}</small></span>
-          <span className={css.state} data-tone={callTone[c.state]}><Dot tone={callTone[c.state]} /><span>{callStateWords[c.state]}{c.error ? <small>{c.error}</small> : null}</span></span>
-          <span className={css.num}>{ms(c.latencyMs)}</span>
-          <span className={css.num}>{c.costMicros ? smallDollars(c.costMicros) : "—"}</span>
-        </button></li>;})}</ol>}
-    {error && <div className={css.pad}><Failed error={error} /></div>}
-    {last?.more && <div className={css.more}><TextAction disabled={busy} onClick={next}>{busy ? "Carregando…" : "Mostrar mais 50"}</TextAction></div>}
-    <CallDrawer call={open} close={() => setOpen(null)} />
-  </Card>;
+  </div></CentralPage>;
 }
 
-/** "Motor da Zoe": the V1's engine panel on the V2's data. The page says at once whether the engine is well; "Agora" shows why, "Chamadas de IA" each call. */
+/** The Zoe's engine: how it is now, its logs, and its volume over the days. */
 export function Motor({route: hash}) {
-  const here = routeOf(hash), tab = here.tab === "chamadas" ? "chamadas" : "";
-  const [span, setSpan] = useState("1h"), read = useStaffRead("motor?span=" + span);
+  const session = useSession(), here = routeOf(hash), [span, setSpan] = useState("1h"), volume = here.tab === "volume", read = useStaffRead(volume ? null : "motor?span=" + (here.tab === "logs" ? "1h" : span));
   useEveryMinute(read);
-  const verdict = read.data ? verdictOf(healthOf(read.data)) : null;
-  return <DetailPage icon={Activity} title="Motor da Zoe" status={verdict ? <Badge tone={verdict.tone} dot size="sm">{verdict.word}</Badge> : null}
-    description={read.data ? "Atualizado às " + clock(read.data.at) + " · se atualiza a cada minuto" : "Como a IA da Zoe está trabalhando agora"}
-    actions={<><ButtonLink href="/#central-ia" variant="secondary" size="sm">Central de IA</ButtonLink><IconAction type="button" aria-label="Atualizar o motor" disabled={read.loading} onClick={read.retry}><RefreshCw size={15} aria-hidden="true" /></IconAction></>}
-    tabs={<div className={css.tabs}><Tabs label="Seções do motor" size="sm" value={tab} items={motorTabs.map(x => ({value:x.id, label:x.label}))} onChange={value => {window.location.hash = value ? callsHash({}) : "zoe/motor";}} /></div>}>
-    {tab === "chamadas" ? <Calls params={here.params} /> : <Now span={span} setSpan={setSpan} read={read} />}
-  </DetailPage>;
+  if (here.tab === "logs") return <CentralPage title="Logs"><Logs route={hash} session={session} motor={read} /></CentralPage>;
+  if (volume) return <CentralPage title="Motor da Zoe" tabs={<MotorTabs current="volume" />} actions={<a className={css.quiet} href="/#central-ia">Central de IA<ArrowUpRight size={14} aria-hidden="true" /></a>}><div className={page}>
+    <OverviewPanels route={hash} base="zoe/motor/volume" /><CompanyQueue /></div></CentralPage>;
+  return <Now read={read} span={span} setSpan={setSpan} session={session} />;
 }

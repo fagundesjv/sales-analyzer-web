@@ -24,7 +24,7 @@ export function CostCopy({current,refresh}){
  const [open,show]=useState(false),[notice,notify]=useState('');
  const month=current.month,closed=month<new Date().toISOString().slice(0,7);
  if(!closed&&!current.costImport)return null;
- return <ChartCard titleAs="h2" title="Histórico da V1" description={'Conciliação de '+monthLabel(month)+'. A cópia não altera os serviços manuais nem o caixa.'}
+ return <ChartCard titleAs="h2" title="Histórico da V1" description={monthLabel(month)}
   actions={closed?<Button size="sm" variant="secondary" onClick={()=>show(true)}>Importar CSV da V1</Button>:null}>
   {notice&&<p role="status">{notice}</p>}
   {current.costImport?<CostReport report={current.costImport.report}/>:<p>Este mês ainda não tem uma cópia.</p>}

@@ -62,16 +62,18 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
     for (const line of other.lines) {if (line.members.some(m => m.id === was.id)) line.members = line.members.map(m => m.id === was.id ? {id:luisa.id, name:luisa.name} : m);if (line.responsible === was.name) line.responsible = luisa.name;if (line.name === "WhatsApp de " + was.name.split(" ")[0]) line.name = "WhatsApp de " + luisa.name.split(" ")[0];}}
   const aurora = [...companies.values()][0];
   aurora.invitations.push({id:randomUUID(), email:"novo.vendedor@auroracasa.test", role:"seller", expiresAt:ago(-30), delivered:true, byTeam:false}, {id:randomUUID(), email:"sem.entrega@auroracasa.test", role:"manager", expiresAt:ago(-12), delivered:false, byTeam:true});
-  let motor = null;
+  let motor = null, motorAt = 0;
+  // The example calls are counted back from now: a preview left open draws them again, so the last hour is never empty.
+  const motorNow = () => {if (!motor || Date.now() - motorAt > 5 * 60000) {motor = createMotor(companies);motorAt = Date.now();}return motor;};
   const open = workspaceId => [...companies.values()].find(x => x.id === workspaceId);
   const view = c => ({id:c.id, name:c.name, situation:c.situation, state:stateOf[c.situation], version:c.version, exempt:c.situation === "exempt", paidDay:c.paidDay, trialLastDay:c.trialLastDay,
     daysLeft:c.daysLeft ?? (c.paidDay ? Math.round((Date.parse(c.paidDay) - Date.parse(day(0))) / 86400000) : null), access:c.access, inUse:c.inUse, reserved:c.reserved ?? 0, over:c.access !== null && c.inUse + (c.reserved ?? 0) > c.access,
     lines:{total:c.lines.length, connected:c.lines.filter(x => x.status === "connected").length}, lastReadingAt:c.lastReadingAt, ai:c.ai, people:c.crew.length, accountManager:c.manager, request:c.request});
   const contactOf = c => {
     const chosen = c.contactChoice && c.crew.find(x => x.id === c.contactChoice.personId), one = chosen ?? c.crew.find(x => x.role === "manager");
-    return one ? {personId:one.id, name:c.contactChoice?.name && chosen ? c.contactChoice.name : one.name, email:one.email, phone:chosen ? c.contactChoice.phone ?? null : null, chosen:!!chosen} : null;
+    return one ? {personId:one.id, name:c.contactChoice?.name && chosen ? c.contactChoice.name : one.name, email:one.email, phone:chosen ? c.contactChoice.phone ?? null : c.openingPhone ?? null, chosen:!!chosen} : null;
   };
-  const file = c => ({company:view(c), people:c.crew.map(({id, name, email, role, occupies, suspendedAt}) => ({id, name, email, role, occupies, suspended:suspendedAt !== null})), lines:c.lines, payments:[...c.payments].reverse(), history:c.history, contact:contactOf(c)});
+  const file = c => ({company:view(c), people:c.crew.map(({id, name, email, role, occupies, suspendedAt}) => ({id, name, email, role, occupies, suspended:suspendedAt !== null})), lines:c.lines, payments:[...c.payments].reverse(), history:c.history, contact:contactOf(c), openingPhone:c.openingPhone ?? null});
   // ---- The desk of accounts (adm3): the waits, the issues and the tiers of every company. Made up from what each company has; what the V2 does not record comes null. ----
   const contacts = ["Marina Costa", "Rafael Nunes", "Bianca Rocha", "Paulo Siqueira", "Camila Freitas", "Tiago Barros", "Letícia Moura", "Gustavo Pires", "Renata Dias", "Caio Teles", "Lívia Tavares", "Davi Nogueira",
     "Clara Linhares", "Sofia Nogueira", "Beatriz Falcão", "Carla Prado", "Rafaela Reis", "Isadora Macedo", "Elisa Duarte", "Vinícius Araújo", "Natália Pinto", "Henrique Lacerda", "Joana Brandão", "Fábio Cardoso", "Aline Monteiro",
@@ -123,7 +125,7 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
     const issues = issuesOf(c), numbers = numbersOf(c), online = c.lines.some(x => x.status === "connected"), operational = online && ["trial", "invoiced", "exempt"].includes(c.situation);
     const tier = issues.some(x => x.severity === "alta") ? "agir" : (numbers?.esperando ?? 0) > 0 || (numbers?.valorEmRiscoCents ?? 0) > 0 || issues.length ? "acompanhar" : "em_dia", waits = deskWaits(c);
     const owner = c.crew.find(x => x.role === "manager"), reading = c.lastReadingAt, failing = attention.find(x => x.companyId === c.id && !x.active);
-    return {account:{id:c.id, name:c.name, managerId:c.manager?.id ?? null, managerName:c.manager?.name ?? null, operational, situation:c.situation, state:stateOfDesk(c), owner:{name:owner?.name ?? "—", phone:owner ? "+55 11 9" + String(1e7 + hashOf(c.name) % 89999999).replace(/^(\d{4})(\d{4}).*$/, "$1-$2") : null, lastSignInAt:owner ? ago(30 + hashOf(c.name) % 90) : null},
+    return {account:{id:c.id, name:c.name, managerId:c.manager?.id ?? null, managerName:c.manager?.name ?? null, operational, situation:c.situation, state:stateOfDesk(c), owner:{name:owner?.name ?? "—", phone:owner ? "+55 11 9" + String(1e7 + hashOf(c.name) % 89999999).replace(/^(\d{4})(\d{4}).*$/, "$1-$2") : c.openingPhone ?? null, lastSignInAt:owner ? ago(30 + hashOf(c.name) % 90) : null},
       plan:{kind:c.situation === "exempt" ? "gratuito" : "mensal", endsAt:c.paidDay ? new Date(Date.parse(c.paidDay)).toISOString() : null}, zoe:{state:failing ? "tentando" : c.situation === "paused" ? "pausado" : c.situation === "setup" ? "desligado" : reading ? "acompanhando" : "sem_leitura", cadenceMinutes:1440, windowDays:30, readingAt:reading, failingSince:failing ? failing.createdAt : null},
       whatsapps:c.lines.map(x => ({name:x.name, connected:x.status === "connected", disconnectedAt:null})), numbers, riskCauses:riskCausesOf(waits), request:c.request?.state === "open" ? {access:c.request.access, at:c.request.requestedAt} : null, longestWait:waits.length ? Math.max(...waits.map(w => w.waitMinutes)) : null},
       issues, worst:issues[0] ?? null, tier, online, sellers:sellersOfWaits(waits)};
@@ -135,7 +137,7 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
   };
   const inScope = (rows, scope, who) => rows.filter(r => scope === "minha" ? r.account.managerId === who.id : scope === "operacao" ? r.account.operational : true);
   const note = (who, workspaceId, action, extra = {}) => audit.unshift({id:String(audit.length + 1), at:new Date().toISOString(), staff:{id:who.id, name:who.name, email:who.email}, workspaceId:workspaceId ?? null, viewed:extra.viewed ?? null, action, route:extra.route ?? null, target:extra.target ?? null, reason:extra.reason ?? null});
-  const rules = {owner:["see", "operate", "money", "exempt", "team"], account_manager:["see", "operate", "money"], viewer:["see"]};
+  const rules = {owner:["see", "operate", "money", "exempt", "team"], admin:["see", "operate", "money", "exempt", "team"], account_manager:["see", "operate", "money"], viewer:["see"]};
   const may = (who, power) => rules[who.role].includes(power);
   const refuse = (res, what = "forbidden") => error(res, 403, what, "Seu papel não permite isto.");
   const person = row => ({id:row.id, name:row.name, email:row.email, role:row.role, active:row.active, activated:row.activated, createdAt:row.createdAt, secondFactor:!!row.factor?.confirmed});
@@ -166,7 +168,7 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
     // Without the second factor the login opens the session and the two routes of the factor, and nothing else.
     if (!one.verified && !["session", "factor/secret", "factor"].includes(path)) return error(res, 403, "second_factor_required", "Falta o segundo fator.");
     if (/^(crm|finance|client-invoices)(\/|$)/.test(path) && await internalConsole(req,res,path,url,who)) return;
-    if (/^(?:ai\/|engine$|motor(?:\/|$)|overview$|runs(?:\/|$)|attention$|zoe$|audit$)/.test(path) && who.role !== "owner") return refuse(res);
+    if (/^(?:ai\/|engine$|motor(?:\/|$)|overview$|runs(?:\/|$)|attention$|zoe$|audit$)/.test(path) && who.role !== "owner" && !(path === "audit" && who.role === "admin")) return refuse(res);
     if (path === "factor/secret" && method === "POST") {
       if (who.factor?.confirmed) return error(res, 409, "factor_exists", "Já existe um segundo fator.");
       const secret = Array.from({length:32}, () => alphabet[randomBytes(1)[0] % 32]).join("");
@@ -204,7 +206,7 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
       if (mode === "operate" && !(typeof data.reason === "string" && data.reason.length >= 5 && data.reason.length <= 240)) return error(res, 400, "invalid_request", "Conte o motivo, de 5 a 240 caracteres.");
       const target = data.personId ? c.crew.find(x => x.id === data.personId) : c.crew.find(x => x.role === "manager");
       if (!target) return error(res, 404, "not_found", "Pessoa não encontrada.");
-      if (mode === "operate" && target.role === "seller" && !["owner","account_manager"].includes(who.role)) return error(res, 409, "support_read_only", "A gestão pela visão do vendedor exige dono da ADM.");
+      if (mode === "operate" && target.role === "seller" && !may(who, "operate")) return error(res, 409, "support_read_only", "A gestão pela visão do vendedor exige dono da ADM.");
       // Where the team goes is part of the request, and the conversation has to be of this company and visible to the person looked at.
       if (data.destination !== undefined && !["inicio", "whatsapps", "zoe", "conversa"].includes(data.destination)) return error(res, 400, "invalid_request", "Destino inválido.");
       if ((data.destination === "conversa") !== (data.conversationId !== undefined)) return error(res, 400, "invalid_request", "A conversa vai junto do destino \"conversa\".");
@@ -222,6 +224,7 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
       const c = company(data.name, "setup", {lines:0, inUse:0, people:0, noManager:true, fields:{trialLastDay:day(7), daysLeft:7}});
       const next = data.accountManagerId ? staff.find(x => x.id === data.accountManagerId && x.active) : null;
       if (next) c.manager = {id:next.id, name:next.name};
+      if (data.phone) c.openingPhone = data.phone;
       const made = {id:randomUUID(), email:String(data.managerEmail).toLowerCase(), role:"manager", expiresAt:ago(-48), delivered:true, byTeam:true};
       c.invitations.push(made);c.history.unshift({at:new Date().toISOString(), actor:who.name, action:"Abriu a empresa", reason:"Convite ao primeiro gestor"});note(who, c.id, "company_open");
       return json(res, 201, {companyId:c.id, invitation:invitation(c, made)});
@@ -240,7 +243,7 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
       if (!found) return error(res, 404, "not_found", "Pessoa não encontrada.");
       const {c, one} = found;
       if(person_[2]==="contact"){
-        if(who.role!=="owner")return refuse(res);
+        if(!may(who,"team"))return refuse(res);
         if(req.method==="GET")return json(res,200,{email:one.email,phone:one.phone??null});
         const data=await body(req);
         if(!data.confirmed || !data.reason || one.email!==data.currentEmail || data.currentPhone!==(one.phone??null))return refuse(res);
@@ -272,7 +275,8 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
       // The real API gives at most a hundred companies a page: more is refused, as it does.
       if (!["equipe", "minha", "operacao"].includes(scope) || Number(url.searchParams.get("limit") ?? 100) > 100) return error(res, 400, "invalid_request", "Consulta inválida.");
       const all = [...companies.values()].map(rowOf), mine = inScope(all, scope, who).filter(r => !q || r.account.name.toLowerCase().includes(q) || r.account.owner.name.toLowerCase().includes(q)).sort(deskOrder), {page, limit, shown} = pageOf(mine, url);
-      const waits = mine.flatMap(r => deskWaits(open(r.account.id)));
+      // The sums leave out the accounts that are not in operation or have no WhatsApp connected, as the real API does (totalsOf in admin-desk.mjs).
+      const waits = mine.filter(r => r.online && r.account.operational).flatMap(r => deskWaits(open(r.account.id)));
       const counting = q ? 0 : Math.max(0, control.deskPending ?? 0);if (counting) control.deskPending = counting - 1;
       return json(res, 200, {pending:counting, now:new Date().toISOString(), me:{id:who.id, name:who.name}, managers:staff.filter(x => ["owner", "account_manager"].includes(x.role) && x.active && x.activated).map(x => ({id:x.id, name:x.name})),
         scopes:{equipe:all.length, minha:inScope(all, "minha", who).length, operacao:inScope(all, "operacao", who).length},
@@ -352,7 +356,7 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
       const period = people_.periodOf(p), usage = new Map(people_.usageCompaniesRoute(url,true).map(c=>[c.id,c]));
       const items = [...companies.values()].filter(c => (!q || c.name.toLowerCase().includes(q)) && (manager === "all" || (manager === "unassigned" ? !c.manager : c.manager?.id === manager))).map(c => {
         const rep = reportOf(c, period.span), numbers = numbersOf(c), reading = c.lastReadingAt, stale = !!reading && Date.now() - Date.parse(reading) > 36 * 3600000, f = weight(c);
-        return {id:c.id, name:c.name, enabled:c.situation!=='suspended',billingTargets:who.role==='owner'?internalConsole.targets(c.id):null, managerId:c.manager?.id ?? null, managerName:c.manager?.name ?? null, knownCents:numbers ? Math.round(Number(rep.results.open.amountCents) * f) : null, riskCents:numbers?.valorEmRiscoCents ?? null, readingAt:reading, stale, syncing:attention.some(x => x.companyId === c.id && x.active), memberCount:c.crew.length,
+        return {id:c.id, name:c.name, enabled:c.situation!=='suspended',billingTargets:may(who,'team')?internalConsole.targets(c.id):null, managerId:c.manager?.id ?? null, managerName:c.manager?.name ?? null, knownCents:numbers ? Math.round(Number(rep.results.open.amountCents) * f) : null, riskCents:numbers?.valorEmRiscoCents ?? null, readingAt:reading, stale, syncing:attention.some(x => x.companyId === c.id && x.active), memberCount:c.crew.length,
           wonCents:String(Math.round(Number(rep.results.won.amountCents) * f)), sales:Math.round(rep.results.won.count * f), withoutAmount:rep.results.won.withoutAmount, usageMs:usage.get(c.id)?.usageMs ?? null, activeUsers:usage.get(c.id)?.activeUsers ?? null};
       }).filter(x => filter === "all" || (filter === "risk" && (x.riskCents ?? 0) > 0) || (filter === "won" && x.sales > 0) || (filter === "stale" && x.stale) || (filter === "syncing" && x.syncing));
       const key = {name:x => x.name, known:x => x.knownCents ?? -1, risk:x => x.riskCents ?? -1, usage:x => x.usageMs ?? -1, won:x => Number(x.wonCents)}[sort], sign = direction === "asc" ? 1 : -1;
@@ -382,8 +386,8 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
         waiting:pace ? {total:deskWaits(c).length, above:deskWaits(c).filter(w => w.waitMinutes > 30).length, within:deskWaits(c).filter(w => w.waitMinutes <= 30).length, insufficient:0} : null});
     }
     if (path === "engine" && method === "GET") return json(res, 200, engineOf());
-    if (path === "motor" && method === "GET") {const span = url.searchParams.get("span") ?? "1h";if (!["15m", "1h", "24h"].includes(span)) return error(res, 400, "invalid_request", "Consulta inválida.");return json(res, 200, (motor ??= createMotor(companies)).now(span, engineOf()));}
-    if (path === "motor/calls" && method === "GET") return json(res, 200, (motor ??= createMotor(companies)).log(url.searchParams));
+    if (path === "motor" && method === "GET") {const span = url.searchParams.get("span") ?? "1h";if (!["15m", "1h", "24h"].includes(span)) return error(res, 400, "invalid_request", "Consulta inválida.");return json(res, 200, motorNow().now(span, engineOf()));}
+    if (path === "motor/calls" && method === "GET") return json(res, 200, motorNow().log(url.searchParams));
     if (path === "attention" && method === "GET") return json(res, 200, {items:attention.filter(x => !url.searchParams.get("companyId") || x.companyId === url.searchParams.get("companyId")), nextCursor:null});
     const reset = path.match(/^team\/([^/]+)\/factor-reset$/);
     if (reset && method === "POST") {
@@ -412,10 +416,11 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
         if ("accountManagerId" in data) {
           const next = data.accountManagerId === null ? null : staff.find(x => x.id === data.accountManagerId && x.active && may(x, "operate"));
           if (data.accountManagerId !== null && !next) return error(res, 409, "manager_absent", "Essa pessoa não cuida de contas.");
-          c.manager = next ? {id:next.id, name:next.name} : null;c.history.unshift({at:new Date().toISOString(), actor:who.name, action:next ? "Quem cuida: " + next.name : "Ninguém cuida mais", reason:""});
+          c.manager = next ? {id:next.id, name:next.name} : null;c.history.unshift({at:new Date().toISOString(), actor:who.name, action:next ? "Responsável: " + next.name : "Sem responsável", reason:""});
           note(who, c.id, "company_manager", {target:next?.id});
         }
         if (data.name) {c.history.unshift({at:new Date().toISOString(), actor:who.name, action:"Mudou o nome para " + data.name, reason:""});c.name = data.name;note(who, c.id, "company_change");}
+        if (data.phone) {c.openingPhone = data.phone;note(who, c.id, "company_change");}
         if (data.contact) {
           const one = c.crew.find(x => x.id === data.contact.personId);
           if (!one) return error(res, 404, "not_found", "Pessoa não encontrada.");
@@ -563,7 +568,7 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
     const run_ = path.match(/^runs\/([^/]+)$/);
     if (run_ && method === "GET") {const found = panels_.runRoute(run_[1]);return found ? json(res, 200, found) : error(res, 404, "not_found", "Processamento não encontrado.");}
     if (path === "usage/support" && method === "GET") {
-      if (who.role!=="owner") return error(res,403,"forbidden","Sem acesso.");
+      if (!may(who, "team")) return error(res,403,"forbidden","Sem acesso.");
       return json(res,200,{label:"Período selecionado",items:[owner,manager].map((p,i)=>({
         id:p.id,name:p.name,sessions:i+1,operatingSessions:i,actions:i*3,accounts:1,connectedMs:(i+1)*600000
       }))});
@@ -591,7 +596,7 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
     }
     if (path === "team" || path.startsWith("team/")) {
       if (!may(who, "team")) return refuse(res);
-      if (path === "team" && method === "GET") return json(res, 200, {items:staff.map(person)});
+      if (path === "team" && method === "GET") return json(res, 200, {items:staff.map(person), ...(control.adminRole ? {roles:["owner", "admin", "account_manager", "viewer"]} : {})});
       if (path === "team" && method === "POST") {
         const data = await body(req);
         if (staff.some(x => x.email === String(data.email).toLowerCase())) return error(res, 409, "staff_exists", "Esse e-mail já está na equipe.");
@@ -648,6 +653,8 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
   const codeFor = email => {const f = staff.find(x => x.email === email).factor;return totp(f.secret, 0, Math.max(f.lastStep, Math.floor(Date.now() / 30000) - 1) + 1);};
   // Only for the preview's script: a session of the team that is already past the second factor, for the person of that role. Nothing of this exists outside the preview.
   const enter = role => {
+    // The ADM of the examples is born when someone asks for that role: the API does not have it yet, and no other test sees one more person in the team.
+    if (role === "admin" && !staff.some(x => x.role === "admin")) {control.adminRole = true;staff.push({id:randomUUID(), name:"Bruna Reis", email:"bruna@equipe.test", password:"senha-da-equipe-4", role, active:true, activated:true, createdAt:ago(24 * 30), code:null, factor:{secret:"ONSWG4TFOQQGC3LFONSWG4TFOQQGC3LF", confirmed:true, reserve:Array.from({length:10}, reserveCode), lastStep:0}});}
     const row = staff.find(x => x.role === role && x.activated && x.factor?.confirmed);if (!row) return null;
     const one = token();sessions.set(one, {staff:row, support:null, verified:true});note(row, null, "sign_in");return one;
   };

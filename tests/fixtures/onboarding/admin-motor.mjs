@@ -19,6 +19,8 @@ export function createMotor(companies) {
       requestId:state === "settled" ? "req_" + k.toString(36) : null, costMicros:state === "settled" ? String(80 + (k * 31) % 2400) : null, reservedMicros:"3000", priceVersion:"catalog:2026-11", routeVersion:"4", valid:state === "settled" ? true : null,
       createdAt:at, resolvedAt:state === "reserved" ? null : new Date(Date.parse(at) + (latency ?? 0)).toISOString()});
   }
+  // Newest first and, at the same time, the greater id first: the order the pages of the API follow.
+  calls.sort((a, b) => a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.id < b.id ? 1 : -1);
   const pct = (sorted, p) => sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] : null;
   function now_(span, engine) {
     const since = Date.now() - {"15m":15, "1h":60, "24h":1440}[span] * 60000, w = calls.filter(c => Date.parse(c.createdAt) >= since), real = w.filter(c => c.lane !== "shadow");
@@ -44,7 +46,8 @@ export function createMotor(companies) {
     const f = Object.fromEntries(params.entries());
     let rows = calls.filter(c => (!f.stage || c.stage === f.stage) && (!f.provider || c.provider === f.provider) && (!f.state || c.state === f.state) && (!f.lane || c.lane === f.lane)
       && (!f.companyId || c.companyId === f.companyId) && (!f.failed || ["refused", "indeterminate"].includes(c.state)));
-    if (f.beforeId) {const i = rows.findIndex(c => c.id === f.beforeId);rows = i < 0 ? [] : rows.slice(i + 1);}
+    // The lines before a moment, as the API compares them: the time first and, at the same time, the id.
+    if (f.beforeAt) rows = rows.filter(c => c.createdAt < f.beforeAt || (c.createdAt === f.beforeAt && c.id < f.beforeId));
     return {items:rows.slice(0, 50), more:rows.length > 50, providers:[...new Set(calls.map(c => c.provider))].sort(), stages};
   }
   return {now:now_, log};

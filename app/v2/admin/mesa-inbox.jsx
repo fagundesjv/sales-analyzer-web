@@ -1,7 +1,7 @@
 "use client";
 import {useEffect, useRef, useState} from "react";
 import {Avatar, Button, SearchField} from "@content-ventures/design-system/v3";
-import {ArrowLeft, ChevronDown, ChevronRight, Eye, MessageCircle, ShieldAlert, Sparkles, Star} from "lucide-react";
+import {ArrowLeft, ChevronDown, ChevronRight, Eye, LogIn, MessageCircle, ShieldAlert, Sparkles, Star} from "lucide-react";
 import {EmptyState} from "../../../src/ui/os/empty-state";
 import {ResponsiveDialog} from "../../../src/ui/os/responsive-dialog";
 import {IconAction} from "../../../src/ui/os/icon-action";
@@ -10,7 +10,7 @@ import {plural, whenAgo} from "../../../lib/staff-rules.mjs";
 import {deskInitials, deskWait, fullMoney, nextActorWords, readingLabels, riskCauseWords} from "../../../lib/desk-rules.mjs";
 import {isNotCommercial, listTemperatures, replyView, saleWords, stageWords, stepKindWords, stepPriorityWords, temperatureWords} from "../../../lib/analysis-rules.mjs";
 import css from "./mesa.module.css";
-import {ExampleDot, Failed, Loading, MoreMenu} from "./parts";
+import {ExampleDot, Failed, Loading} from "./parts";
 import {ConversationHistory, ConversationMessage} from "../conversation-chat";
 
 const hour = at => new Date(at).toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"});
@@ -82,9 +82,8 @@ function Thread({id, row, canStar, suggestion, onStarred, onEnter, onBack}) {
       <div className={css.threadWho}><h3>{name}</h3><small>{conversation.line + " · " + conversation.seller}</small></div>
       <div className={css.threadTools}>
         <IconAction type="button" className={css.barIcon} style={{border:0}} aria-label={conversation.favorite ? "Tirar dos favoritos" : "Marcar como favorita"} aria-pressed={conversation.favorite} disabled={!canStar || starring} title={canStar ? "A estrela é da equipe: todos veem" : "O seu papel só visualiza"} onClick={toggleStar}><Star size={16} fill={conversation.favorite ? "currentColor" : "none"} /></IconAction>
-        <button type="button" className={css.action} disabled title="Só olhando: quem atende resolve a conversa">Resolver</button>
         <button type="button" className={css.action} onClick={() => setReading(true)}><Sparkles size={14} aria-hidden="true" />Leitura da Zoe</button>
-        <MoreMenu label="Mais ações da conversa" sections={[{items:[{label:"Entrar como cliente nesta conversa", onSelect:() => onEnter({id, contact:name})}]}]} />
+        <button type="button" className={css.action} data-main="" onClick={() => onEnter({id, contact:name})}><LogIn size={14} aria-hidden="true" />Abrir no portal</button>
       </div>
     </header>
     <p className={css.watch}><Eye size={13} aria-hidden="true" />Você está vendo sem entrar. Fica registrado quem viu.{conversation.clientFavorite && <span> · A empresa marcou como favorita.</span>}</p>

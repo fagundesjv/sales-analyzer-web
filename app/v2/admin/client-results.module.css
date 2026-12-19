@@ -1,6 +1,50 @@
-.panorama{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;min-width:0}.riskValue{color:var(--red-ink)}.gainValue{color:var(--green-ink)}.company{display:grid;gap:5px;min-width:0;max-width:100%;font-size:13px;line-height:1.4}.company>a{font-weight:600;color:var(--ink);text-decoration:none}.company>a:hover{text-decoration:underline}.company>small{font-size:11px;color:var(--muted)}.reading{display:flex;align-items:center;gap:5px}.reading>i{width:5px;height:5px;flex:none;border-radius:50%;background:var(--green-dot)}.reading[data-stale]>i{background:var(--amber-dot)}.money{display:grid;gap:5px;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}.money>b{font-weight:600}.money[data-tone=red]>b{color:var(--red-ink)}.money[data-tone=green]>b{color:var(--green-ink)}.money>small{color:var(--muted);font-size:11px;white-space:normal}.targetButton{height:auto;min-height:72px;padding:4px 2px;width:100%;justify-content:center}.targetProgress{display:grid;justify-items:center;gap:3px;min-width:0;font-variant-numeric:tabular-nums;color:var(--muted)}.targetProgress[data-tone=green]{color:var(--green-ink)}.targetProgress[data-tone=amber]{color:var(--amber-ink)}.targetArc{position:relative;display:block;width:76px;height:42px;flex:none}.targetArcClip{display:block;width:76px;height:42px;overflow:hidden}.targetArcClip>svg{display:block;transform:rotate(-90deg)}.targetPercent{position:absolute;inset:auto 0 0;text-align:center;font-size:13px;line-height:17px;font-weight:650;letter-spacing:-.025em}.targetCaption{font-size:11px;line-height:16px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}.targetDetail{font-size:10px;line-height:14px;color:var(--muted);white-space:nowrap}.legend{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--muted);font-size:11px}.legend>span:first-child{margin-right:auto}.denseResults{min-width:0}.denseResults table>tbody>tr>td,.denseResults table>tbody>tr>th{vertical-align:middle}.tableHint{font-size:11px;color:var(--muted);line-height:1.6;margin:0}.runProgress{display:grid;gap:6px;min-width:170px;max-width:230px}.runProgress>small{font-size:11px;color:var(--muted);line-height:1.5}
-@media(max-width:1100px){.panorama{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.panorama{gap:8px}.legend>span:first-child{flex:1 1 100%}.targetCaption{font-size:11px}}
+/* Resultados: the drawings of the top are the common ones (central-charts.jsx); here are the row of filters and the cells of the table. */
+.page { display: grid; gap: var(--s-3); min-width: 0; }
+.quiet { margin: 0; color: var(--muted); font: var(--t-small); }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 0 4px; }
+.filters > button { margin-left: auto; }
+.filters h3 { margin: 0 12px 0 0; font: var(--t-title-3); white-space: nowrap; }
+.search { flex: 0 1 280px; min-width: 180px; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.denseResults { min-width: 0; transition: opacity .15s; }
+.denseResults[aria-busy="true"] { opacity: .55; }
+.denseResults table > tbody > tr > :is(td, th) { vertical-align: middle; }
+.company { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.company > a { overflow: hidden; color: var(--ink); font: var(--t-body-strong); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.company > a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.stale { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--amber-dot); }
+.weight { --h: var(--green-dot); --wash: var(--green-bg); display: grid; gap: 7px; width: 100%; max-width: 150px; }
+.weight[data-tone="red"] { --h: var(--red-dot); --wash: var(--red-bg); }
+.weight b { color: var(--ink); font: var(--t-small-strong); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.weight > span { display: block; height: 6px; border-radius: 3px; background: var(--g-100); }
+.weight i { display: block; height: 100%; border-radius: 3px; background: var(--h); }
+.weight[data-tone="red"] i { background: color-mix(in srgb, var(--h) 62%, var(--paper)); }
+.none { color: var(--subtle); font: var(--t-small); }
+.usage { display: flex; align-items: center; gap: 4px; color: var(--muted); font: var(--t-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rowActions { display: flex; align-items: center; gap: 2px; }
+
+.targetButton { justify-content: flex-start; height: auto; min-height: 40px; margin-left: -8px; padding: 2px 8px; }
+.targetButton[data-empty] { color: var(--subtle); font-weight: 400; }
+.targetProgress { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--muted); font-variant-numeric: tabular-nums; text-align: left; }
+.targetRing, .targetRing > span { display: grid; flex: none; }
 /* Button's descendant icon rule must not resize the canonical chart. */
-.targetButton .targetArc .targetArcClip>svg{width:76px;height:76px;max-width:none}
-@media(max-width:520px){.riskValue,.gainValue{font-size:18px;letter-spacing:-.03em}}
-.rowActions{display:flex;align-items:center;gap:2px}
+.targetProgress .targetRing svg { width: 30px; height: 30px; max-width: none; }
+.targetWords { display: grid; min-width: 0; }
+.targetWords b { color: var(--ink); font: 600 14px/18px var(--font); }
+.targetProgress[data-tone="green"] b { color: var(--green-ink); }
+.targetWords small { overflow: hidden; color: var(--muted); font: var(--t-caption); text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .filters > * { flex: 1 1 140px; min-width: 0; }
+  .filters > :is(h3, .search) { flex-basis: 100%; }
+  .filters > button { flex: none; }
+  /* On a phone every company is a card: the goal fills its line instead of a column. */
+  .targetButton { width: auto; min-height: 44px; }
+  .weight { justify-items: end; width: 130px; }
+  .weight > span { width: 100%; }
+}
+
+/* The progress of a reading (run-progress.jsx). */
+.runProgress { display: grid; gap: 6px; min-width: 170px; max-width: 230px; }
+.runProgress > small { color: var(--muted); font: var(--t-caption); }

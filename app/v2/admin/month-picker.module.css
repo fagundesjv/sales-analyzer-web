@@ -1,0 +1,20 @@
+/* The month of a filter or of a form. The look of the DS calendar, with the twelve months in the place of the days. */
+/* On the phone the row fades at its end: the pill stops before the fade. */
+.pill { gap: 4px; scroll-margin-inline-end: 44px; }
+.pill svg, .field svg { flex: none; color: var(--subtle); transition: transform var(--dur-1) var(--ease-out); }
+.pill[aria-expanded="true"] svg:last-child, .field[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+.field { display: flex; align-items: center; gap: 8px; min-width: 180px; height: var(--h-md); padding: 0 10px 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--paper); color: var(--ink); font: var(--t-body); text-align: left; cursor: pointer; transition: border-color var(--dur-1) var(--ease-out); }
+.field span { flex: 1; min-width: 0; }
+.field:hover { border-color: var(--line-hover); }
+.field:focus-visible, .field[aria-expanded="true"] { outline: none; border-color: var(--b-500); box-shadow: var(--ring-field); }
+.year { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.year b { font: var(--t-title-3); letter-spacing: var(--track-title); font-variant-numeric: tabular-nums; }
+.months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.month { position: relative; height: 36px; padding: 0; border: 0; border-radius: var(--r-md); background: none; color: var(--ink); font: var(--t-body); cursor: pointer; transition: background-color var(--dur-1) var(--ease-out); }
+.month:hover:not(:disabled) { background: var(--g-100); }
+.month:focus-visible { outline: 2px solid var(--b-500); outline-offset: 1px; }
+.month:disabled { color: var(--disabled-ink); cursor: default; }
+.month[data-now]::after { content: ""; position: absolute; bottom: 4px; left: 50%; width: 4px; height: 4px; border-radius: 99px; background: var(--brand-500); translate: -50% 0; }
+.month[aria-pressed="true"], .month[aria-pressed="true"]:hover { background: var(--ink); color: var(--paper); font-weight: 500; }
+@media (pointer: coarse), (max-width: 640px) { .month { height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .pill svg, .field svg, .field, .month { transition: none; } }

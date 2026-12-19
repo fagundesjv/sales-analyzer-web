@@ -46,7 +46,7 @@ export function FinanceDialog({kind,record,month,snapshot,close,done}){
      <label>Tipo<Select label="Tipo do lançamento" value={form.direction} onChange={v=>set('direction',v)} options={[{value:'revenue',label:'Receita'},{value:'expense',label:'Despesa'}]} /></label>
      {inputs('day','Data',{type:'date',required:true})}
      <label>Situação<Select label="Situação do lançamento" value={form.status} onChange={v=>set('status',v)} options={[{value:'expected',label:'Previsto'},{value:'paid',label:'Confirmado'},{value:'void',label:'Cancelado'}]} /></label>
-     {inputs('q','Buscar conta de cliente',{value:q,type:'search',maxLength:80,onChange:e=>setQ(e.target.value)})}
+     {inputs('q','Buscar cliente',{value:q,type:'search',maxLength:80,onChange:e=>setQ(e.target.value)})}
      <label>Cliente (opcional)<Select label="Cliente do lançamento" value={form.companyId??''} options={companyOptions} onChange={v=>set('companyId',v||null)} /></label>
     </>:null}
     {kind!=='service'&&inputs('amount','Valor na moeda original',{inputMode:'decimal',required:true})}
@@ -56,7 +56,7 @@ export function FinanceDialog({kind,record,month,snapshot,close,done}){
     {kind!=='service'&&inputs('reference','Referência / comprovante (opcional)',{maxLength:240})}
    </>}
    {(localError||action.error)&&<Alert tone="danger" role="alert" compact>{localError??action.error}</Alert>}
-   <div className={css.actions}><Button variant="secondary" disabled={action.pending} onClick={close}>Cancelar</Button><Button type="submit" loading={action.pending}>Salvar</Button></div>
+   <div className={css.actions}><Button variant="secondary" disabled={action.pending} onClick={close}>Cancelar</Button><Button type="submit" variant="primary" loading={action.pending}>Salvar</Button></div>
   </form>
  </ResponsiveDialog>;
 }

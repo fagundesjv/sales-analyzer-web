@@ -1,0 +1,48 @@
+/*
+ * The menu of the Central: every page in sight, gathered by subject under its name. The open one is a raised white line with its icon in the colour of the subject.
+ */
+.menu { display: flex; flex: 1; flex-direction: column; min-height: 0; background: var(--paper-sunken); }
+.areas { display: flex; flex: 1; flex-direction: column; gap: 14px; min-height: 0; padding: 4px 12px 12px; overflow-y: auto; scrollbar-width: thin; }
+.group ul { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }
+.group h2 { margin: 0; padding: 0 10px 4px; color: var(--muted); font: var(--t-caption); }
+.lower.lower { margin-top: auto; }
+.item { --hue: var(--ink); display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border: 1px solid transparent; border-radius: 10px; color: var(--text); font: var(--t-body); text-decoration: none; }
+.item > span { flex: 1; min-width: 0; }
+.item svg { flex: none; color: var(--hue); }
+.item[data-hue="blue"] { --hue: var(--brand-600); }
+.item[data-hue="violet"] { --hue: var(--violet-ink); }
+.item[data-hue="green"] { --hue: var(--green-ink); }
+.item[data-hue="teal"] { --hue: var(--teal-ink); }
+.item:hover { background: var(--g-100); color: var(--ink); }
+.item[aria-current] { border-color: var(--line); background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-xs); }
+:global([data-color-scheme="dark"]) .item[aria-current] { border-color: transparent; background: var(--g-100); box-shadow: none; }
+.waiting { min-width: 22px; padding: 1px 6px; border-radius: var(--r-full); background: var(--ink); color: var(--paper); font: var(--t-caption-strong); font-variant-numeric: tabular-nums; text-align: center; }
+.item:focus-visible, .strip a:focus-visible, .space:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: -2px; }
+@media (max-width: 860px) { .item { min-height: 44px; } }
+
+/* Who one is working for, at the top: one line, not two. */
+.head { padding: 12px 12px 8px; }
+.head > span { display: flex; }
+.space { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 48px; padding: 0 10px; border: 0; border-radius: 12px; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.space:hover, .space[aria-expanded="true"] { background: var(--g-100); }
+.mark { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--cta, #b7e78e); color: #172213; }
+.mark svg { width: 19px; height: 19px; }
+.spaceText { display: grid; flex: 1; min-width: 0; }
+.spaceText b { font: var(--t-title-3); }
+.spaceText small { color: var(--muted); font: var(--t-small); }
+.space > svg { flex: none; color: var(--icon-rest); }
+
+/* The row of pages: only when the menu is put away or on a narrow window. `--staff-nav` is what the full height pages take off their height. */
+.body { --staff-nav: 0px; display: contents; }
+.strip.strip { display: none; flex-wrap: nowrap; overflow-x: auto; scroll-padding-inline: 16px; scrollbar-width: none; }
+.strip a { flex: none; white-space: nowrap; }
+[data-column="closed"] .body[data-strip] { --staff-nav: 49px; }
+[data-column="closed"] .strip.strip { display: flex; }
+@media (max-width: 860px) { .body[data-strip] { --staff-nav: 49px; } .strip.strip { display: flex; } }
+
+/*
+ * The ground of the team's pages: a quiet grey under white cards, as the app does beside a conversation, and a width the eye can cross. On a large monitor the page
+ * is centred instead of stretched: a name and its number, or a problem and its button, stay near each other.
+ */
+:global([data-part="main"]):has(.body) { background: var(--paper-sunken); }
+:global(.sales-page):has(> .body) { max-width: 1520px; }

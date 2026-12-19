@@ -1,0 +1,15 @@
+/* The readings that stopped: how far each went before it stopped, and the way out under it. */
+.attention { margin-top: 16px; }
+.attention ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.attention li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 14px 0 8px; border-top: 1px solid var(--line-soft); }
+.attention p { display: grid; grid-column: 1 / -1; margin: 0; }
+.attention p span { color: var(--muted); font: var(--t-small); }
+.attention li a { color: var(--ink); font-weight: 600; text-decoration: none; }
+.attention li a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.progress { display: block; height: 8px; border-radius: 4px; background: var(--red-bg); }
+.progress i { display: block; height: 100%; border-radius: 4px; background: var(--red-dot); }
+.attention li > b { font: var(--t-small-strong); font-variant-numeric: tabular-nums; }
+.attention li > div { display: flex; grid-column: 1 / -1; align-items: center; justify-content: space-between; }
+.said.said { padding-bottom: 8px; color: var(--green-ink); }
+.holds { margin: 10px 0 0; color: var(--muted); font: var(--t-small); }
+.totals { color: var(--muted); font: var(--t-small); font-variant-numeric: tabular-nums; }

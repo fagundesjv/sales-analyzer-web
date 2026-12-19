@@ -17,16 +17,16 @@ async function check(width,who){
     await page.locator("#staff-password").fill(login.password);await button("Entrar").click();
     await page.locator("#factor-code").fill(web.adm.codeFor(login.email));await button("Entrar").click();
     const customer=[...web.adm.companies.values()].flatMap(c=>c.crew).find(p=>p.name==="Davi Souza");
-    await page.getByRole("heading",{name:"Visão geral",level:1}).waitFor();
+    await page.getByRole("region", {name:"O que resolver"}).waitFor();
     await page.goto(web.origin+"/dashboard#usuarios/"+customer.id+"/seguranca");
     const security=page.getByRole("region",{name:"Segurança da conta"});await security.waitFor();
-    await security.getByText("Desvincular de uma empresa",{exact:true}).waitFor();
+    await security.getByText("Desvincular de um cliente",{exact:true}).waitFor();
     await security.getByText("Excluir a identidade",{exact:true}).waitFor();
     assert.equal(await security.getByRole("button",{name:/Excluir/}).count(),0);
     if(who!=="viewer"){
       await security.getByRole("button",{name:"Suspender",exact:true}).click();
       const confirm=page.getByRole("dialog");
-      await confirm.getByText(/sessões encerradas em todas as empresas/).waitFor();
+      await confirm.getByText(/sessões encerradas em todos os clientes/).waitFor();
       assert.equal(await confirm.getByRole("button",{name:"Suspender",exact:true}).isDisabled(),true);
       await page.keyboard.press("Escape");await confirm.waitFor({state:"detached"});
     }

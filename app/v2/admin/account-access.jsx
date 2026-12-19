@@ -8,7 +8,7 @@ import {Failed, Loading} from "./parts";
 export function AccountAccess({companyId, role, preset, close}) {
   const read = useStaffRead("companies/" + companyId);
   if (read.data) return <SupportDialog file={read.data} role={role} preset={preset} close={close} />;
-  return <ResponsiveDialog open size="sm" title="Abrir dashboard do cliente" onClose={close}>
-    {read.error ? <Failed error={read.error} retry={read.retry} /> : <Loading label="Carregando os acessos da empresa…" />}
+  return <ResponsiveDialog open size="sm" title="Entrar no cliente" onClose={close}>
+    {read.error ? <Failed error={read.error} retry={read.retry} /> : <Loading label="Carregando os acessos do cliente…" />}
   </ResponsiveDialog>;
 }

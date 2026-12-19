@@ -23,7 +23,7 @@ async function scenario(width,admin){
     await page.getByRole("button",{name:"Entrar",exact:true}).click();
     await page.locator("#factor-code").fill(web.adm.codeFor(staffLogins.owner.email));
     await page.getByRole("button",{name:"Entrar",exact:true}).click();
-    await page.getByRole("heading",{name:"Visão geral",level:1}).waitFor();
+    await page.getByRole("region", {name:"O que resolver"}).waitFor();
   };
   try{
     if(!admin)await ctx.addCookies([{name:"sa2_session",value:web.open("leitura-completa").token,domain:host,path:"/api/v2",httpOnly:true,sameSite:"Strict"}]);
@@ -31,7 +31,10 @@ async function scenario(width,admin){
     assert.equal(await page.evaluate(()=>localStorage.getItem("sales-v2-integrated-theme")),null);
     if(admin)await login();
     await check("dark");
-    if(width>600)await page.getByRole("switch",{name:"Tema escuro"}).click();
+    if(width>600&&admin){
+      await page.getByRole("button",{name:/^Conta de /}).last().click();
+      await page.getByText("Usar tema claro",{exact:true}).last().click();
+    }else if(width>600)await page.getByRole("switch",{name:"Tema escuro"}).click();
     else if(admin){
       await page.getByRole("button",{name:"Abrir o menu",exact:true}).click();
       await page.getByRole("button",{name:/^Conta de /}).first().click();
