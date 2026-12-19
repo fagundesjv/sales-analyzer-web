@@ -1,46 +1,64 @@
 "use client";
 import {useEffect, useState} from "react";
-import {Button, Select} from "@content-ventures/design-system/v3";
-import {SearchX} from "lucide-react";
+import {Avatar, Button, Segmented} from "@content-ventures/design-system/v3";
+import {ArrowUpRight, SearchX, WifiOff} from "lucide-react";
 import {EmptyState} from "../../../src/ui/os/empty-state";
+import {Pills} from "../../../src/ui/os/pills";
+import {ResponsiveDialog} from "../../../src/ui/os/responsive-dialog";
 import {useStaffRead} from "../../../lib/staff-client";
-import {accessQuery, measuredText, roleCuts, stamp} from "../../../lib/users-rules.mjs";
-import {peopleRoles, plural, whenAgo} from "../../../lib/staff-rules.mjs";
+import {accessQuery, measuredText} from "../../../lib/users-rules.mjs";
+import {accessCuts, accessRows, inCut, lanesOf} from "../../../lib/usage-rules.mjs";
+import {peopleRoles, plural} from "../../../lib/staff-rules.mjs";
+import {today} from "../../../lib/internal-console-rules.mjs";
+import {CompanyFace} from "./face";
 import {Failed, Loading} from "./parts";
-import {GrowthChart} from "./users-charts";
-import css from "./users.module.css";
+import {DayBars, Lanes, Legend} from "./usage-charts";
+import css from "./access.module.css";
 
+const roleViews = [{value:"", label:"Todos"}, {value:"manager", label:"Gestores"}, {value:"seller", label:"Vendedores"}];
+const bySeries = [{key:"managers", label:"Gestores", tone:"manager"}, {key:"sellers", label:"Vendedores", tone:"seller"}];
+
+/** Who came in to a company in the period: the people by day, and each access drawn on the hours of its day. */
+function History({row, state, setState}) {
+  const {company, access} = row, read = useStaffRead(accessQuery(state, company.id)), [last, setLast] = useState(null);
+  useEffect(() => {if (read.data) setLast({id:company.id, data:read.data});}, [read.data]);
+  const data = read.data ?? (last?.id === company.id ? last.data : null), pages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1, series = bySeries.filter(s => !state.role || (state.role === "manager") === (s.key === "managers"));
+  return <section className={css.history} aria-label={"Entradas de " + company.name}>
+    <header><CompanyFace name={company.name} size="lg" /><div><h2><a href={"#contas/" + company.id}>{company.name}<ArrowUpRight size={15} aria-hidden="true" /></a></h2><p data-kind={access.kind}><i aria-hidden="true" />{access.kind === "online" ? plural(access.people.length, "pessoa online", "pessoas online") : access.text}{company.activeMembers14d !== null && " · " + company.activeMembers14d + " de " + plural(company.members, "pessoa usou", "pessoas usaram") + " em 14 dias"}</p></div>
+      <Segmented label="Papel nos acessos" value={state.role} onChange={value => setState({role:value})} options={roleViews} /></header>
+    {read.error && !data ? <Failed error={read.error} retry={read.retry} /> : !data ? <Loading label="Carregando as entradas…" /> : !data.items.length ? <EmptyState size="compact" icon={SearchX} title="Ninguém entrou neste período" description={data.measuredSince ? undefined : "O uso ainda não começou a ser medido."} /> : <>
+      <div className={css.block}><div className={css.title}><h3>Pessoas por dia</h3><Legend series={series} /></div>
+        <DayBars items={data.timeline} series={series} bucket="day" name="Pessoas com acesso por dia" height={150} /></div>
+      <div className={css.block}><div className={css.title}><h3>Horários</h3><span>{plural(data.total, "entrada", "entradas")}</span></div>
+        <Lanes days={lanesOf(data.items)} today={today()} roles={peopleRoles} />
+        {pages > 1 && <nav className={css.pager} aria-label="Páginas dos acessos do cliente"><span>Página {data.page} de {pages}</span><span><Button variant="secondary" size="sm" disabled={data.page <= 1} onClick={() => setState({page:data.page - 1}, {keepPage:true})}>Anterior</Button><Button variant="secondary" size="sm" disabled={data.page >= pages} onClick={() => setState({page:data.page + 1}, {keepPage:true})}>Próxima</Button></span></nav>}</div></>}
+  </section>;
+}
 /**
- * "Acessos", the V1's: who is in the platform right now (a signal in the last two minutes), and, company by company, who came in and when. The signal is the person's own: what the support did is not counted for anyone.
- * Before the first signal there is nothing to show, and the page says so instead of counting zero.
+ * Who is in: the people online now on top; under them every company by how it stands (in now, quiet for days, or lately) and, beside it, when its people came in.
+ * The signal is the person's own: what our support did is not counted for anyone.
  */
 export function AccessTab({state, setState, companies, presence}) {
-  const online = presence.data?.online ?? [], onlineBy = new Map((presence.data?.companies ?? []).map(x => [x.id, x.online]));
-  const choice = state.companyId || presence.data?.companies[0]?.id || companies[0]?.id || "", query = accessQuery(state, choice), read = useStaffRead(query), [last, setLast] = useState(null);
-  useEffect(() => {if (read.data) setLast(read.data);}, [read.data]);
-  const data = read.data ?? last, since = measuredText(presence.data?.since ?? data?.measuredSince ?? null), pages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
-  const options = companies.map(x => ({value:x.id, label:x.name + (onlineBy.get(x.id) ? " · " + onlineBy.get(x.id) + " online" : "")}));
-  return <div className={css.gains}>
-    <header className={css.sectionHead}><h2>Acessos</h2><p>Quem está na plataforma agora e quem entrou em cada empresa. O que o suporte fez não conta para a pessoa.</p></header>
-    <section className={css.panel} aria-label="Online agora"><header className={css.panelHead}><div><h3>Online agora</h3><p>{since ? "Sinal nos últimos dois minutos · medido desde " + since + "." : "Nenhum sinal chegou ainda: o uso não começou a ser medido."}</p></div><b className={css.count}>{online.length}</b></header>
-      {presence.error && !presence.data ? <Failed error={presence.error} retry={presence.retry} /> : !presence.data ? <Loading label="Carregando quem está online…" /> : online.length === 0 ? <p className={css.note}>Ninguém online agora.</p> :
-        <ul className={css.onlineList} aria-label="Pessoas online">{online.map(x => <li key={x.id}><span className={css.dot} data-tone="green" aria-hidden="true" /><span><a href={"#usuarios/" + x.id}>{x.name}</a><small>{x.company}</small></span><small>{whenAgo(x.lastSeenAt)}</small></li>)}</ul>}</section>
-    <section className={css.directory} aria-label="Acessos por empresa">
-      <header className={css.sectionHead}><h2>Acessos por empresa</h2><p>Gestores e vendedores que entraram, por dia.</p></header>
-      <div className={css.box}>
-        <div className={css.tools}>
-          <label className={css.grow}>Empresa<Select label="Empresa dos acessos" value={choice} options={options} searchable onChange={value => setState({companyId:value})} /></label>
-          <label className={css.narrow}>Papel<Select label="Papel nos acessos" value={state.role} options={roleCuts} onChange={value => setState({role:value})} /></label>
-        </div>
-        {!choice ? <p className={css.note}>Ainda não há empresas.</p> : read.error && !data ? <Failed error={read.error} retry={read.retry} /> : !data ? <Loading label="Carregando os acessos…" /> : <>
-          <section className={css.panel} aria-label="Pessoas por dia"><header className={css.panelHead}><div><h3>Pessoas por dia</h3><p>Gestores e vendedores com acesso · {data.label}</p></div></header>
-            {data.timeline.every(x => x.managers + x.sellers === 0) ? <p className={css.note}>Ninguém entrou neste período.</p> : <GrowthChart points={data.timeline.map(x => ({day:x.day, value:x.managers + x.sellers, before:null}))} bucket={state.period === "all" ? "day" : "day"} name="Pessoas com acesso" />}</section>
-          {data.items.length === 0 ? <EmptyState size="compact" icon={SearchX} title="Nenhum acesso neste período" description={since ? "A medição começou em " + since + "." : "O uso ainda não começou a ser medido."} /> :
-            <table className={css.table + " " + css.wide}><thead><tr><th scope="col">Pessoa</th><th scope="col">Papel</th><th scope="col">Começou</th><th scope="col" data-num="">Último sinal</th></tr></thead>
-              <tbody>{data.items.map(x => <tr key={x.id}><th scope="row"><a href={"#usuarios/" + x.personId}>{x.name}</a><small>{x.email}</small></th><td>{peopleRoles[x.role]}</td><td>{stamp(x.startedAt)}</td><td data-num="">{stamp(x.lastSeenAt)}</td></tr>)}</tbody></table>}
-          <nav className={css.pager} aria-label="Páginas dos acessos da empresa"><span>{plural(data.total, "acesso", "acessos")} · página {data.page} de {pages}</span>
-            <span className={css.pagerButtons}><Button variant="secondary" size="sm" disabled={data.page <= 1} onClick={() => setState({page:data.page - 1}, {keepPage:true})}>Anterior</Button><Button variant="secondary" size="sm" disabled={data.page >= pages} onClick={() => setState({page:data.page + 1}, {keepPage:true})}>Próxima</Button></span></nav></>}
-      </div>
+  const [cut, setCut] = useState("todas"), [sheet, setSheet] = useState(false), [narrow, setNarrow] = useState(false), live = presence.data, online = live?.online ?? [], since = measuredText(live?.since ?? null);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 980px)"), change = () => setNarrow(media.matches);
+    change();media.addEventListener("change", change);
+    return () => media.removeEventListener("change", change);
+  }, []);
+  if (presence.error && !live) return <Failed error={presence.error} retry={presence.retry} />;
+  if (!live) return <Loading label="Carregando quem está online…" />;
+  const rows = accessRows(companies, live, Date.parse(live.at)), shown = rows.filter(r => inCut(r, cut)), chosen = rows.find(r => r.company.id === state.companyId) ?? shown[0] ?? rows[0] ?? null;
+  return <div className={css.page}>
+    <section className={css.now} aria-label="Online agora" title={since ? "Sinal nos últimos dois minutos, medido desde " + since : "O uso ainda não começou a ser medido"}>
+      <p className={css.live} data-on={online.length ? "" : undefined}><i aria-hidden="true" /><strong>{online.length}</strong><span>{online.length === 1 ? "pessoa online" : "pessoas online"}</span></p>
+      {online.length ? <ul aria-label="Pessoas online">{online.map(x => <li key={x.id + x.companyId}><a href={"#usuarios/" + x.id}><span className={css.face}><Avatar name={x.name} size="sm" decorative /><i aria-hidden="true" /></span><span><b>{x.name}</b><small>{x.company}</small></span></a></li>)}</ul> : <p className={css.nobody}>Ninguém com a plataforma aberta agora.</p>}
     </section>
+    {!rows.length ? <EmptyState icon={WifiOff} title="Ainda não há empresas" /> : <div className={css.frame}>
+      <div className={css.column}><div className={css.cuts}><Pills size="sm" label="Quais clientes" value={cut} onChange={setCut} items={accessCuts.map(c => ({...c, count:rows.filter(r => inCut(r, c.value)).length}))} /></div>
+        {shown.length ? <ol className={css.list} aria-label="Clientes por acesso">{shown.map(({company, access}) => <li key={company.id}><button type="button" aria-current={!narrow && chosen?.company.id === company.id ? "true" : undefined} onClick={() => {setState({companyId:company.id});if (narrow) setSheet(true);}}>
+          <CompanyFace name={company.name} size="md" /><span className={css.words}><b>{company.name}</b><span data-kind={access.kind}><i aria-hidden="true" />{access.text}</span></span>
+          {company.activeMembers14d !== null && <span className={css.members} title={company.activeMembers14d + " de " + plural(company.members, "pessoa usou", "pessoas usaram") + " em 14 dias"}><span aria-hidden="true">{Array.from({length:Math.min(6, company.members)}, (_, i) => <i key={i} data-on={i < Math.round(Math.min(6, company.members) * company.activeMembers14d / Math.max(1, company.members)) ? "" : undefined} />)}</span><small>{company.activeMembers14d}/{company.members}</small></span>}</button></li>)}</ol> : <p className={css.none}>{cut === "online" ? "Ninguém online agora." : "Nenhum cliente sem acesso há dois dias ou mais."}</p>}</div>
+      {!narrow && chosen && <History key={chosen.company.id} row={chosen} state={state} setState={setState} />}</div>}
+    {narrow && sheet && chosen && <ResponsiveDialog open size="md" title={chosen.company.name} onClose={() => setSheet(false)}><History key={chosen.company.id} row={chosen} state={state} setState={setState} /></ResponsiveDialog>}
   </div>;
 }

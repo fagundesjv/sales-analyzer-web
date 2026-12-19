@@ -1,0 +1,88 @@
+/* The charts of "Uso": marks in the tokens of the design system, words in its inks. Teal is the time of use and its deep shade the focus; violet is who manages, teal who sells. */
+.tone { --t: var(--g-300); }
+.tone[data-tone="rest"] { --t: color-mix(in srgb, var(--teal-dot) 42%, var(--paper)); }
+.tone[data-tone="focus"], .tone[data-tone="seller"], .tone[data-tone="using"] { --t: var(--teal-dot); }
+.tone[data-tone="opened"] { --t: color-mix(in srgb, var(--brand-500) 36%, var(--paper)); }
+.tone[data-tone="concluded"] { --t: var(--brand-500); }
+.tone[data-tone="won"] { --t: var(--green-dot); }
+.tone[data-tone="manager"] { --t: var(--violet-dot); }
+
+.chart { position: relative; width: 100%; min-width: 0; touch-action: pan-y; }
+.chart svg { display: block; max-width: 100%; overflow: visible; }
+.grid { stroke: var(--line-soft, var(--line)); stroke-width: 1; }
+.base { stroke: var(--line-strong, var(--line)); stroke-width: 1; }
+.tick { fill: var(--muted); font: 12px/1 var(--font); font-variant-numeric: tabular-nums; }
+.over { fill: color-mix(in srgb, var(--ink) 5%, transparent); }
+.mark { fill: var(--t); }
+.blank { stroke: var(--g-200); stroke-width: 2; stroke-dasharray: 2 3; }
+.line { fill: none; stroke: var(--t); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.wash { fill: var(--t); opacity: .12; }
+.point { fill: var(--t); stroke: var(--paper); stroke-width: 2; }
+.reading { position: absolute; z-index: 2; top: 8px; display: grid; gap: 4px; min-width: 132px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); box-shadow: var(--shadow-md, 0 8px 24px rgb(0 0 0 / .12)); color: var(--muted); font: var(--t-small); pointer-events: none; white-space: nowrap; }
+.reading b { color: var(--ink); font-weight: 600; }
+.reading span { display: flex; align-items: center; gap: 7px; }
+.reading strong { margin-left: auto; padding-left: 14px; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+:is(.reading, .legend) i { flex: none; width: 8px; height: 8px; border-radius: 3px; background: var(--t); }
+.reading i[data-tone="none"] { background: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; color: var(--muted); font: var(--t-small); list-style: none; }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+
+.strip { display: flex; align-items: flex-end; gap: 2px; width: 100%; height: 28px; }
+.strip[data-tight] { gap: 1px; }
+.strip i { flex: 1; min-width: 0; max-width: 12px; border-radius: 2px 2px 1px 1px; background: var(--teal-dot); }
+.strip i[data-off] { height: 3px; background: var(--g-200); }
+
+.map { display: grid; gap: 3px; min-width: 0; }
+.mapRow { display: grid; grid-template-columns: minmax(110px, 190px) minmax(0, 1fr) 72px; align-items: center; gap: 14px; min-height: 26px; }
+.mapRow > b { color: var(--ink); font: var(--t-small); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.mapName { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--ink); font: var(--t-small); text-decoration: none; }
+.mapName span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mapName:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.mapName:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: 2px; border-radius: 6px; }
+.cells, .mapDays { display: grid; grid-template-columns: repeat(var(--days), minmax(0, 1fr)); gap: 3px; min-width: 0; }
+.map[data-tight] :is(.cells, .mapDays) { gap: 1px; }
+.cells i { height: 20px; border-radius: 4px; }
+.map[data-tight] .cells i { border-radius: 2px; }
+.shade[data-shade="0"] { background: var(--g-100); }
+.shade[data-shade="1"] { background: color-mix(in srgb, var(--teal-dot) 28%, var(--paper)); }
+.shade[data-shade="2"] { background: color-mix(in srgb, var(--teal-dot) 52%, var(--paper)); }
+.shade[data-shade="3"] { background: color-mix(in srgb, var(--teal-dot) 78%, var(--paper)); }
+.shade[data-shade="4"] { background: color-mix(in srgb, var(--teal-dot) 82%, var(--ink)); }
+.shade[data-shade="none"] { background: repeating-linear-gradient(135deg, var(--g-100) 0 2px, transparent 2px 5px); }
+.mapDays small { width: 0; color: var(--muted); font: var(--t-caption); white-space: nowrap; }
+.mapDays small[data-end] { justify-self: end; direction: rtl; }
+.scale { display: flex; align-items: center; gap: 3px; color: var(--muted); font: var(--t-caption); }
+.scale i { width: 11px; height: 11px; border-radius: 3px; }
+.scale i:first-of-type { margin-left: 4px; }
+.scale i:last-of-type { margin-right: 4px; }
+
+.lanes { display: grid; gap: 10px; min-width: 0; --who: minmax(110px, 180px); --end: 116px; }
+.hours { position: relative; display: grid; height: 14px; margin: 0 calc(116px + 14px) 0 calc(180px + 14px); }
+.hours small { position: absolute; color: var(--muted); font: var(--t-caption); transform: translateX(-50%); }
+.hours small:first-of-type { transform: none; }
+.hours small:last-of-type { transform: translateX(-100%); }
+.lanes h4 { margin: 0 0 2px; color: var(--muted); font: var(--t-caption-strong, var(--t-caption)); }
+.lanes ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.lanes li { display: grid; grid-template-columns: 180px minmax(0, 1fr) var(--end); align-items: center; gap: 14px; min-height: 30px; }
+.lanes li > small { color: var(--muted); font: var(--t-small); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.lane { position: relative; display: block; height: 12px; border-radius: 4px; background: linear-gradient(90deg, transparent calc(25% - 1px), var(--line) calc(25% - 1px) 25%, transparent 25% calc(50% - 1px), var(--line) calc(50% - 1px) 50%, transparent 50% calc(75% - 1px), var(--line) calc(75% - 1px) 75%, transparent 75%), var(--g-100); }
+.lane i { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: var(--t); }
+
+.steps { display: grid; align-content: space-between; gap: 14px; height: 100%; margin: 0; padding: 0; list-style: none; }
+.steps li { display: grid; grid-template-columns: minmax(0, 1fr) auto 44px; align-items: baseline; gap: 6px 10px; }
+.steps span { color: var(--muted); font: var(--t-small); }
+.steps b { font: 600 15px/20px var(--font); font-variant-numeric: tabular-nums; }
+.steps em { color: var(--muted); font: var(--t-small); font-style: normal; font-variant-numeric: tabular-nums; text-align: right; }
+.steps li > i { grid-column: 1 / -1; display: block; height: 14px; overflow: hidden; border-radius: 5px; background: color-mix(in srgb, var(--brand-500) 12%, var(--paper)); }
+.steps li > i > i { display: block; height: 100%; border-radius: 5px; background: var(--brand-500); }
+.steps li:last-child > i { background: color-mix(in srgb, var(--green-dot) 14%, var(--paper)); }
+.steps li:last-child > i > i { background: var(--green-dot); }
+
+@media (max-width: 720px) {
+  .mapRow { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 4px 0; }
+  .mapRow .cells, .mapRow .mapDays { grid-column: 1 / -1; order: 3; gap: 2px; }
+  .cells i { height: 16px; }
+  .hours { margin: 0; }
+  .lanes li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 6px 0; }
+  .lane { grid-column: 1 / -1; order: 3; }
+}

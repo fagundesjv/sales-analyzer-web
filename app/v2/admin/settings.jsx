@@ -3,11 +3,12 @@ import {useEffect, useState} from "react";
 import {Alert, Avatar, Button, Field, Input, Select, SearchField} from "@content-ventures/design-system/v3";
 import {Check, FlaskConical, ScrollText, ShieldCheck, UserCog, Users} from "lucide-react";
 import {BarTitle} from "../../../src/ui/os/shell/os-shell";
-import {DetailPage} from "../../../src/ui/os/detail";
+import {CentralPage} from "./central-page";
 import {Pills} from "../../../src/ui/os/pills";
 import {ResponsiveDialog} from "../../../src/ui/os/responsive-dialog";
 import {staffRequest, useStaffAction, useStaffRead} from "../../../lib/staff-client";
 import {actionText, can, factorWords, roles, stamp, viewedText} from "../../../lib/staff-rules.mjs";
+import {managesPerson, rolesToGive} from "../../../lib/staff-roles.mjs";
 import s from "../../settings.module.css";
 import css from "./staff.module.css";
 import {Block, Buttons, Failed, MoreMenu, NoPermission, Reading, State, TextAction, Why} from "./parts";
@@ -32,7 +33,7 @@ export function Audit({companyId, revision = 0}) {
   }
   const body = <Reading read={read} label="Carregando a auditoria…">{data => {
     const items = [...data.items, ...more.items];
-    if (!items.length) return <p className={css.muted}>{reads ? "Ninguém viu conversas desta empresa na mesa." : "Nada registrado ainda."}</p>;
+    if (!items.length) return <p className={css.muted}>{reads ? "Ninguém viu conversas deste cliente na mesa." : "Nada registrado ainda."}</p>;
     return <><ul className={css.rows} aria-label="Auditoria">{items.map(item => <li key={item.id}>
       <span className={css.muted}>{stamp(item.at)}</span>
       <span className={css.grow}><b>{item.staff.name}</b> {reads ? "viu uma conversa na mesa · " + (readWays[item.route ?? ""] ?? "a última fala") : actionText(item.action, item.route).toLowerCase()}{!companyId && item.workspaceId ? " · " + nameOf(item.workspaceId) : ""}
@@ -41,7 +42,7 @@ export function Audit({companyId, revision = 0}) {
       {more.error && <Failed error={more.error} />}</>;
   }}</Reading>;
   const switcher = companyId && <Pills size="sm" label="O que a auditoria mostra" value={view} onChange={setView} items={[{value:"changes", label:"Mudanças"}, {value:"reads", label:"Quem viu conversas"}]} />;
-  return companyId ? <>{switcher}{body}</> : <DetailPage icon={ScrollText} title="Auditoria"><div className={css.page}><div className={css.card}>{body}</div></div></DetailPage>;
+  return companyId ? <>{switcher}{body}</> : <CentralPage title="Auditoria"><div className={css.page}><div className={css.card}>{body}</div></div></CentralPage>;
 }
 
 const personState = person => !person.active ? {tone:"gray", word:"Sem acesso"} : !person.activated ? {tone:"amber", word:"Aguardando o código"} : {tone:"green", word:"Ativa"};
@@ -60,27 +61,27 @@ function CodeDialog({result, close}) {
       </div></div>
   </ResponsiveDialog>;
 }
-function AddDialog({close, done}) {
+function AddDialog({options, close, done}) {
   const action = useStaffAction(), [role, setRole] = useState("viewer");
   return <ResponsiveDialog open size="sm" title="Adicionar pessoa" onClose={close}>
     <form className={css.dialog} onSubmit={event => {event.preventDefault();const form = new FormData(event.currentTarget);
       action.run("team", "POST", {name:String(form.get("name")).trim(), email:String(form.get("email")).trim().toLowerCase(), role}, done);}}>
       <Field id="new-name" label="Nome">{() => <Input id="new-name" name="name" required minLength={2} maxLength={80} autoComplete="off" />}</Field>
       <Field id="new-email" label="E-mail">{() => <Input id="new-email" name="email" type="email" required maxLength={70} autoComplete="off" autoCapitalize="none" spellCheck={false} />}</Field>
-      <label>Papel<Select label="Papel" value={role} options={Object.entries(roles).map(([value, label]) => ({value, label}))} onChange={setRole} /></label>
+      <label>Papel<Select label="Papel" value={role} options={options} onChange={setRole} /></label>
       {action.error && <Alert tone="danger" role="alert" compact>{action.error}</Alert>}
-      <div className={css.buttons}><Button type="submit" variant="primary" loading={action.pending}>Criar acesso</Button><TextAction onClick={close}>Cancelar</TextAction></div>
+      <div className={css.buttons}><Button variant="secondary" onClick={close}>Cancelar</Button><Button type="submit" variant="primary" loading={action.pending}>Criar acesso</Button></div>
     </form>
   </ResponsiveDialog>;
 }
-function RoleDialog({person, close, done}) {
+function RoleDialog({person, options, close, done}) {
   const action = useStaffAction(), [role, setRole] = useState(person.role);
   return <ResponsiveDialog open size="sm" title={"Papel de " + person.name} onClose={close}>
     <form className={css.dialog} onSubmit={event => {event.preventDefault();action.run("team/" + person.id, "PATCH", {role}, done);}}>
       <p>Mudar o papel encerra o que a pessoa tem aberto: ela entra de novo.</p>
-      <label>Papel<Select label="Papel" value={role} options={Object.entries(roles).map(([value, label]) => ({value, label}))} onChange={setRole} /></label>
+      <label>Papel<Select label="Papel" value={role} options={options} onChange={setRole} /></label>
       {action.error && <Alert tone="danger" role="alert" compact>{action.error}</Alert>}
-      <div className={css.buttons}><Button type="submit" variant="primary" loading={action.pending} disabled={role === person.role}>Salvar</Button><TextAction onClick={close}>Cancelar</TextAction></div>
+      <div className={css.buttons}><Button variant="secondary" onClick={close}>Cancelar</Button><Button type="submit" variant="primary" loading={action.pending} disabled={role === person.role}>Salvar</Button></div>
     </form>
   </ResponsiveDialog>;
 }
@@ -90,7 +91,7 @@ function RemoveDialog({person, close, done}) {
     <div className={css.dialog}>
       <p>{person.name} perde o acesso à Central e tudo o que tem aberto é encerrado. Dá para devolver depois.</p>
       {action.error && <Alert tone="danger" role="alert" compact>{action.error}</Alert>}
-      <div className={css.buttons}><Button variant="primary" loading={action.pending} onClick={() => action.run("team/" + person.id, "PATCH", {active:false}, done)}>Tirar da equipe</Button><TextAction onClick={close}>Cancelar</TextAction></div>
+      <div className={css.buttons}><Button variant="secondary" onClick={close}>Cancelar</Button><Button variant="primary" loading={action.pending} onClick={() => action.run("team/" + person.id, "PATCH", {active:false}, done)}>Tirar da equipe</Button></div>
     </div>
   </ResponsiveDialog>;
 }
@@ -108,22 +109,22 @@ function FactorResetDialog({person, close, done}) {
   </ResponsiveDialog>;
 }
 
-/** The team inside, and what each one may do. Only the owner sees this page. */
+/** The team inside, and what each one may do: the owner changes anyone, an ADM the sellers and who only looks. */
 export function Team({session}) {
   const [revision, setRevision] = useState(0), [dialog, setDialog] = useState(null), [code, setCode] = useState(null);
   const read = useStaffRead("team", revision), action = useStaffAction();
-  const reload = () => setRevision(x => x + 1);
+  const reload = () => setRevision(x => x + 1), options = rolesToGive(session.staff.role, read.data?.roles);
   const close = () => setDialog(null);
-  return <DetailPage icon={UserCog} title="Equipe interna" actions={<Button size="sm" variant="primary" onClick={() => setDialog({kind:"add"})}>Adicionar pessoa</Button>}>
+  return <CentralPage title="Equipe interna" actions={<Button size="sm" variant="primary" onClick={() => setDialog({kind:"add"})}>Adicionar pessoa</Button>}>
     <div className={css.page}><section className={css.card} aria-label="Pessoas da equipe">
     <Reading read={read} label="Carregando a equipe…">{data => <ul className={css.rowsList} aria-label="Equipe">{data.items.map(person => {
-      const mine = person.id === session.staff.id, state = personState(person);
+      const mine = person.id === session.staff.id, locked = mine || !managesPerson(session.staff.role, person), state = personState(person);
       return <li key={person.id} className={css.rowItem}>
         <span className={css.face}><Avatar name={person.name} decorative /></span>
         <span className={css.who}><span className={css.name}>{person.name}{mine && <span className={css.muted}> · você</span>}</span>
           <small>{person.email} · {roles[person.role]}{person.activated ? " · " + (person.secondFactor ? "segundo fator cadastrado" : "sem segundo fator") : ""}</small></span>
         <span className={css.rowEnd}><State {...state} />
-          {!mine && <>
+          {!locked && <>
             <Button size="sm" variant="secondary" onClick={() => setDialog({kind:"role", person})}>Mudar papel</Button>
             <MoreMenu label={"Mais ações de " + person.name} sections={[
               {items:[{label:"Código novo", onSelect:() => action.run("team/" + person.id + "/code", "POST", undefined, result => {setCode(result);reload();})},
@@ -133,18 +134,18 @@ export function Team({session}) {
       </li>;})}</ul>}</Reading>
     {action.error && <p role="alert" className={css.error}>{action.error}</p>}
     </section></div>
-    {dialog?.kind === "add" && <AddDialog close={close} done={result => {close();setCode(result);reload();}} />}
-    {dialog?.kind === "role" && <RoleDialog person={dialog.person} close={close} done={() => {close();reload();}} />}
+    {dialog?.kind === "add" && <AddDialog options={options} close={close} done={result => {close();setCode(result);reload();}} />}
+    {dialog?.kind === "role" && <RoleDialog person={dialog.person} options={options} close={close} done={() => {close();reload();}} />}
     {dialog?.kind === "factor" && <FactorResetDialog person={dialog.person} close={close} done={() => {close();reload();}} />}
     {dialog?.kind === "remove" && <RemoveDialog person={dialog.person} close={close} done={() => {close();reload();}} />}
     {code && <CodeDialog result={code} close={() => setCode(null)} />}
-  </DetailPage>;
+  </CentralPage>;
 }
 
 /** The person's own access: what she is, and the state of her second factor. */
 export function Security({session}) {
   const spare = session.secondFactor?.reserveLeft;
-  return <DetailPage icon={ShieldCheck} title="Segurança"><div className={css.page}><Block title="O seu acesso">
+  return <CentralPage title="Segurança"><div className={css.page}><Block title="O seu acesso">
     <dl className={css.facts}>
       <div><dt>Pessoa</dt><dd>{session.staff.name} · {session.staff.email}</dd></div>
       <div><dt>Papel</dt><dd>{roles[session.staff.role]}</dd></div>
@@ -152,7 +153,7 @@ export function Security({session}) {
       {typeof spare === "number" && <div><dt>Códigos de reserva</dt><dd>{spare === 1 ? "1 restante" : spare + " restantes"}</dd></div>}
     </dl>
     <p className={css.muted}>{can(session.staff.role, "team") ? "Para trocar o segundo fator de alguém, abra Equipe interna." : "Para trocar o seu segundo fator, peça ao dono da equipe."}</p>
-  </Block></div></DetailPage>;
+  </Block></div></CentralPage>;
 }
 
 /** The readings of the trials: running, paused, and the one switch that stops them all (with its reason). */
@@ -160,7 +161,7 @@ export function Trials() {
   const [revision, setRevision] = useState(0), [asking, setAsking] = useState(false), [reason, setReason] = useState("");
   const read = useStaffRead("trials", revision), action = useStaffAction();
   const paused = read.data?.paused;
-  return <DetailPage icon={FlaskConical} title="Leituras dos testes"><div className={css.page}><div className={css.card}>
+  return <CentralPage title="Leituras dos testes"><div className={css.page}><div className={css.card}>
     <Reading read={read} label="Carregando…">{data => <>
       <p><State tone={data.paused ? "amber" : "green"} word={data.paused ? "Pausadas" : "Rodando"} /> <span className={css.muted}>· {data.trials} testes · {data.running} lendo agora · {data.waiting} esperando</span></p>
       <div className={css.actions}><TextAction onClick={() => {action.clear();setReason("");setAsking(true);}}>{data.paused ? "Retomar as leituras de todos os testes" : "Pausar as leituras de todos os testes"}</TextAction></div></>}</Reading></div></div>
@@ -171,7 +172,7 @@ export function Trials() {
         {action.error && <Alert tone="danger" role="alert" compact>{action.error}</Alert>}
         <div className={css.buttons}><Button type="submit" variant="primary" loading={action.pending} disabled={reason.trim().length < 3}>{paused ? "Retomar" : "Pausar"}</Button><TextAction onClick={() => setAsking(false)}>Cancelar</TextAction></div>
       </form></ResponsiveDialog>}
-  </DetailPage>;
+  </CentralPage>;
 }
 
 const sections = [

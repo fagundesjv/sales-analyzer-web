@@ -37,7 +37,7 @@ export function FinanceSync({current,enabled,refresh}){
   return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',verify);};
  },[active,sync]);
  if(!active&&!saved)return enabled?null:<p>Coleta automática da V1 desativada. A importação por CSV continua disponível para meses fechados.</p>;
- return <ChartCard titleAs="h2" title="Conectores e planilha" description={'Custos de '+monthLabel(month)+'. O valor manual da V1 substitui a coleta do mesmo serviço. Esses valores ficam separados do caixa.'}
+ return <ChartCard titleAs="h2" title="Conectores e planilha" description={monthLabel(month)}
   actions={active?<Button size="sm" variant="secondary" loading={pending} disabled={pending} onClick={sync}>Conferir agora</Button>:null}>
   {!active&&<Alert tone="warning" compact>Coleta desativada. Exibindo a última cópia.</Alert>}
   {error&&<Alert tone="danger" compact>{error}</Alert>}

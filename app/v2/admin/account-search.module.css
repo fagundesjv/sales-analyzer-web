@@ -12,3 +12,13 @@
   .person { flex-basis: calc(100% - 50px); }
   .result > button { margin-left: 44px; }
 }
+
+.group { display: grid; gap: 4px; }
+.group h3, .title { margin: 0; color: var(--muted); font: var(--t-caption); }
+.group ul { display: grid; margin: 0 -8px; padding: 0; list-style: none; }
+.page { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 10px; color: var(--ink); font: var(--t-body-strong); text-decoration: none; }
+.page b { font: inherit; }
+.page > svg:last-child { margin-left: auto; color: var(--muted); }
+.page:hover { background: var(--paper-hover); }
+.person a { color: inherit; text-decoration: none; }
+.person a:hover { text-decoration: underline; text-underline-offset: 3px; }

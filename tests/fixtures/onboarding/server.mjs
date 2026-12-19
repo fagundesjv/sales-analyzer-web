@@ -712,9 +712,9 @@ export function startPreview(web,{port=51432,quiet=false}={}){
     <p>Pessoa sem segundo fator, para ver o cadastro com QR: <code>nina@equipe.test</code>, código de ativação <code>${web.adm.staff.find(x=>x.email==="nina@equipe.test").code ?? "(já ativada)"}</code> em “Tenho um código” (senha nova de 12 caracteres ou mais).</p>
     <p>Empresa de teste que pede liberação: <a href="/abrir/pay-venceu">Paywall com “Pedir liberação”</a>. Entrar como suporte: abra uma empresa na Central e use “Entrar como suporte”.</p>`;
   const cookie=token=>"sa2_session="+token+"; HttpOnly; SameSite=Strict; Path=/api/v2"+(token?"":"; Max-Age=0");
-  const roles={adm:"owner",dono:"owner",gerente:"account_manager",leitura:"viewer"}, staffCookie=token=>"sa2_staff="+token+"; Max-Age=43200; HttpOnly; SameSite=Strict; Path=/api/admin";
+  const roles={adm:"owner",dono:"owner",papel:"admin",gerente:"account_manager",leitura:"viewer"}, staffCookie=token=>"sa2_staff="+token+"; Max-Age=43200; HttpOnly; SameSite=Strict; Path=/api/admin";
   const server=createServer((req,res)=>{
-    const entry=req.url.match(/^\/abrir\/adm(?:\/(dono|gerente|leitura))?$/);
+    const entry=req.url.match(/^\/abrir\/adm(?:\/(dono|papel|gerente|leitura))?$/);
     if(entry){const token=web.adm.enter(roles[entry[1] ?? "adm"]);if(!token){res.writeHead(404,{"Content-Type":"text/plain; charset=utf-8"});return res.end("Esse papel não existe nesta prévia.");}
       res.writeHead(302,{Location:web.origin+"/dashboard","Set-Cookie":staffCookie(token),"Cache-Control":"no-store"});return res.end();}
     const [,model,id]=req.url.match(/^\/abrir\/(?:(padrao|conversa|frase)\/)?([a-z0-9-]+)$/) ?? [];

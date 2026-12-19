@@ -25,7 +25,7 @@ try {
       await enter.click();
       await p.locator("#factor-code").fill(web.adm.codeFor(user.email));
       await enter.click();
-      await p.getByRole("heading",{name:"Visão geral",level:1}).waitFor();
+      await p.getByRole("region", {name:"O que resolver"}).waitFor();
       await p.goto(web.origin+"/dashboard#contas/resultados");
       const heading=n=>p.getByRole("heading",{name:"Empresas · "+n,exact:true});
       await heading(2).waitFor();
@@ -38,7 +38,7 @@ try {
       const data=await result.json();
       assert.deepEqual([data.total,data.summary.accounts,data.items.map(i=>i.id)],[1,1,[free.id]]);
       await heading(1).waitFor();
-      const results=p.getByRole("region",{name:"Resultados por empresa"});
+      const results=p.getByRole("region",{name:"Resultados por cliente"});
       await results.getByText(free.name,{exact:true}).first().waitFor();
       assert.equal(await results.getByText("Aurora Casa",{exact:true}).count(),0);
       await filter.click();

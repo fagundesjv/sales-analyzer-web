@@ -1,0 +1,10 @@
+.face { --f: var(--g-500); --f-ink: var(--g-700); display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: color-mix(in srgb, var(--f) 15%, var(--paper)); color: var(--f-ink); font: 600 10.5px/1 var(--font); letter-spacing: .01em; }
+.face[data-hue="blue"] { --f: var(--brand-500); --f-ink: var(--brand-600); }
+.face[data-hue="violet"] { --f: var(--violet-dot); --f-ink: var(--violet-ink); }
+.face[data-hue="teal"] { --f: var(--teal-dot); --f-ink: var(--teal-ink); }
+.face[data-hue="green"] { --f: var(--green-dot); --f-ink: var(--green-ink); }
+.face[data-hue="pink"] { --f: var(--pink-dot); --f-ink: var(--pink-ink); }
+.face[data-hue="orange"] { --f: var(--orange-dot); --f-ink: var(--orange-ink); }
+.face[data-size="xs"] { width: 20px; height: 20px; border-radius: 6px; font-size: 8.5px; }
+.face[data-size="md"] { width: 34px; height: 34px; border-radius: 10px; font-size: 12px; }
+.face[data-size="lg"] { width: 44px; height: 44px; border-radius: 12px; font-size: 15px; }

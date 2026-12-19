@@ -11,6 +11,303 @@
     }
   ],
   "paths": {
+    "/v1/admin/desk/pendencias": {
+      "get": {
+        "operationId": "adminDeskPendencias",
+        "description": "Pendências de todas as empresas do recorte, com o que a equipe fez com cada uma. contracts/admin-v2.md.",
+        "security": [
+          {
+            "ServiceKey": [],
+            "AdminKey": [],
+            "StaffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "equipe",
+                "minha",
+                "operacao"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "abertas",
+                "adiadas",
+                "todas"
+              ]
+            }
+          },
+          {
+            "name": "severidade",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "alta",
+                "media"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeskPendencias"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erro HTTP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "adminDeskPendenciaMark",
+        "description": "Registra o que a equipe fez com uma pendência: avisou, anotou, adiou ou retomou. contracts/admin-v2.md.",
+        "security": [
+          {
+            "ServiceKey": [],
+            "AdminKey": [],
+            "StaffSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeskPendenciaMark"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeskPendenciaEntry"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erro HTTP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/motor": {
+      "get": {
+        "operationId": "adminMotorNow",
+        "description": "Motor da Zoe: as chamadas de IA da janela (totais, por etapa × fornecedor × modelo × via, série da última hora), a fila de leituras e os alertas. Nunca a saída do modelo. contracts/admin-v2.md.",
+        "security": [
+          {
+            "ServiceKey": [],
+            "AdminKey": [],
+            "StaffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "span",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "15m",
+                "1h",
+                "24h"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MotorNow"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erro HTTP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/motor/calls": {
+      "get": {
+        "operationId": "adminMotorCalls",
+        "description": "Registro das chamadas de IA, mais novas primeiro, 50 por página. Sem a entrada, a saída ou a chave de trabalho. contracts/admin-v2.md.",
+        "security": [
+          {
+            "ServiceKey": [],
+            "AdminKey": [],
+            "StaffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "stage",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "classify",
+                "draft",
+                "transcribe",
+                "image",
+                "document",
+                "chat",
+                "link"
+              ]
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "reserved",
+                "settled",
+                "refused",
+                "indeterminate"
+              ]
+            }
+          },
+          {
+            "name": "lane",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "principal",
+                "reserve",
+                "shadow"
+              ]
+            }
+          },
+          {
+            "name": "companyId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "failed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "beforeAt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "beforeId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MotorCalls"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erro HTTP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/overview": {
       "get": {
         "operationId": "getOverview",
@@ -11728,6 +12025,438 @@
       }
     },
     "schemas": {
+      "DeskPendenciaEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "action",
+          "note",
+          "until",
+          "source",
+          "by",
+          "at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "avisado",
+              "nota",
+              "adiado",
+              "retomado"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "source": {
+            "enum": [
+              "equipe",
+              "agente"
+            ]
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DeskPendenciaMark": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "companyId",
+          "kind",
+          "action"
+        ],
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "enum": [
+              "whatsapp_desconectado",
+              "leitura_falhando",
+              "leitura_atrasada",
+              "zoe_desligada",
+              "zoe_pausada",
+              "plano_vencendo",
+              "pedido_liberacao",
+              "plano_vencido",
+              "dono_ausente",
+              "sem_gerente"
+            ]
+          },
+          "action": {
+            "enum": [
+              "avisado",
+              "nota",
+              "adiado",
+              "retomado"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "hours": {
+            "enum": [
+              4,
+              24,
+              72,
+              168
+            ]
+          }
+        }
+      },
+      "DeskPendencias": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "me": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "counts": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "abertas": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "alta": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "novas": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "avisadas": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "adiadas": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "contas": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "companyId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "company": {
+                  "type": "string"
+                },
+                "tier": {
+                  "enum": [
+                    "agir",
+                    "acompanhar",
+                    "em_dia"
+                  ]
+                },
+                "managerId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "managerName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "owner": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "phone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "kind": {
+                  "enum": [
+                    "whatsapp_desconectado",
+                    "leitura_falhando",
+                    "leitura_atrasada",
+                    "zoe_desligada",
+                    "zoe_pausada",
+                    "plano_vencendo",
+                    "pedido_liberacao",
+                    "plano_vencido",
+                    "dono_ausente",
+                    "sem_gerente"
+                  ]
+                },
+                "severity": {
+                  "enum": [
+                    "alta",
+                    "media"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "destination": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "actionLabel": {
+                  "type": "string"
+                },
+                "state": {
+                  "enum": [
+                    "nova",
+                    "avisada",
+                    "adiada"
+                  ]
+                },
+                "since": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "until": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "history": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeskPendenciaEntry"
+                  }
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "MotorCalls": {
+        "type": "object",
+        "required": [
+          "items",
+          "more",
+          "providers",
+          "stages"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "companyId",
+                "company",
+                "stage",
+                "lane",
+                "provider",
+                "model",
+                "state",
+                "createdAt"
+              ]
+            }
+          },
+          "more": {
+            "type": "boolean"
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "MotorNow": {
+        "type": "object",
+        "required": [
+          "at",
+          "span",
+          "since",
+          "totals",
+          "byRoute",
+          "series",
+          "lastCallAt",
+          "lastSettledAt",
+          "queue",
+          "alerts"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "span": {
+            "enum": [
+              "15m",
+              "1h",
+              "24h"
+            ]
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "totals": {
+            "type": "object"
+          },
+          "byRoute": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "series": {
+            "type": "array",
+            "maxItems": 60,
+            "items": {
+              "type": "object",
+              "required": [
+                "at",
+                "calls",
+                "failed",
+                "reserve"
+              ]
+            }
+          },
+          "lastCallAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastSettledAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "queue": {
+            "type": "object"
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "severity",
+                "title",
+                "detail",
+                "place"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "erros_ia",
+                    "reserva",
+                    "lentidao",
+                    "leitura_travada",
+                    "fila_parada",
+                    "silencio"
+                  ]
+                },
+                "severity": {
+                  "enum": [
+                    "alta",
+                    "media"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "place": {
+                  "enum": [
+                    "chamadas",
+                    "processamentos"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
       "ProposalTerms": {
         "type": "object",
         "additionalProperties": false,
@@ -17919,6 +18648,11 @@
           "accountManagerId": {
             "type": "string",
             "format": "uuid"
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 40
           }
         },
         "required": [
@@ -19476,6 +20210,12 @@
               "chosen"
             ],
             "description": "Sem escolha, o primeiro gestor."
+          },
+          "openingPhone": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -19484,7 +20224,8 @@
           "lines",
           "payments",
           "history",
-          "contact"
+          "contact",
+          "openingPhone"
         ]
       },
       "AdminCompanyChange": {
@@ -19525,6 +20266,11 @@
             "required": [
               "personId"
             ]
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 40
           }
         },
         "required": [],

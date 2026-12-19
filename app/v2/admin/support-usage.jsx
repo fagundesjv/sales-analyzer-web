@@ -1,41 +1,22 @@
 "use client";
-import {useState} from "react";
-import {Button, Select} from "@content-ventures/design-system/v3";
+import {Avatar} from "@content-ventures/design-system/v3";
+import {Headset} from "lucide-react";
+import {EmptyState} from "../../../src/ui/os/empty-state";
 import {useStaffRead} from "../../../lib/staff-client";
-import {usageText, periodParams} from "../../../lib/users-rules.mjs";
-import {DetailRows} from "../../../src/ui/os/detail";
+import {periodParams, usageText} from "../../../lib/users-rules.mjs";
+import {plural} from "../../../lib/staff-rules.mjs";
 import {Failed, Loading} from "./parts";
-import css from "./users.module.css";
+import css from "./usage.module.css";
 
+/** How long our own team was inside a client to help. Two sessions at the same time count once, and none of it is in the use of the client. */
 export function SupportUsage({state}) {
-  const [visible,setVisible] = useState(false);
-  const [person,setPerson] = useState("all");
-  const range = periodParams(state);
-  const read = useStaffRead(visible && range ? "usage/support?" + range.join("&") : null);
-  const people = read.ready ? read.data.items : [];
-  const selected = people.some(p => p.id===person) ? person : "all";
-  const shown = people.filter(p => selected==="all" || p.id===selected);
-  return <section className={css.panel} aria-label="Atividade interna da SA">
-    <header className={css.panelHead}>
-      <div><h3>Atividade interna da SA</h3><p>Tempo conectado em acesso assistido. As sessões simultâneas da mesma pessoa contam uma vez. Esse tempo fica fora do uso do cliente.</p></div>
-      <Button size="sm" variant="secondary" aria-expanded={visible} onClick={()=>setVisible(!visible)}>{visible ? "Ocultar suporte" : "Ver suporte"}</Button>
-    </header>
-    {visible && (read.error ? <Failed error={read.error} retry={read.retry} /> : !read.ready ? <Loading label="Consultando o suporte…" /> :
-      <>
-        <label className={css.narrow}>Pessoa da SA<Select label="Pessoa da SA" value={selected} onChange={setPerson}
-          options={[{value:"all",label:"Toda a equipe"},...people.map(item=>({value:item.id,label:item.name}))]} /></label>
-        <p className={css.fine}>{read.data.label} · As alterações são as ações registradas na auditoria durante o suporte.</p>
-        {shown.map(item=><section key={item.id} aria-label={item.name}>
-          <h4>{item.name}</h4>
-          <DetailRows items={[
-            {label:"Tempo conectado",value:usageText(item.connectedMs)},
-            {label:"Empresas",value:item.accounts},
-            {label:"Sessões de consulta",value:item.sessions-item.operatingSessions},
-            {label:"Sessões de operação",value:item.operatingSessions},
-            {label:"Alterações",value:item.actions}
-          ]} />
-        </section>)}
-        {!shown.length && <p className={css.note}>Nenhuma pessoa encontrada para o período.</p>}
-      </>)}
-  </section>;
+  const range = periodParams(state), read = useStaffRead(range ? "usage/support?" + range.join("&") : null), people = read.data?.items ?? [], most = Math.max(1, ...people.map(p => p.connectedMs));
+  if (read.error) return <Failed error={read.error} retry={read.retry} />;
+  if (!read.data) return <Loading label="Consultando o suporte…" />;
+  if (!people.length) return <EmptyState size="compact" icon={Headset} title="Ninguém da equipe entrou em um cliente neste período" />;
+  return <section aria-label="Atividade interna da SA"><div className={css.head} data-kind="equipe" aria-hidden="true"><span>Pessoa da SA</span><span>Dentro de clientes</span><span>Clientes</span><span>Só olhou</span><span>Operou</span><span>Alterações</span></div>
+    <ol className={css.rows} data-kind="equipe">{people.map(p => <li key={p.id} className={css.row}><div className={css.line}><span className={css.who}><Avatar name={p.name} size="sm" decorative /><span><b>{p.name}</b><small>{plural(p.sessions, "acesso", "acessos")}</small></span></span>
+      <span className={css.time}><b>{usageText(p.connectedMs)}</b><i aria-hidden="true"><i data-plain="" style={{width:Math.max(p.connectedMs > 0 ? 2 : 0, 100 * p.connectedMs / most) + "%"}} /></i></span>
+      {[["Clientes", p.accounts], ["Só olhou", p.sessions - p.operatingSessions], ["Operou", p.operatingSessions], ["Alterações", p.actions]].map(([label, n]) => <span key={label} data-num="" data-label={label}><b>{n}</b></span>)}</div></li>)}</ol>
+    <p className={css.foot}>Este tempo não entra no uso do cliente.</p></section>;
 }

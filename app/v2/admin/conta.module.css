@@ -1,0 +1,77 @@
+/* The file of one account: its head, its pages and the glance. The sizes of the wave and of the faces come from the desk (mesa.module.css). */
+.head, .note { flex: none; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px var(--sp-4) 10px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.who { display: grid; flex: 1 1 280px; gap: 2px; min-width: 0; }
+.name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; font: var(--t-small); }
+.name h1 { margin: 0; font: 600 18px/26px var(--font); letter-spacing: var(--track-title); overflow-wrap: anywhere; }
+.who p { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin: 0; color: var(--muted); font: var(--t-small); }
+.who p a, .who p button { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-decoration: none; cursor: pointer; }
+.who p a:hover, .who p button:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.ways { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.quiet { margin: 0; color: var(--muted); font: var(--t-small); }
+/* The pages of the account, as the parts of every page of the Central (central-page.module.css). */
+.tabs { flex: 1 0 100%; min-width: 0; margin-left: -12px; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs [role="tablist"] { --tab-h: 32px; --tab-gap: 2px; --tab-pad: 0px; padding: 0; background: none; }
+.tabs [role="tab"] { margin: 0; padding: 0 12px; border-radius: 8px; font: var(--t-body); }
+.tabs [role="tab"]::after, .tabs [role="tablist"] > :not([role="tab"]) { display: none; }
+.tabs [role="tab"]:hover { background: var(--g-100); }
+.tabs [role="tab"][aria-selected="true"] { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); font-weight: 600; }
+.note { margin: 12px var(--sp-4) 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper-sunken); font: var(--t-small); }
+.body { display: grid; flex: 1 0 auto; align-content: start; gap: var(--s-4); width: 100%; min-width: 0; max-width: 1600px; padding: var(--sp-4); }
+.body > [data-block] { padding: 16px 18px 10px; border: 1px solid var(--line); border-radius: var(--r-2xl); background: var(--paper); box-shadow: var(--shadow-xs); }
+
+.glance { display: grid; gap: var(--s-3); min-width: 0; }
+.hero > section { margin: 0; }
+/* What it asks, in one card: a cell each, with its one button. */
+.asks { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 1px; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-2xl); background: var(--line-soft); box-shadow: var(--shadow-xs); list-style: none; }
+.asks li { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 56px; padding: 8px 12px 8px 16px; background: var(--paper); color: var(--ink); font: var(--t-small); }
+.asks p { display: grid; flex: 1; min-width: 0; margin: 0; }
+.asks b { font: 600 14px/19px var(--font); }
+.asks small { color: var(--muted); font: var(--t-caption); white-space: nowrap; }
+.asks li > a { padding: 6px 12px; color: var(--ink); font: var(--t-small-strong); }
+.empty { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--muted); font: var(--t-small); }
+
+/* A short list inside a card: the face or the state, the name, what it is and when. */
+.mini { display: grid; align-self: start; gap: 2px; margin: 0 -8px; padding: 0; list-style: none; }
+.mini li > * { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 32px; padding: 0 8px; border-radius: 9px; color: var(--text); font: var(--t-small); text-decoration: none; }
+.mini li > a:hover { background: var(--paper-hover); }
+.mini b { overflow: hidden; color: var(--ink); font: var(--t-small-strong); text-overflow: ellipsis; white-space: nowrap; }
+.mini small { min-width: 62px; color: var(--muted); font: var(--t-small); text-align: right; white-space: nowrap; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--g-300); }
+.dot[data-tone="green"] { background: var(--green-dot); }
+.dot[data-tone="amber"] { background: var(--amber-dot); }
+.dot[data-tone="red"] { background: var(--red-dot); }
+.fix { justify-self: start; }
+.more { color: var(--ink); font: var(--t-small-strong); text-decoration: none; }
+.more:hover { text-decoration: underline; text-underline-offset: 3px; }
+.line { margin: 0; color: var(--muted); font: var(--t-small); }
+
+/* The people of the account, as a list: who, what they answer, when they came in, and the way in. */
+.peopleBox { container-type: inline-size; }
+.people { display: grid; margin: 0; padding: 0; list-style: none; }
+.people > li { display: grid; grid-template-columns: minmax(200px, 1.4fr) 92px minmax(140px, 1fr) 110px 110px; align-items: center; gap: 8px 16px; min-height: 60px; margin: 0 -8px; padding: 8px; font: var(--t-small); }
+.people > li + li { border-top: 1px solid var(--line-soft); }
+.people > li:hover { background: var(--paper-hover); }
+.person { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--ink); text-decoration: none; }
+.person > span:last-child { display: grid; min-width: 0; }
+.person b { font: var(--t-body-strong); }
+.person:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.person small, .people small { overflow: hidden; color: var(--muted); font: var(--t-small); text-overflow: ellipsis; white-space: nowrap; }
+.answers { display: flex; align-items: center; gap: 7px; overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
+.tools { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+
+@media (max-width: 860px) {
+  .head { padding: 12px 16px 6px; }
+  .ways { width: 100%; }
+  .ways > :last-child { margin-left: auto; }
+  .long { display: none; }
+  .tabs [role="tablist"] { --tab-h: 40px; }
+  .body { padding: 16px; }
+}
+@container (max-width: 760px) {
+  .people > li { grid-template-columns: minmax(0, 1fr) auto; }
+  .people > li > :is([data-col="role"], [data-col="seen"], [data-col="lines"]) { grid-row: 2; }
+  .people > li > [data-col="role"] { display: none; }
+  .tools { grid-column: 2; grid-row: 1; }
+}

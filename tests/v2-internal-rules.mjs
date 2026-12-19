@@ -7,7 +7,7 @@ test('internal sellers manage both client roles without company finance or intel
  for(const role of ['owner','account_manager'])for(const view of ['manager','seller'])assert.equal(clientAccessMode(role,view),'operate');
  assert.equal(clientAccessMode('viewer','seller'),'inspect');
  for(const area of ['financeiro','zoe','erros']){assert.equal(internalAreaAllowed('owner',area),true);assert.equal(internalAreaAllowed('account_manager',area),false);}
- for(const area of ['crm','contas','usuarios'])assert.equal(internalAreaAllowed('account_manager',area),true);
+ for(const area of ['geral','crm','contas','faturas','ajustes'])assert.equal(internalAreaAllowed('account_manager',area),true);
  assert.equal(can('account_manager','finance'),false);assert.equal(can('owner','finance'),true);
 });
 test('currency input retains cents and rejects ambiguous or fractional cents',()=>{

@@ -39,7 +39,7 @@ try {
   await step("entrar: o dono fictício na Central ADM e a vendedora de exemplo na V2", async () => {
     await sp.goto(web.origin + "/dashboard");await sp.locator("#staff-email").fill(owner.email);await sp.locator("#staff-password").fill(owner.password);await sp.getByRole("button", {name:"Entrar"}).click();
     await sp.locator("#factor-code").waitFor();let at = Math.max(Math.floor(Date.now() / 30000), (factor.lastStep ?? 0) + 1);while (at > Math.floor(Date.now() / 30000) + 1) await sp.waitForTimeout(2000);
-    await sp.locator("#factor-code").fill(totp(factor.secret, 0, at));await sp.getByRole("button", {name:"Entrar"}).click();await writeFile(factorFile, JSON.stringify({...factor, lastStep:at}), {mode:0o600});await chmod(factorFile, 0o600);await sp.getByRole("heading", {name:"Visão geral", level:1}).waitFor();
+    await sp.locator("#factor-code").fill(totp(factor.secret, 0, at));await sp.getByRole("button", {name:"Entrar"}).click();await writeFile(factorFile, JSON.stringify({...factor, lastStep:at}), {mode:0o600});await chmod(factorFile, 0o600);await sp.getByRole("region", {name:"O que resolver"}).waitFor();
     await cp.goto(web.origin + "/");await cp.locator("#login-email").fill(people.vendedora.email);await cp.locator("#login-senha").fill(people.vendedora.senha);await cp.getByRole("button", {name:"Entrar", exact:true}).click();await cp.locator("#login-senha").waitFor({state:"detached"});
     const session = (await cp.evaluate(async () => (await fetch("/api/v2/session")).json()));personId = session.user.id;assert.equal(session.capabilities?.usage, true, "o sinal de uso precisa estar ligado na sessão");assert.ok(!session.support, "é a sessão da própria pessoa");
   });
