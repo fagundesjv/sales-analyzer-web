@@ -46,7 +46,7 @@ try {
   await rename(join(stage,"app/landing"),join(stage,"app/lp"));
   await symlink(join(root,"node_modules"),join(stage,"node_modules"),"dir");
   await mkdir(join(stage,"public/assets"),{recursive:true});
-  for (const name of ["sales-mark.svg","contato.svg","idle_thumbnail.png","whatsapp.svg","nowz.png","datacrazy.png","hubspot.svg","pipedrive.svg","meta.svg","manifest.json"])
+  for (const name of ["sales-mark.svg","logo-horizontal-on-dark.svg","logo-horizontal-on-light.svg","contato.svg","idle_thumbnail.png","whatsapp.svg","nowz.png","datacrazy.png","hubspot.svg","pipedrive.svg","meta.svg","manifest.json"])
     await cp(join(root,"public/assets",name),join(stage,"public/assets",name));
   // The screens of the app shown on the public page (/lp), captured from the local preview with example data.
   await cp(join(root,"public/assets/lp"),join(stage,"public/assets/lp"),{recursive:true});

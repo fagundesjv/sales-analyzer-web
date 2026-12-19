@@ -18,7 +18,7 @@ try{
      const r=await fetch('/api/admin/finance/targets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({companyId:c.id,kind,label:kind==='adhesion'?'Adesão de exemplo':'Mensalidade de exemplo',investmentCents:Math.max(1,Math.round(Number(c.wonCents)/(kind==='adhesion'?4:2))),fromDay:day,toDay:kind==='monthly'?day:null,reference:'Exemplo local',invoiceUrl:''})});if(!r.ok)throw new Error('fixture target '+r.status);
     }return c;
    });
-   await p.goto(web.origin+'/dashboard#resultados');const table=p.getByRole('table',{name:'Resultados por empresa',exact:true});await table.waitFor();
+   await p.goto(web.origin+'/dashboard#resultados');const table=p.getByRole('table',{name:'Resultados por cliente',exact:true});await table.waitFor();
    assert.equal(await table.getByRole('switch').count(),0);if(width===1440)for(const name of [/^Adesão/,/^Mensalidade/])assert.equal(await table.getByRole('columnheader',{name}).count(),1);
    const row=table.locator('tbody tr').filter({has:p.getByRole('link',{name:company.name,exact:true})});await row.getByRole('button',{name:'Ver meta de adesão de '+company.name,exact:true}).waitFor();
    const images=await row.getByRole('img').all();assert.equal(images.length,2);assert.match(await images[0].getAttribute('aria-label'),/133/);assert.match(await images[1].getAttribute('aria-label'),/66/);

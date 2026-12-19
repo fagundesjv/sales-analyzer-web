@@ -27,7 +27,7 @@ try {
       await enter.click();
       await p.getByRole("region", {name:"O que resolver"}).waitFor();
       await p.goto(web.origin+"/dashboard#contas/resultados");
-      const heading=n=>p.getByRole("heading",{name:"Empresas · "+n,exact:true});
+      const heading=n=>p.getByRole("heading",{name:"Clientes · "+n,exact:true});
       await heading(2).waitFor();
       const filter=p.getByRole("combobox",{name:"Responsável",exact:true});
       await filter.click();

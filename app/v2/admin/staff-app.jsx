@@ -1,5 +1,5 @@
 "use client";
-import {useSalesTheme} from "../../../lib/use-sales-theme";
+import {useIntegratedTheme} from "../integrated-theme";
 import {Results} from "./mesa-results";
 import {ClientInvoices} from "./client-invoices";
 import {useEffect, useState} from "react";
@@ -28,7 +28,7 @@ import {mayOpen, sessionAs} from "../../../lib/staff-roles.mjs";
 import {NoSeller, useViewAs} from "./view-as";
 import {Motor} from "./motor";
 
-/** The door of the team: the pattern of the sign in and the sign up, in one column, and its own page apart from the customers'. */
+/** The team shares the access layout, with its own credentials and activation flow. */
 function Door({onSession}) {
   const [step, setStep] = useState("entrar"), [done, setDone] = useState(false);
   const action = useStaffAction(), [password, setPassword] = useState("");
@@ -39,14 +39,14 @@ function Door({onSession}) {
     if (code) action.run("auth/activation", "POST", {email, code:String(form.get("code")).trim().toLowerCase(), password}, () => {setPassword("");setDone(true);setStep("entrar");});
     else action.run("auth/session", "POST", {email, password}, onSession);
   }
-  return <AccessPage plain footer={<span>Entrada da equipe do Sales Analyzer.</span>}>
+  return <AccessPage audience="team">
     <form className={access.form} onSubmit={submit}>
       <div className={access.head}><h1>{code ? "Ativar o seu acesso" : "Equipe"}</h1>
-        {code ? <p>Use o código que quem criou o seu acesso entregou e escolha uma senha de 12 caracteres ou mais.</p> : done ? <p className={css.notice2b} role="status">Senha criada. Entre com o seu e-mail e a nova senha.</p> : <p>Entre com o e-mail e a senha da equipe. Depois, o código do aplicativo.</p>}</div>
+        {code ? <p>Use o código que quem criou o seu acesso entregou e escolha uma senha de 12 caracteres ou mais.</p> : done ? <p className={css.notice2b} role="status">Senha criada. Entre com o seu e-mail e a nova senha.</p> : <p>Use seu e-mail e senha da equipe. Na próxima etapa, confirme o código do aplicativo.</p>}</div>
       <div className={access.fields}>
-        <Field id="staff-email" label="E-mail">{() => <Input id="staff-email" name="email" type="email" inputMode="email" required maxLength={70} autoComplete="username" autoCapitalize="none" spellCheck={false} />}</Field>
+        <Field id="staff-email" label="E-mail">{() => <Input id="staff-email" placeholder="voce@empresa.com" name="email" type="email" inputMode="email" required maxLength={70} autoComplete="username" autoCapitalize="none" spellCheck={false} />}</Field>
         {code && <Field id="staff-code" label="Código">{() => <Input id="staff-code" name="code" required maxLength={48} minLength={48} autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} />}</Field>}
-        <Field id="staff-password" label={code ? "Senha nova" : "Senha"}>{() => <PasswordField id="staff-password" name="password" required minLength={code ? 12 : 1} maxLength={256} value={password} onValueChange={setPassword}
+        <Field id="staff-password" label={code ? "Senha nova" : "Senha"}>{() => <PasswordField id="staff-password" placeholder={code ? "Pelo menos 12 caracteres" : "Digite sua senha"} name="password" required minLength={code ? 12 : 1} maxLength={256} value={password} onValueChange={setPassword}
           autoComplete={code ? "new-password" : "current-password"} />}</Field>
       </div>
       {action.error && <Alert tone="danger" role="alert" compact>{action.error}</Alert>}
@@ -79,7 +79,7 @@ function Pages({session, route, onSession}) {
 
 export function StaffApp() {
   const [session, setSession] = useState(undefined), [route, setRoute] = useState("");
-  const [dark, changeTheme] = useSalesTheme(), [failed, setFailed] = useState(null), [tries, setTries] = useState(0);
+  const [dark, changeTheme] = useIntegratedTheme(), [failed, setFailed] = useState(null), [tries, setTries] = useState(0);
   const out = useStaffAction(), ending = useStaffAction(), [seen, seeAs] = useViewAs(session), shown = sessionAs(session, seen);
   useEffect(() => {
     const change = () => setRoute(window.location.hash.slice(1));

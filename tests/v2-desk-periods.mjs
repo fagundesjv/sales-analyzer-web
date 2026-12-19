@@ -30,9 +30,9 @@ try {
       await enter.click();
       await p.getByRole("region", {name:"O que resolver"}).waitFor();
       await p.goto(web.origin+"/dashboard#"+view);
-      const heading=n=>p.getByRole("heading",{name:"Empresas · "+n,exact:true});
+      const heading=n=>p.getByRole("heading",{name:"Clientes · "+n,exact:true});
       await heading(2).waitFor();
-      const table=p.getByRole("table",{name:"Resultados por empresa",exact:true});
+      const table=p.getByRole("table",{name:"Resultados por cliente",exact:true});
       const response=(key,value)=>p.waitForResponse(r=>r.url().includes("/desk/results?")&&new URL(r.url()).searchParams.get(key)===value);
       const sorted=response("sort","usage");
       await p.getByRole("combobox",{name:"Ordenar por",exact:true}).click();

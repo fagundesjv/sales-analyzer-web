@@ -4,7 +4,6 @@ import {ArrowLeft} from "lucide-react";
 import {passwordRules} from "../../../../lib/onboarding-signup";
 import {AccessPage} from "../access-page";
 import {AccountProblem, Terms, Title} from "../shared";
-import {ThreadStrip} from "./scene";
 import s from "../access.module.css";
 
 const login = <>Já tem conta? <a href="/">Entrar</a></>;
@@ -52,8 +51,7 @@ function Account({flow}) {
 }
 
 export function StandardSignUp({flow}) {
-  return <AccessPage step={flow.step} corner={flow.step === "email" ? login : null} footer={flow.step === "email" ? login : null}
-    strip={flow.step === "email" ? <div className={s.strip}><ThreadStrip /></div> : null}>
+  return <AccessPage footer={flow.step === "email" ? login : null}>
     {flow.step === "email" ? <Identity flow={flow} /> : flow.step === "code" ? <Code flow={flow} /> : <Account flow={flow} />}
   </AccessPage>;
 }
