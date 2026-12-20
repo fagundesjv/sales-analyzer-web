@@ -194,9 +194,12 @@ a.rowItem:hover .name { text-decoration: underline; }
 .chip[aria-pressed="true"] { border-color: var(--line-strong); background: var(--paper-sunken); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .personLink { color: var(--ink); text-decoration: none; }
 .personLink:hover b { text-decoration: underline; text-underline-offset: 3px; }
-.personLink small { margin-left: 4px; color: var(--muted); font: var(--t-small); }
+.personLink small { color: var(--muted); font: var(--t-small); }
 .actionBar { display: inline-flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
 .actionBar i { width: 110px; height: 8px; overflow: hidden; border-radius: 99px; background: var(--g-100); }
+/* The bar gives its room to the numbers before the table has to slide. */
+@container table (max-width: 830px) { .actionBar i { width: 44px; } }
+@container table (max-width: 725px) { .actionBar i { display: none; } }
 .actionBar em { display: block; height: 100%; border-radius: inherit; background: var(--brand-500); }
 
 /* The team reads this all day, on any screen: one step larger than the app of the client, in the same scale. The pages take their sizes from here. */

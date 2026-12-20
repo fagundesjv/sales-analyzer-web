@@ -124,6 +124,8 @@
 }
 .company, .person { display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
 .company b, .person b { display: block; font-weight: 500; overflow-wrap: anywhere; }
+.person > span { min-width: 0; }
+.person small { overflow-wrap: anywhere; }
 .logins { display: inline-flex; align-items: center; gap: 4px; color: var(--desk-green) !important; font-weight: 500; }
 .place { display: block; margin-bottom: 4px; }
 .place a { font-weight: 500; }
@@ -131,7 +133,7 @@
 .two > span { display: inline-flex; align-items: center; justify-content: inherit; gap: 8px; }
 .two[data-end] { justify-items: end; }
 @container table (max-width: 680px) { td:not([data-title]) > .two { justify-items: end; } }
-.two a { color: var(--ink); font-weight: 600; text-decoration: none; }
+.two a { color: var(--ink); font-weight: 600; text-decoration: none; overflow-wrap: break-word; white-space: normal; }
 .two a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .two small { color: var(--muted); font: var(--t-caption); }
 .two small[data-tone="amber"] { color: var(--desk-warning); }

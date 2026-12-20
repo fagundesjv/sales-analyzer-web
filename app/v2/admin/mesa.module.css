@@ -283,6 +283,8 @@ a.walletClient:hover b { text-decoration: underline; }
   .columns { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
   .column + .column { padding: var(--sp-4) 0 0; border-top: 1px solid var(--line); border-left: 0; }
 }
+/* On a tablet everyone of the team is in sight; only on a phone the row slides. */
+@media (min-width: 721px) and (max-width: 980px) { .team { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); overflow: visible; } }
 
 /* The conversation read inside the desk (no entry into the account): the notice of who sees, the outcome, the older messages and the quotes of the reading. */
 .watch { display: flex; align-items: center; gap: 6px; margin: 0; padding: 6px var(--sp-4); border-bottom: 1px solid var(--line); background: var(--paper-sunken); color: var(--muted); font-size: var(--fs-xs); }

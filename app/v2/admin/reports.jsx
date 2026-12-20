@@ -38,7 +38,7 @@ function ByPerson({people}) {
     {key:"name", header:"Pessoa", render:x => <a className={css.personLink} href={"#usuarios/" + x.id}><b>{x.name}</b> <small>{peopleRoles[x.role]}</small></a>},
     {key:"actions", header:"Ações", render:x => <span className={css.actionBar}><i aria-hidden="true"><em style={{width:100 * x.actions / most + "%"}} /></i>{x.actions}</span>},
     {key:"messages", header:"Mensagens", numeric:true, render:x => x.messages}, {key:"outcomes", header:"Resultados", numeric:true, render:x => x.outcomes}, {key:"returns", header:"Retornos", numeric:true, render:x => x.returns},
-    {key:"focus", header:"Foco", numeric:true, render:x => x.focusRounds ? milliseconds(x.focusMs) : "—"}, {key:"questions", header:"Perguntas à Zoe", numeric:true, render:x => x.zoeQuestions},
+    {key:"focus", header:"Foco", numeric:true, render:x => x.focusRounds ? milliseconds(x.focusMs) : "—"}, {key:"questions", header:"Perguntas", hint:"Perguntas feitas à Zoe.", numeric:true, render:x => x.zoeQuestions},
     {key:"last", header:"Última ação", numeric:true, render:x => x.lastActionAt ? whenAgo(x.lastActionAt) : "nenhuma"}]} />;
 }
 

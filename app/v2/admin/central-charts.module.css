@@ -94,10 +94,11 @@ a.tile:hover { border-color: var(--line-strong); }
 /* The app's theme turns the DS "blue" into ink: a drawing that means blue gets the brand's own back. */
 .ring { --b-500: var(--brand-500); --b-600: var(--brand-600); --blue-dot: var(--brand-500); display: flex; align-items: center; gap: 14px; min-width: 0; }
 .ring > :first-child { flex: none; }
-.ring ul { display: grid; flex: 1; gap: 2px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.ring ul { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; gap: 2px; min-width: 0; margin: 0; padding: 0; list-style: none; }
 .ring li > * { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 26px; padding: 0; border: 0; background: none; color: var(--muted); font: var(--t-small); text-align: left; text-decoration: none; }
 .ring li b { min-width: 9px; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-.ring li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The name of a part takes a second line where the card is narrow. */
+.ring li > * > span { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 
 .pulse { display: flex; align-items: flex-end; gap: 3px; height: 84px; }
 .pulse i { flex: 1; min-width: 0; border-radius: 3px; background: var(--h); }
@@ -167,7 +168,7 @@ a.tile:hover { border-color: var(--line-strong); }
 .band[data-compact] .figure strong { font: 600 18px/24px var(--font); letter-spacing: -.02em; }
 .band[data-compact] .figure p span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Between the phone and the laptop the drawings leave so the four facts fit, none at the side. */
-@media (min-width: 861px) and (max-width: 1279px) { .band[data-compact] .cell { grid-template-columns: minmax(0, 1fr); padding-inline: 13px; } .band[data-compact] .cell h3 > .mark { display: none; } }
+@media (min-width: 861px) and (max-width: 1279px) { .band[data-compact] .cell { grid-template-columns: minmax(0, 1fr); padding-inline: 10px; } .band[data-compact] .cell h3 > .mark { display: none; } }
 @media (max-width: 1180px) {
   .band[data-compact] { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); overflow-x: auto; scrollbar-width: none; }
   .band[data-compact] .cell.cell { grid-column: auto; border-top: 0; }

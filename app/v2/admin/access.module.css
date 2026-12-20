@@ -58,6 +58,7 @@
 .pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; color: var(--muted); font: var(--t-small); }
 .pager > span:last-child { display: inline-flex; gap: 8px; }
 
+@media (max-width: 1180px) { .frame { grid-template-columns: minmax(0, 290px) minmax(0, 1fr); } }
 @media (max-width: 980px) { .frame { grid-template-columns: minmax(0, 1fr); } .column { border-right: 0; border-radius: 15px; } }
 @media (max-width: 720px) {
   .now { grid-template-columns: minmax(0, 1fr); padding: 14px; }

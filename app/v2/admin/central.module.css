@@ -36,6 +36,8 @@
 .body { --staff-nav: 0px; display: contents; }
 .strip.strip { display: none; flex-wrap: nowrap; overflow-x: auto; scroll-padding-inline: 16px; scrollbar-width: none; }
 .strip a { flex: none; white-space: nowrap; }
+/* Edge to edge by the room of the page, not by the window: the window counts the scrollbar, and the page would slide by it. */
+@media (max-width: 600px) { .strip.strip { width: calc(100% + 2 * var(--sales-gutter)); max-width: none; margin-inline: calc(-1 * var(--sales-gutter)); } }
 [data-column="closed"] .body[data-strip] { --staff-nav: 49px; }
 [data-column="closed"] .strip.strip { display: flex; }
 @media (max-width: 860px) { .body[data-strip] { --staff-nav: 49px; } .strip.strip { display: flex; } }

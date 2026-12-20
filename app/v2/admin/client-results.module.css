@@ -12,7 +12,8 @@
 .denseResults[data-tight] .targetRing { display: none; }
 .denseResults table > tbody > tr > :is(td, th) { vertical-align: middle; }
 .company { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.company > a { overflow: hidden; color: var(--ink); font: var(--t-body-strong); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+/* A long name takes a second line instead of pushing the table. */
+.company > a { color: var(--ink); font: var(--t-body-strong); text-decoration: none; overflow-wrap: break-word; white-space: normal; }
 .company > a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .stale { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--amber-dot); }
 .weight { --h: var(--green-dot); --wash: var(--green-bg); display: grid; gap: 7px; width: 100%; max-width: 150px; }

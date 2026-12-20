@@ -5,6 +5,7 @@ import {CompanyFace} from "./face";
 import {BookOpenCheck, Inbox, SearchX, Sparkles, TriangleAlert} from "lucide-react";
 import {EmptyState} from "../../../src/ui/os/empty-state";
 import {Pills} from "../../../src/ui/os/pills";
+import {useMedia} from "../../../lib/onboarding-view";
 import {useStaffRead} from "../../../lib/staff-client";
 import {count} from "../../../lib/panels-rules.mjs";
 import {cadenceText, nextText, zoeFromHash, zoeHash, zoeQuery, zoeStateWords, zoeStates, zoeSwitchWords} from "../../../lib/zoe-rules.mjs";
@@ -15,8 +16,8 @@ import {Failed, Loading, TextAction} from "./parts";
 import css from "./users.module.css";
 
 /** The last fourteen days of readings of a company, as small bars: the height is the share of the busiest day, and a day without a reading is a dot. */
-function Days({days, name}) {
-  const top = Math.max(1, ...days.map(x => x.readings)), width = 5, gap = 3, height = 26;
+function Days({days, name, tight}) {
+  const top = Math.max(1, ...days.map(x => x.readings)), width = tight ? 4 : 5, gap = tight ? 2 : 3, height = 26;
   return <svg className={css.spark} width={days.length * (width + gap)} height={height} viewBox={"0 0 " + days.length * (width + gap) + " " + height} role="img" aria-label={name + ": " + days.reduce((sum, x) => sum + x.readings, 0) + " leituras em " + days.length + " dias"}>
     {days.map((x, i) => x.readings > 0 ? <rect key={x.day} x={i * (width + gap)} y={height - Math.max(3, x.readings / top * height)} width={width} height={Math.max(3, x.readings / top * height)} rx="1.5" className={css.sparkBar} /> : <circle key={x.day} cx={i * (width + gap) + width / 2} cy={height - 2} r="1.6" className={css.sparkDot} />)}
   </svg>;
@@ -39,7 +40,8 @@ export function ZoeClients({route}) {
   const read = useStaffRead(zoeQuery({...state, q:asked})), [last, setLast] = useState(null);
   useEffect(() => {if (read.data) setLast(read.data);}, [read.data]);
   const data = read.data ?? last, set = patch => setState_(old => ({...old, ...patch}));
-  const [all, setAll] = useState(null);
+  // On a tablet the calls of IA leave the list (the total is on top): the rest fits without sliding.
+  const [all, setAll] = useState(null), tight = useMedia("(min-width: 721px) and (max-width: 1180px)");
   useEffect(() => {if (read.data && !state.q && !asked && !state.state && !state.view) setAll(read.data.items);}, [read.data, state.q, asked, state.state, state.view]);
   if (read.error && !data) return <Failed error={read.error} retry={read.retry} />;
   if (!data) return <Loading label="Carregando os clientes da Zoe…" />;
@@ -63,9 +65,9 @@ export function ZoeClients({route}) {
           {zoeStateWords[x.state] !== zoeSwitchWords[x.switch] && <small data-tone={x.needsAttention ? "risk" : undefined}>{zoeStateWords[x.state]}{x.failingSince ? " há " + whenAgo(x.failingSince).replace("há ", "") : ""}</small>}</span>},
         {key:"last", header:"Última leitura", render:x => <span className={css.two}><span>{x.lastReadingAt ? whenAgo(x.lastReadingAt) : "sem leitura"}</span><small title={"janela de " + x.windowDays + " dias"}>{x.cadenceMinutes ? cadenceText(x.cadenceMinutes) + ", " : ""}{nextText(x.nextReadingAt)}</small></span>},
         {key:"lines", header:"WhatsApps", hint:"Conectados, do total do cliente.", render:x => x.whatsapps ? <span className={css.lines}><i aria-hidden="true">{Array.from({length:Math.min(5, x.whatsapps)}, (_, i) => <b key={i} data-on={i < x.whatsappsConnected ? "" : undefined} />)}</i>{x.whatsappsConnected + " de " + x.whatsapps}</span> : <small>0 de 0</small>},
-        {key:"readings", header:"Leituras", hint:"Os últimos 14 dias; ao lado, em 24 horas e em 30 dias.", render:x => <span className={css.readings}><Days days={x.days} name={"Leituras de " + x.name} /><span className={css.two}><b>{count(x.readings24h)}</b><small>{count(x.readings30d)} em 30 d</small></span></span>},
+        {key:"readings", header:"Leituras", hint:"Os últimos 14 dias; ao lado, em 24 horas e em 30 dias.", render:x => <span className={css.readings}><Days days={x.days} name={"Leituras de " + x.name} tight={tight} /><span className={css.two}><b>{count(x.readings24h)}</b><small>{count(x.readings30d)} em 30 d</small></span></span>},
         {key:"ai", header:"Chamadas de IA", numeric:true, hint:"Em 24 horas e em 30 dias.", render:x => <span className={css.two} data-end=""><b>{count(x.ai24h)}</b><small>{count(x.ai30d)} em 30 d</small></span>},
-      ]} />
+      ].filter(x => !tight || x.key !== "ai")} />
     </Panel>
   </div>;
 }

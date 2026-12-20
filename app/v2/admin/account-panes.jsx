@@ -3,7 +3,7 @@ import {useState} from "react";
 import {Avatar, Badge, Button} from "@content-ventures/design-system/v3";
 import {CalendarClock, CalendarDays, Clock3, Hourglass, MessagesSquare, PencilLine, Receipt, Reply, Smartphone, Users} from "lucide-react";
 import {useStaffAction, useStaffRead} from "../../../lib/staff-client";
-import {auditText, can, dayText, newestFirst, notMeasured, paceStatusText, peopleRoles, plural, stamp, waitText, weekdayName, whenAgo} from "../../../lib/staff-rules.mjs";
+import {actorText, auditText, can, dayText, newestFirst, notMeasured, paceStatusText, peopleRoles, plural, stamp, waitText, weekdayName, whenAgo} from "../../../lib/staff-rules.mjs";
 import {linesByPerson, peopleInOrder, seatsOf} from "../../../lib/conta-rules.mjs";
 import css from "./staff.module.css";
 import own from "./conta.module.css";
@@ -68,7 +68,7 @@ export function PlanPane({file}) {
     {company.over && <p className={css.problem}>Há mais acessos em uso e reservados do que o contratado. <span className={css.todo}>Libere mais acessos ou tire alguém do cliente.</span></p>}
     <Block fill title="Pagamentos">{!file.payments.length ? <p className={css.muted}>Nenhum pagamento registrado.</p> :
       <ul className={css.cardList} aria-label="Pagamentos">{newestFirst(file.payments).map(payment => <li key={payment.id} className={payment.undoneAt ? css.undone : undefined}>
-        <span className={css.who2}><b>Até {dayText(payment.paidDay)} · {plural(payment.access, "acesso", "acessos")}</b><span>por {payment.actor} em {stamp(payment.at)}: {payment.reason}{payment.note ? " (" + payment.note + ")" : ""}</span>
+        <span className={css.who2}><b>Até {dayText(payment.paidDay)} · {plural(payment.access, "acesso", "acessos")}</b><span>por {actorText(payment.actor)} em {stamp(payment.at)}: {payment.reason}{payment.note ? " (" + payment.note + ")" : ""}</span>
           {payment.undoneAt && <span>Desfeito por {payment.undoneBy} em {stamp(payment.undoneAt)}: {payment.undoneReason}</span>}</span></li>)}</ul>}
     </Block>
   </>;
@@ -87,7 +87,7 @@ export const UsagePane = ({file}) => <AccountReport company={file.company} />;
 
 export function HistoryPane({file, revision}) {
   return <>
-    <Block title="Histórico"><ul className={css.cardList} aria-label="Histórico do cliente">{file.history.map((item, i) => <li key={i}><span className={css.who2}><b>{auditText(item).text}</b><span>{stamp(item.at)} · {item.actor}{auditText(item).why ? " — " + auditText(item).why : ""}</span></span></li>)}</ul></Block>
+    <Block title="Histórico"><ul className={css.cardList} aria-label="Histórico do cliente">{file.history.map((item, i) => <li key={i}><span className={css.who2}><b>{auditText(item).text}</b><span>{stamp(item.at)} · {actorText(item.actor)}{auditText(item).why ? " — " + auditText(item).why : ""}</span></span></li>)}</ul></Block>
     <Block fill title="Auditoria"><Audit companyId={file.company.id} revision={revision} /></Block>
   </>;
 }

@@ -25,7 +25,7 @@ const sorts = [{value:"risk", label:"Maior risco"}, {value:"won", label:"Maior g
  * the filters, what opens beside a company and the evolution of the wins.
  */
 export function Results({session}) {
-  const tight=useMedia("(min-width: 721px) and (max-width: 1240px)"), snug=useMedia("(min-width: 1241px) and (max-width: 1439px)"), today=deskToday(), [choice,setChoice]=useState("30"), [month,setMonth]=useState(() => today.slice(0,7));
+  const tight=useMedia("(min-width: 721px) and (max-width: 1240px)"), snug=useMedia("(min-width: 1241px) and (max-width: 1479px)"), today=deskToday(), [choice,setChoice]=useState("30"), [month,setMonth]=useState(() => today.slice(0,7));
   const period=deskPeriod(choice==="month" ? month : choice,today);
   const [typed, setTyped] = useState(""), [q, setQ] = useState(""), [filter, setFilter] = useState("all"), [sort, setSort] = useState("risk"), [manager, setManager] = useState("all");
   const [selected, setSelected] = useState(null), [panelDirty, setPanelDirty] = useState(false);
