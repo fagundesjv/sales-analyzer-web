@@ -10,6 +10,7 @@ import {deskInitials} from "../../../lib/desk-rules.mjs";
 import {CompanyFace} from "./face";
 import css from "./mesa.module.css";
 import {Failed, Loading} from "./parts";
+import {Sheet} from "./central-parts";
 import {useEveryMinute} from "./desk";
 
 const loose = "sem_gerente", keyOf = wallet => wallet.manager?.id ?? loose, first = name => name.split(" ")[0];
@@ -28,7 +29,7 @@ export function Wallets({session}) {
   if (read.error && !read.data) return <div className={css.inboxEmpty}><Failed error={read.error} retry={read.retry} /></div>;
   if (!read.data) return <div className={css.inboxEmpty}><Loading label="Carregando as carteiras…" /></div>;
   const wallets = read.data.items, me = read.data.me;
-  if (!wallets.length) return <div className={css.inboxEmpty}><EmptyState icon={Wallet} title="Nenhuma carteira" description="Quando houver clientes, eles aparecem aqui, por quem atende cada um." /></div>;
+  if (!wallets.length) return <Sheet empty={<EmptyState icon={Wallet} title="Nenhuma carteira" description="Quando houver clientes, eles aparecem aqui, por quem atende cada um." />} />;
   const wallet = wallets.find(item => keyOf(item) === chosen) ?? wallets.find(item => item.manager?.id === me) ?? wallets[0], owner = wallet.manager;
   const team = wallets.filter(item => item.manager && item.active).map(item => item.manager);
   const needle = query.trim().toLocaleLowerCase("pt-BR"), candidates = !owner ? [] : wallets.flatMap(item => item.companies.map(company => ({company, from:item.manager}))).filter(item => item.from?.id !== owner.id)
@@ -43,7 +44,7 @@ export function Wallets({session}) {
     } catch (error) {setFailed(error.message);}
     finally {setBusy(null);}
   }
-  return <section className={css.wallets} aria-label="Carteiras da equipe">
+  return <section className={css.wallets} data-panes="" aria-label="Carteiras da equipe">
     <nav className={css.team} aria-label="Pessoas da equipe">
       <p className={css.kicker}>Equipe</p>
       {wallets.map(item => {

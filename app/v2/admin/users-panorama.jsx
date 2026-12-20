@@ -5,7 +5,7 @@ import {dayShort, funnelOf, measuredText, monthShort, percent, reais, signed, us
 import {baseOf, lostOf} from "../../../lib/usage-rules.mjs";
 import {plural} from "../../../lib/staff-rules.mjs";
 import {today} from "../../../lib/internal-console-rules.mjs";
-import {Band, Box, Cell, Columns, RankBars, Segments, tiles} from "./central-charts";
+import {Band, Box, Cell, Columns, RankBars, Room, Segments, tiles} from "./central-charts";
 import {GrowthArea, Steps} from "./usage-charts";
 import css from "./users.module.css";
 
@@ -23,7 +23,7 @@ export function Panorama({data, state, setState, gains}) {
   const insights = data.insights, {total, usage, zoe} = insights, monthly = insights.bucket === "month", jump = patch => "#" + usersHash({...state, tab:"lista", page:1, ...patch});
   const base = baseOf(insights, today()), signups = state.series === "cadastros", steps = lostOf(funnelOf(insights.activation)), withoutFirst = insights.activation.registered - insights.activation.signedIn, measured = measuredText(insights.measuredSince);
   const adoption = data.companies.filter(c => c.members > 0 && c.activeMembers14d !== null).map(c => ({...c, share:c.activeMembers14d / c.members})).sort((a, b) => a.share - b.share || b.members - a.members || a.name.localeCompare(b.name, "pt-BR")).slice(0, 5);
-  return <div className={css.panorama}>
+  return <div className={css.panorama} data-fill="">
     <Band label="O uso em números">
       <Cell icon={UserPlus} hue="blue" label="Novos cadastros" to={jump({signup:"period"})} value={insights.signups.toLocaleString("pt-BR")} unit={insights.signupChange === null ? "de " + total + " pessoas" : signed(insights.signupChange) + " sobre antes"}>
         <Columns label="Novos cadastros no período" hue="blue" numbers={false} items={gathered(insights.timeline, "signups")} /></Cell>
@@ -34,12 +34,12 @@ export function Panorama({data, state, setState, gains}) {
       <Cell icon={Sparkles} hue="teal" label="Clientes com Zoe" to="#contas" value={insights.zoeCompanies} unit={"de " + plural(insights.zoeCompanies + zoe.without, "cliente", "clientes")}>
         <Segments label="Zoe nos clientes" size="sm" parts={[{id:"using", label:"em uso", n:zoe.using ?? 0, hue:"green"}, {id:"observing", label:"em observação", n:zoe.observing, hue:"blue"}, {id:"review", label:"para revisar", n:zoe.review, hue:"amber", href:"#contas?grupo=zoe"}].filter(x => x.n > 0)} /></Cell>
     </Band>
-    <div className={tiles} data-columns="2">
+    <div className={tiles} data-columns="2" data-grow="">
       <Box wide icon={TrendingUp} hue={signups ? "blue" : "teal"} label="Crescimento da base" value={signups ? base.end.toLocaleString("pt-BR") : insights.active === null ? "—" : insights.active.toLocaleString("pt-BR")}
         unit={signups ? (base.current ? "pessoas, " + plural(insights.signups, "nova", "novas") + " no período" : (insights.signups === 1 ? "cadastro" : "cadastros") + " no período") : "pessoas usaram no período"}
         meta={<Pills size="sm" label="Série do gráfico" value={state.series} onChange={value => setState({series:value})} items={[{value:"cadastros", label:"Base"}, {value:"acessos", label:"Usando"}]} />}>
-        <div>{signups ? <GrowthArea points={base.points} bucket={insights.bucket} name={"Pessoas na base " + (monthly ? "por mês" : "por dia")} word="Pessoas" made="Novas" /> :
-          <GrowthArea points={insights.timeline.map(x => ({day:x.day, value:x.active}))} bucket={insights.bucket} name={"Pessoas com uso " + (monthly ? "por mês" : "por dia")} word="Usaram" tone="using" />}
+        <div className={css.plot}><Room min={232}>{height => signups ? <GrowthArea height={height} points={base.points} bucket={insights.bucket} name={"Pessoas na base " + (monthly ? "por mês" : "por dia")} word="Pessoas" made="Novas" /> :
+          <GrowthArea height={height} points={insights.timeline.map(x => ({day:x.day, value:x.active}))} bucket={insights.bucket} name={"Pessoas com uso " + (monthly ? "por mês" : "por dia")} word="Usaram" tone="using" />}</Room>
           <details className={css.details}><summary>Ver valores</summary><table className={css.values}><thead><tr><th scope="col">{monthly ? "Mês" : "Dia"}</th><th scope="col">Na base</th><th scope="col">Cadastros</th><th scope="col">Período anterior</th><th scope="col">Usaram</th></tr></thead>
             <tbody>{insights.timeline.map((x, i) => <tr key={x.day}><th scope="row">{monthly ? monthShort(x.day) : dayShort(x.day)}</th><td>{base.points[i].value}</td><td>{x.signups}</td><td>{x.previousSignups ?? "—"}</td><td>{x.active ?? "—"}</td></tr>)}</tbody></table></details></div>
       </Box>

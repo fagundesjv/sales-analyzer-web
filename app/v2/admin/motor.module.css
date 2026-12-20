@@ -2,7 +2,7 @@
  * The Zoe's engine: the cards and the panels are the ones of the customer's "Visão geral" (central-parts.jsx), the table is the design system's.
  * Here are only its bars and the list of limits. The Zoe is teal and each stage has its colour (central-charts.jsx); amber the reserve answered, red failed.
  */
-.duo { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr); align-items: start; gap: var(--s-3); }
+.duo { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr); gap: var(--s-3); }
 .duo[data-one] { grid-template-columns: minmax(0, 1fr); }
 .quiet { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); font: var(--t-body-strong); text-decoration: none; }
 .quiet:hover { text-decoration: underline; text-underline-offset: 3px; }

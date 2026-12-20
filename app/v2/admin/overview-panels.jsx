@@ -30,7 +30,7 @@ export function OverviewPanels({route, base = "geral"}) {
   const {overview, analytics, ongoing, events} = data, series = dailyChartData(analytics.daily, data.period.bucket);
   const messages = metric === "messages", metricLabel = messages ? "Mensagens processadas" : "Conversas analisadas", total = messages ? analytics.messagesAnalyzed : analytics.conversationsAnalyzed;
   const nothing = <p className={css.quiet}>Nenhuma análise concluída neste período</p>, slices = connectionSlices(overview);
-  return <div className={css.dashboard}>
+  return <div className={css.dashboard} data-fill="">
     {period}
     {read.error && <Failed error={read.error} retry={read.retry} />}
     <div className={tiles} data-columns="2">
@@ -40,7 +40,7 @@ export function OverviewPanels({route, base = "geral"}) {
         <div className={css.center}><Ring label="Clientes com e sem WhatsApp conectado" total={overview.totalCompanies} unit="empresas" size={132} parts={slices.map((x, i) => ({id:x.key, label:x.label, n:x.value, hue:i ? "gray" : "green"}))} />
           <dl className={css.facts}><div><dt>WhatsApps no ar</dt><dd>{count(overview.connectedWhatsapps)}</dd></div><div><dt>Usuários</dt><dd>{count(overview.totalUsers)}</dd></div></dl></div></Box>
     </div>
-    <div className={tiles} data-columns="2" data-half="">
+    <div className={tiles} data-columns="2" data-half="" data-grow="">
       <Box icon={BookOpenCheck} hue="violet" label="Análises concluídas" value={count(analytics.completedRuns)} unit={durationText(analytics.averageProcessingSeconds) + " em média"}>
         {analytics.completedRuns === 0 ? nothing : <BarChart label="Análises concluídas por período" data={series} series={[{key:"runs",label:"Análises concluídas",color:"violet"}]} height={190} values="none" format={count} maxBarWidth={24} />}</Box>
       <Box icon={Loader} hue="blue" label="Em andamento agora" value={count(overview.activeRuns)} unit={overview.activeRuns === 1 ? "leitura" : "leituras"} meta={<a className={css.alarm} data-on={overview.attentionRuns ? "" : undefined} href="#zoe/motor/logs?fonte=leituras&nivel=problema">{count(overview.attentionRuns)} com problema</a>}>

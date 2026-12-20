@@ -56,7 +56,7 @@ try {
     ["uso: panorama", "usuarios", {name:"Uso", level:1}, "Funil de ativação"],
     ["uso: uso e foco", "usuarios/uso", {name:"Uso", level:1}, "Uso por pessoa"], ["uso: acessos", "usuarios/acessos", {name:"Uso", level:1}, "Online agora"],
     ["zoe: empresas", "zoe", {name:"Motor da Zoe", level:1}, "Números da Zoe"], ["zoe: motor", "zoe/motor", {level:1}, "Limites"], ["zoe: logs", "zoe/motor/logs", {name:"Logs", level:1}, "Última hora, por minuto"], ["zoe: volume", "zoe/motor/volume", {name:"Motor da Zoe", level:1}, "Por empresa"],
-    ["auditoria", "ajustes/auditoria", {name:"Auditoria", level:1}, null],
+    ["auditoria", "ajustes/auditoria", {name:"Ajustes", level:1}, null],
   ];
   for (const [name, hash, heading, region] of pages) await step("tela: " + name, async () => {
     const before = errors.length;await p.goto(web.origin + "/dashboard#" + hash);

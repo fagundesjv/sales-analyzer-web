@@ -15,6 +15,10 @@
 .dashboard[hidden] { display: none; }
 .drawn { display: grid; gap: var(--s-3); min-width: 0; }
 .drawn .form { gap: 10px; padding: 0; }
+/* Import and export: each part in its card, the last one down to the foot of the page. */
+.dashboard[data-files] { gap: var(--s-3); }
+.dashboard[data-files][data-files] > :last-child { flex: 1 0 auto; }
+.dashboard[data-files] > p { display: grid; place-content: center; min-height: 120px; margin: 0; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-2xl); background: var(--paper); color: var(--muted); text-align: center; }
 .weight { display: grid; gap: 5px; width: 220px; max-width: 100%; }
 .weight b, .sum { font-weight: 600; font-variant-numeric: tabular-nums; }
 .weight i { display: block; height: 8px; overflow: hidden; border-radius: 4px; background: var(--g-100); }

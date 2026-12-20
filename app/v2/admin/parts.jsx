@@ -1,7 +1,7 @@
 "use client";
 import {Button, Field, Input} from "@content-ventures/design-system/v3";
 import {Menu} from "../../../src/ui/os/menu";
-import {MoreHorizontal, ShieldOff} from "lucide-react";
+import {MoreHorizontal, SearchX, ShieldOff} from "lucide-react";
 import {IconAction} from "../../../src/ui/os/icon-action";
 import {CentralPage} from "./central-page";
 import {EmptyState} from "../../../src/ui/os/empty-state";
@@ -23,7 +23,7 @@ export function TextAction({children, danger, ...rest}) {
   return <button type="button" className={css.link} data-danger={danger ? "" : undefined} {...rest}>{children}</button>;
 }
 export function Loading({label = "Carregando…"}) {
-  return <p className={css.muted} role="status">{label}</p>;
+  return <p className={css.muted} data-center="" role="status">{label}</p>;
 }
 export function Failed({error, retry}) {
   return <p role="alert" className={css.error}>{error.message} {retry && <TextAction onClick={retry}>Tentar de novo</TextAction>}</p>;
@@ -35,17 +35,17 @@ export function Reading({read, children, label}) {
   return children(read.data);
 }
 export function NotFound() {
-  return <CentralPage title="Página não encontrada"><p className={css.muted}>Não há nada neste endereço. <a href="#geral">Voltar à visão geral</a></p></CentralPage>;
+  return <CentralPage title="Página não encontrada"><div data-center=""><EmptyState icon={SearchX} size="page" title="Não há nada neste endereço" action={<Button variant="secondary" size="sm" onClick={() => {window.location.hash = "geral";}}>Voltar à visão geral</Button>} /></div></CentralPage>;
 }
 /** The address exists, but not for this role: the page says so instead of pretending it is not there. */
 export function NoPermission({what}) {
-  return <CentralPage title="Sem permissão" icon={ShieldOff}><EmptyState icon={ShieldOff} size="page" title="Você não tem acesso a esta página"
-    description={(what ?? "Esta página") + " é de quem administra a equipe. O seu papel não a abre."} action={<Button variant="secondary" size="sm" onClick={() => {window.location.hash = "geral";}}>Voltar à visão geral</Button>} /></CentralPage>;
+  return <CentralPage title="Sem permissão" icon={ShieldOff}><div data-center=""><EmptyState icon={ShieldOff} size="page" title="Você não tem acesso a esta página"
+    description={(what ?? "Esta página") + " é de quem administra a equipe. O seu papel não a abre."} action={<Button variant="secondary" size="sm" onClick={() => {window.location.hash = "geral";}}>Voltar à visão geral</Button>} /></div></CentralPage>;
 }
 
 /** A block of a page: its name, a quiet word beside it, and what it holds. */
-export function Block({title, meta, action, children}) {
-  return <section className={css.block} data-block="" aria-label={title}>
+export function Block({title, meta, action, fill, children}) {
+  return <section className={css.block} data-block="" data-fill={fill ? "" : undefined} aria-label={title}>
     <div className={css.blockHead}><h2>{title}</h2>{meta && <small>{meta}</small>}{action}</div>{children}</section>;
 }
 

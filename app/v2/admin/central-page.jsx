@@ -8,7 +8,7 @@ import css from "./central-page.module.css";
  */
 export function CentralPage({leading, title, status, description, actions, filters, tabs, children}) {
   const tall = Boolean(leading || description);
-  return <div className={css.page}>
+  return <div className={css.page} data-fill="">
     <header className={css.head} data-tall={tall ? "" : undefined} data-tabs={tabs ? "" : undefined} data-filters={filters ? "" : undefined}>
       <div className={css.name}>{leading}<div><h1>{title}</h1>{description && <p>{description}</p>}</div>{status}</div>
       {tabs && <div className={css.parts}>{tabs}</div>}

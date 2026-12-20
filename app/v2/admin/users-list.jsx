@@ -30,8 +30,8 @@ function Status({person}) {
 export function UserList({data, state, setState, reading, onEnter}) {
   const [filters, setFilters] = useState(false), pages = Math.max(1, Math.ceil(data.total / data.limit)), cuts = countCuts(state), active = hasListCuts(state);
   const clear = () => setState({q:"", role:"", account:"", activity:"", signup:"", connection:"", zoe:"", focus:"", companyId:""});
-  return <section className={css.directory} aria-label="Pessoas dos clientes">
-    <div className={css.box}>
+  return <section className={css.directory} data-fill="" aria-label="Pessoas dos clientes">
+    <div className={css.box} data-fill="">
       <div className={css.tools}>
         <div className={css.grow}><SearchField label="Buscar pessoa" placeholder="Nome, e-mail ou cliente" value={state.q} onValueChange={value => setState({q:value})} maxLength={80} /></div>
         <div className={css.narrow}><Select label="Papel no cliente" value={state.role} options={roleCuts} onChange={value => setState({role:value})} /></div>
@@ -46,7 +46,7 @@ export function UserList({data, state, setState, reading, onEnter}) {
             <td><Status person={person} />{person.inactive14d && <small>Parado há 14 dias</small>}</td>
             <td data-num="">{person.lastSeenAt ? whenAgo(person.lastSeenAt) : "sem registro"}<small>{person.lastSignInAt ? "login " + whenAgo(person.lastSignInAt) : "nunca entrou"}</small></td>
             <td data-end="">{person.companies[0] && person.account !== "blocked" && <Button size="sm" variant="secondary" aria-label={"Entrar como " + person.name} onClick={() => onEnter({companyId:person.companies[0].id, preset:{place:"inicio", personId:person.id}})}>Entrar</Button>}</td></tr>)}</tbody></table>}
-      <nav className={css.pager} aria-label="Páginas da lista">
+      <nav className={css.pager} data-foot="" aria-label="Páginas da lista">
         <span>{plural(data.total, "pessoa", "pessoas")} · página {data.page} de {pages}</span>
         <span className={css.pagerButtons}><Button variant="secondary" size="sm" disabled={data.page <= 1} onClick={() => setState({page:data.page - 1}, {keepPage:true})}>Anterior</Button><Button variant="secondary" size="sm" disabled={data.page >= pages} onClick={() => setState({page:data.page + 1}, {keepPage:true})}>Próxima</Button></span>
       </nav>

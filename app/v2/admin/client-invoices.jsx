@@ -47,17 +47,17 @@ function InvoiceList({company,role,month,revision=0,select,changed,blocking}){
  useEffect(()=>{blocking(Boolean(creating||act));return()=>blocking(false);},[creating,act,blocking]);
  const done=()=>{setCreating(false);setAct(null);read.retry();changed();};
  const create=can(role,'manage')&&company?<Button size="sm" variant="secondary" icon={Plus} onClick={()=>setCreating(true)}>Nova cobrança</Button>:null;
- return <div className={css.stack}>
+ return <div className={css.stack} data-fill="">
   {!company&&read.data&&<InvoiceSummary summary={read.data.summary} items={read.data.items} total={read.data.total} />}
   <div className={css.invoiceBar}>
    {!company&&<SearchField label="Buscar cliente" placeholder="Buscar cliente" value={q} onValueChange={v=>{setQ(v);setPage(1);}} />}
    <Select label="Situação da cobrança" value={state} options={[{value:'',label:'Todas as situações'},...Object.entries(invoiceStates).map(([value,s])=>({value,label:s.label}))]} onChange={v=>{setState(v);setPage(1);}} />
    {create&&<div className={css.monthActions}>{create}</div>}</div>
-  <Reading read={read}>{data=><>
+  <Reading read={read}>{data=>{const pages=data.total>data.items.length&&<nav className={css.invoicePagination} aria-label="Páginas das cobranças"><p className={css.note}>{data.total} cobranças · página {page}</p><div className={css.actions}><Button size="sm" variant="secondary" disabled={page===1} onClick={()=>setPage(x=>x-1)}>Página anterior</Button><Button size="sm" variant="secondary" disabled={page*100>=data.total} onClick={()=>setPage(x=>x+1)}>Próxima página</Button></div></nav>;return <>
    {company&&<InvoiceSummary summary={data.summary} items={data.items} total={data.total} compact />}
-   <InvoiceTable data={data} company={company} month={month} manages={can(role,'manage')} select={select} act={(step,invoice)=>setAct({step,invoice})} />
-   {data.total>data.items.length&&<nav className={css.invoicePagination} aria-label="Páginas das cobranças"><p className={css.note}>{data.total} cobranças · página {page}</p><div className={css.actions}><Button size="sm" variant="secondary" disabled={page===1} onClick={()=>setPage(x=>x-1)}>Página anterior</Button><Button size="sm" variant="secondary" disabled={page*100>=data.total} onClick={()=>setPage(x=>x+1)}>Próxima página</Button></div></nav>}
-  </>}</Reading>
+   <InvoiceTable data={data} company={company} month={month} manages={can(role,'manage')} select={select} act={(step,invoice)=>setAct({step,invoice})} foot={!company&&pages} />
+   {company&&pages}
+  </>;}}</Reading>
   {creating&&<TargetForm company={company} scoped={Boolean(company)} defaultMonth={month} close={()=>setCreating(false)} done={done} />}
   {act&&<StepDialog {...act} close={()=>setAct(null)} done={done} />}
  </div>;
@@ -80,12 +80,12 @@ function Charges({goal,role,company,revision,select,changed,blocking}){
  const parts=goal?[tracking]:[ready,open,partial],failed=parts.find(r=>r.error&&!r.data),all=parts.every(r=>r.data);
  useEffect(()=>{blocking(Boolean(act));return()=>blocking(false);},[act,blocking]);
  const done=()=>{setAct(null);changed();},items=all?goal?tracking.data.items:chargesToDo(parts.map(r=>r.data.items),today()):[],total=all?parts.reduce((n,r)=>n+r.data.total,0):0;
- return <div className={css.stack}>
+ return <div className={css.stack} data-fill="">
   {ready.data&&open.data&&partial.data&&<ToDoSummary ready={ready.data} owed={[...open.data.items,...partial.data.items]} waiting={tracking.data?.total} />}
   <Reading read={{data:all?items:null,error:failed?.error??null,retry:()=>parts.forEach(r=>r.retry())}}>{()=><>
    <InvoiceTable data={{items}} month={null} goal={goal} manages={can(role,'manage')} select={select} act={(step,invoice)=>setAct({step,invoice})}
-    empty={<EmptyState size="compact" icon={Check} title={goal?'Nenhuma cobrança esperando a meta':'Nada para cobrar nem para receber'} />} />
-   {total>items.length&&<p className={css.note}>Mostrando {items.length} de {total}. Veja o restante em “Por mês”.</p>}</>}</Reading>
+    empty={<EmptyState size="compact" icon={Check} title={goal?'Nenhuma cobrança esperando a meta':'Nada para cobrar nem para receber'} />}
+    foot={total>items.length&&<p>Mostrando {items.length} de {total}. Veja o restante em “Por mês”.</p>} /></>}</Reading>
   {act&&<StepDialog {...act} close={()=>setAct(null)} done={done} />}
  </div>;
 }

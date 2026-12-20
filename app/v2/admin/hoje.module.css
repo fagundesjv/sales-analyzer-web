@@ -2,7 +2,7 @@
  * "Hoje": the facts of the day and one queue, composed as the customer's Conversas is: the list on the sunken column, what is open on the paper.
  * Pieces, type, radii and colours are the design system's; what is here is the layout.
  */
-.frame { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); min-width: 0; min-height: max(480px, calc(100dvh - var(--topbar-h, 44px) - var(--staff-strips, 0px) - var(--staff-nav, 0px) - 260px)); border: 1px solid var(--line); border-radius: var(--r-2xl); background: var(--paper); box-shadow: var(--shadow-xs); }
+.frame { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); min-width: 0; overflow: clip; border: 1px solid var(--line); border-radius: var(--r-2xl); background: var(--paper); box-shadow: var(--shadow-xs); }
 .alone { display: grid; grid-column: auto / -1; place-content: center; padding: var(--s-8); }
 .frame > .alone:only-child { grid-column: 1 / -1; }
 .column { display: grid; align-content: start; min-width: 0; border-right: 1px solid var(--line); border-radius: 15px 0 0 15px; background: var(--well, var(--paper-sunken)); }
@@ -55,6 +55,7 @@
 .more a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+.standing > div { container-type: inline-size; }
 .standing { display: grid; align-content: start; gap: 22px; min-width: 0; padding: 20px; border-left: 1px solid var(--line); border-radius: 0 0 15px 0; background: var(--paper-sunken); }
 .standing figure { display: flex; align-items: center; gap: 14px; margin: 0; }
 .standing figure > span { display: grid; flex: none; place-items: center; }
@@ -100,7 +101,7 @@
 /* Without the room for three panes, how the client stands goes under what there is to solve. */
 @media (max-width: 1439px) { .body[data-aside] { grid-template-columns: minmax(0, 1fr); align-content: start; } .standing { grid-template-columns: auto repeat(2, minmax(0, 1fr)); gap: 16px 28px; margin: 0 20px 20px; border: 0; border-radius: var(--r-xl); } .standing figure { display: grid; justify-items: center; gap: 6px; text-align: center; } .standing figcaption br { display: none; } .standing figcaption { max-width: 110px; } }
 @media (max-width: 1240px) { .standing { grid-template-columns: auto minmax(0, 1fr); } .standing > :nth-child(3) { grid-column: 1 / -1; } }
-@media (max-width: 980px) { .frame { grid-template-columns: minmax(0, 1fr); min-height: 0; } .column { border-right: 0; border-radius: 15px; } }
+@media (max-width: 980px) { .frame { grid-template-columns: minmax(0, 1fr); } .column { border-right: 0; border-radius: 15px; } }
 @media (max-width: 760px) {
   .inSheet .top { min-height: 0; padding: 0 0 12px; }
   .inSheet .top > :is(span, div:first-child), .inSheet h2 { display: none; }

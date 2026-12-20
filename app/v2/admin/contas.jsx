@@ -50,7 +50,7 @@ function boardHash({view, tier, group, manager, q}, role) {
 
 /** One account in a line. The line opens its file, and each thing in it opens the page of that thing: its people, its WhatsApps, its conversations, its plan. */
 function Row({row, now, most, members, onEnter}) {
-  const a = row.account, zoe = zoeOf(a), plan = planOf(a, now), health = healthOf(row), risk = a.numbers?.valorEmRiscoCents ?? 0, at = tab => "#contas/" + a.id + (tab ? "/" + tab : "");
+  const a = row.account, zoe = zoeOf(a), plan = planOf(a, now), health = healthOf(row), risk = a.numbers?.valorEmRiscoCents ?? 0, waiting = a.numbers?.esperando ?? 0, at = tab => "#contas/" + a.id + (tab ? "/" + tab : "");
   return <li className={css.row}>
     <a className={css.who} href={at("")} title={[a.owner.name, a.owner.phone, a.managerName && "responsável: " + a.managerName].filter(Boolean).join(" · ")}><CompanyFace name={a.name} size="md" /><span><b>{a.name}</b><small>{a.owner.name}</small></span></a>
     <span className={css.cell} data-col="saude" title={health.title || undefined}>{row.issues.length ? <><span className={css.icons} aria-hidden="true">{row.issues.slice(0, 3).map(i => <Chip key={i.kind + i.title} size="sm" icon={problemIcon(i.kind)} hue={i.severity === "alta" ? "red" : "amber"} />)}</span><b>{health.word}</b></> : <><Dot tone={health.tone} />{health.word}</>}</span>
@@ -58,7 +58,7 @@ function Row({row, now, most, members, onEnter}) {
     <a className={css.cell} data-col="pessoas" href={at("pessoas")} aria-label={"Pessoas de " + a.name} title={members ? peopleText(members) + (members.activeMembers14d === null ? "" : " · " + members.activeMembers14d + " usaram em 14 dias") : undefined}><Users size={14} aria-hidden="true" />{members?.members ?? "—"}</a>
     <a className={css.cell} data-col="whatsapp" href={at("whatsapps")} aria-label={"WhatsApps de " + a.name + ": " + linesOf(a).text + " conectados"} title={linesOf(a).text + " conectados"}><span className={css.lines} aria-hidden="true">{a.whatsapps.length ? a.whatsapps.map((w, i) => <i key={i} data-on={w.connected ? "" : undefined} />) : "—"}</span></a>
     <span className={css.cell} data-col="zoe" title={zoe.readingAt ? "Leu " + whenAgo(zoe.readingAt, now) : "Nenhuma leitura"}><Dot tone={zoe.tone} />{zoe.word}</span>
-    <a className={css.money} data-col="conversas" href={at("conversas")} aria-label={"Conversas de " + a.name + (risk ? ": " + reais(risk) + " sem resposta" : "")}>{risk ? <><span aria-hidden="true"><i style={{width:100 * risk / most + "%"}} /></span><b>{shortReais(risk)}</b></> : <small>{a.numbers ? "nada" : "—"}</small>}</a>
+    <a className={css.money} data-col="conversas" href={at("conversas")} aria-label={"Conversas de " + a.name + (risk ? ": " + reais(risk) + " sem resposta" : waiting ? ": " + plural(waiting, "cliente esperando", "clientes esperando") : "")}>{risk ? <><span aria-hidden="true"><i style={{width:100 * risk / most + "%"}} /></span><b>{shortReais(risk)}</b></> : waiting ? <b>{waiting} esperando</b> : <small>{a.numbers ? "nada" : "—"}</small>}</a>
     <a className={css.cell} data-col="plano" href={at("plano")} aria-label={"Plano de " + a.name + ": " + plan.word} title={plan.detail || undefined}><Dot tone={plan.tone} />{plan.word}</a>
     <span className={css.actions}>{a.situation !== "suspended" && <Button size="sm" variant="secondary" aria-label={"Entrar em " + a.name} onClick={() => onEnter({companyId:a.id})}>Entrar</Button>}</span>
   </li>;
@@ -93,7 +93,7 @@ export function Board({session, here}) {
   const board = boardOf(rows), shown = byTier(cut(rows, {tier, group, manager, q:typed})), wallet = walletOf(rows), risks = riskRows(rows, 5), chosen = groups.find(g => g.id === group), searching = asked.length > 1;
   const money = data ? waitingMoney(data) : null, most = Math.max(1, ...rows.map(r => r.account.numbers?.valorEmRiscoCents ?? 0)), cuts = [tierWords[tier], chosen?.label, manager && "Carteira de " + manager].filter(Boolean);
   return <AccountsPage current="empresas" role={role} onMade={read.retry}>
-    {read.error && !data ? <Failed error={read.error} retry={read.retry} /> : !data ? <Loading label="Carregando os clientes…" /> : <div className={css.page}>
+    {read.error && !data ? <Failed error={read.error} retry={read.retry} /> : !data ? <Loading label="Carregando os clientes…" /> : <div className={css.page} data-fill="">
       <div className={css.where}><Band label="Onde agir">
         <Cell icon={Building2} hue="blue" label="Carteira" value={wallet.total} unit={wallet.total === 1 ? "cliente" : "clientes"}><Segments label="Saúde da carteira"
           parts={wallet.parts.map(x => ({id:x.id, label:x.label, n:x.n, hue:x.tone, ...(x.id === "parada" ? {} : {on:tier === x.id, off:tier !== "todas" && tier !== x.id, onPick:() => go({tier:tier === x.id ? "todas" : x.id})})}))} /></Cell>
@@ -101,7 +101,7 @@ export function Board({session, here}) {
           return <li key={g.id}><a href={cutTo({tier:"todas", group:group === g.id ? "" : g.id})} aria-current={group === g.id ? "true" : undefined} data-none={n ? undefined : ""} title={kinds || "Nenhum cliente"}><Chip icon={groupIcon[g.id]} hue={n ? g.tone : "gray"} /><span>{mine && g.id === "relacao" ? "Cliente sumido" : g.label}</span><b>{n}</b></a></li>;})}</ul></Cell>
         <Cell icon={Hourglass} hue="red" label="Dinheiro sem resposta" value={money.cents === null ? "—" : reais(money.cents)} unit={money.counting ? "contando…" : plural(rows.filter(counted).length, "cliente em operação", "clientes em operação")}><Columns label="Onde o dinheiro espera" hue="red" numbers={false} items={risks.map(r => ({id:r.id, n:r.value, label:r.name + ": " + shortReais(r.value), title:r.name + ": " + shortReais(r.value), href:"#contas/" + r.id + "/conversas"}))} /></Cell>
       </Band></div>
-      <section className={css.list} aria-label="Lista de clientes" data-mine={mine ? "" : undefined}>
+      <section className={css.list} data-fill="" aria-label="Lista de clientes" data-mine={mine ? "" : undefined}>
         <div className={css.toolbar}><div className={css.search}><SearchField label="Buscar cliente ou pessoa" placeholder="Buscar cliente, pessoa ou e-mail" value={typed} onValueChange={setTyped} maxLength={80} /></div>
           {!searching && board.managers.length > 1 && <ol className={css.managers} aria-label="Clientes por responsável">{board.managers.map(m => <li key={m.name}><a href={cutTo({manager:manager === m.name ? "" : m.name})} aria-current={manager === m.name ? "true" : undefined}
             title={m.agir + " agir, " + m.acompanhar + " acompanhar, " + m.em_dia + " em dia"}><b>{m.name} <small>{m.agir + m.acompanhar + m.em_dia}</small></b>

@@ -228,7 +228,7 @@ try {
 
   // The team: the owner adds a person and sees the code once; nobody changes themself; the audit tells what was done.
   {const t = await page(web), {p} = t;await signIn(t, web, "owner");await p.goto(web.origin + "/dashboard#ajustes/equipe");
-    await p.getByRole("heading", {name:"Equipe interna", level:1}).waitFor();assert.deepEqual((await p.getByRole("list", {name:"Equipe"}).getByRole("listitem").allInnerTexts()).map(x => x.match(/^[^·\n\t]+/)[0].trim()).sort(), ["Helena Prado", "Nina Alves", "Rui Matos", "Vera Lima"]);
+    await p.getByRole("heading", {name:"Ajustes", level:1}).waitFor();assert.deepEqual((await p.getByRole("list", {name:"Equipe"}).getByRole("listitem").allInnerTexts()).map(x => x.match(/^[^·\n\t]+/)[0].trim()).sort(), ["Helena Prado", "Nina Alves", "Rui Matos", "Vera Lima"]);
     const self = p.getByRole("listitem").filter({hasText:"você"});assert.equal(await self.getByRole("button").count(), 0, "ninguém mexe em si");
     const person = name => p.getByRole("list", {name:"Equipe"}).getByRole("listitem").filter({hasText:name});
     await p.getByRole("button", {name:"Adicionar pessoa"}).click();await p.getByRole("dialog").getByLabel("Nome").fill("Otávio Reis");await p.getByRole("dialog").getByLabel("E-mail").fill("otavio@equipe.test");await p.getByRole("dialog").getByRole("button", {name:"Criar acesso"}).click();
@@ -240,10 +240,10 @@ try {
     await person("Otávio Reis").getByRole("button", {name:/^Mais ações de/}).click();await p.getByRole("menuitem", {name:"Tirar"}).click();await p.getByRole("dialog").getByRole("button", {name:"Tirar da equipe"}).click();
     await person("Otávio Reis").getByText("Sem acesso").waitFor();await person("Otávio Reis").getByRole("button", {name:/^Mais ações de/}).click();await p.getByRole("menuitem", {name:"Devolver"}).waitFor();await p.keyboard.press("Escape");await p.getByRole("menu").waitFor({state:"detached"});
     // The audit of everything, for the owner.
-    await p.getByRole("navigation", {name:"Seções de Ajustes"}).getByRole("link", {name:"Auditoria"}).click();await p.getByRole("list", {name:"Auditoria"}).waitFor();
+    await p.getByRole("tablist", {name:"Partes dos ajustes"}).getByRole("tab", {name:"Auditoria"}).click();await p.getByRole("list", {name:"Auditoria"}).waitFor();
     const audit = await p.getByRole("list", {name:"Auditoria"}).innerText();assert.match(audit, /Helena Prado criou uma pessoa da equipe/);assert.match(audit, /Helena Prado mudou uma pessoa da equipe/);
     // Pause the readings of every trial: with a reason, and it says so.
-    await p.getByRole("navigation", {name:"Seções de Ajustes"}).getByRole("link", {name:"Leituras dos testes"}).click();await p.getByText("Rodando").waitFor();
+    await p.getByRole("tablist", {name:"Partes dos ajustes"}).getByRole("tab", {name:"Leituras dos testes"}).click();await p.getByText("Rodando").waitFor();
     await p.getByRole("button", {name:"Pausar as leituras de todos os testes"}).click();assert.equal(await p.getByRole("dialog").getByRole("button", {name:"Pausar"}).isDisabled(), true);
     await p.getByRole("dialog").getByLabel("Motivo").fill("Fila do provedor cheia");await p.getByRole("dialog").getByRole("button", {name:"Pausar"}).click();await p.getByText("Pausadas").waitFor();
     await p.getByRole("button", {name:"Retomar as leituras de todos os testes"}).waitFor();await t.close();}

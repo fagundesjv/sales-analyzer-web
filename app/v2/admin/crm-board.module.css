@@ -3,7 +3,7 @@
 .search { flex: 1 1 150px; min-width: 130px; max-width: 250px; }
 .chips { display: flex; flex: 0 1 auto; align-items: center; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .chips > * { flex: none; flex-wrap: nowrap; }
-.owner { flex: 0 1 170px; min-width: 130px; margin-left: auto; }
+.owner { flex: 0 0 170px; margin-left: auto; }
 .archived.archived { height: 30px; padding: 0 11px; }
 .archived.archived[aria-pressed="false"] { color: var(--muted); }
 
@@ -62,9 +62,9 @@
 .month button:hover { text-decoration: underline; text-underline-offset: 3px; }
 .month button:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: 2px; border-radius: 4px; }
 
-/* On the phone: the search and whose it is in the first line, the cuts in the second. */
-@media (max-width: 860px) {
-  .bar { flex-wrap: wrap; }
+/* Until a laptop: the search and whose it is in the first line, the cuts in the second, every one in sight. */
+@media (max-width: 1380px) {
+  .bar { flex-wrap: wrap; row-gap: 4px; }
   .search { max-width: none; }
   .chips { flex: 1 1 100%; order: 3; }
 }

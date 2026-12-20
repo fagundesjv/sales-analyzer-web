@@ -13,6 +13,7 @@ import {useStaffAction, useStaffRead} from "../../../lib/staff-client";
 import {Chip, Pulse, RankBars, problemIcon} from "./central-charts";
 import {CompanyFace} from "./face";
 import {onlyMine} from "../../../lib/staff-roles.mjs";
+import {named} from "../../../lib/contact-name.mjs";
 import {useSession} from "./staff-session";
 import css from "./hoje.module.css";
 
@@ -61,7 +62,7 @@ function Standing({account, sellers}) {
 
 /** Who waits the longest for an answer in this client: each line opens that conversation. */
 function Waiting({id}) {
-  const read = useStaffRead("desk/conversations?companyId=" + id + "&filter=todos&limit=50"), leads = [...(read.data?.items ?? [])].sort((a, b) => b.waitMinutes - a.waitMinutes).slice(0, 5);
+  const read = useStaffRead("desk/conversations?companyId=" + id + "&filter=todos&limit=50"), leads = (read.data?.items ?? []).map(named).sort((a, b) => b.waitMinutes - a.waitMinutes).slice(0, 5);
   if (!leads.length) return null;
   return <section className={css.waiting}><h3>Quem espera há mais tempo <a href={"#contas/" + id + "/conversas?filtro=esperando"}>Ver todos</a></h3>
     <ul aria-label="Quem espera há mais tempo">{leads.map(l => <li key={l.id}><a href={"#contas/" + id + "/conversas?filtro=esperando&conversa=" + l.id}><i aria-hidden="true">{deskInitials(l.contact)}</i><b>{l.contact}</b><span>{l.seller ?? "sem vendedor"}</span>

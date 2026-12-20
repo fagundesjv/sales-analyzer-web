@@ -9,6 +9,7 @@ import {reais} from "../../../lib/painel-rules.mjs";
 import css from "./staff.module.css";
 import {Ring, Segments, Tile, tiles} from "./central-charts";
 import {Reading} from "./parts";
+import {Sheet} from "./central-parts";
 
 const periodItems = periodsOfReport.map(day => ({value:String(day), label:day + " dias"}));
 /** Period of the report: seven, thirty or ninety days. */
@@ -33,7 +34,7 @@ function Coverage({coverage}) {
 /** What each person did, side by side: the bar is the actions, the rest are the numbers behind it. */
 function ByPerson({people}) {
   const most = Math.max(1, ...people.map(x => x.actions));
-  return <DataTable label="Uso por pessoa" rows={[...people].sort((a, b) => b.actions - a.actions)} rowKey={x => x.id} columns={[
+  return <DataTable variant="plain" label="Uso por pessoa" rows={[...people].sort((a, b) => b.actions - a.actions)} rowKey={x => x.id} columns={[
     {key:"name", header:"Pessoa", render:x => <a className={css.personLink} href={"#usuarios/" + x.id}><b>{x.name}</b> <small>{peopleRoles[x.role]}</small></a>},
     {key:"actions", header:"Ações", render:x => <span className={css.actionBar}><i aria-hidden="true"><em style={{width:100 * x.actions / most + "%"}} /></i>{x.actions}</span>},
     {key:"messages", header:"Mensagens", numeric:true, render:x => x.messages}, {key:"outcomes", header:"Resultados", numeric:true, render:x => x.outcomes}, {key:"returns", header:"Retornos", numeric:true, render:x => x.returns},
@@ -47,6 +48,6 @@ export function AccountReport({company}) {
   return <>
     <div className={css.blockHead}><span /><PeriodPills days={days} onChange={setDays} /></div>
     <Reading read={read} label="Carregando os resultados…">{({results, coverage, usage}) => <>
-      <div className={tiles} data-columns="2" data-half><Results results={results} /><Coverage coverage={coverage} /></div>
-      {usage.people?.length > 0 && <ByPerson people={usage.people} />}</>}</Reading></>;
+      <div className={tiles} data-columns="2" data-half data-grow={usage.people?.length ? undefined : ""}><Results results={results} /><Coverage coverage={coverage} /></div>
+      {usage.people?.length > 0 && <Sheet><ByPerson people={usage.people} /></Sheet>}</>}</Reading></>;
 }

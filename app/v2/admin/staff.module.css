@@ -129,8 +129,12 @@ a.rowItem:hover .name { text-decoration: underline; }
 @media (max-width: 900px) { .peopleRows > li { flex-wrap: wrap; } }
 .rows { display: grid; margin: 0; padding: 0; list-style: none; }
 .rows li { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); align-items: baseline; padding: var(--s-2) 0; border-top: 1px solid var(--line-soft); }
+.card[data-fill] > ul > li:first-child { border-top: 0; }
+.olderRows { padding: var(--s-3) 0 var(--s-1); }
 .rows .grow { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
 .tableScroll { max-width: 100%; overflow-x: auto; }
+/* The table of the design system already rolls by itself. */
+.tableScroll:has(> [data-variant="plain"]) { overflow-x: visible; }
 .tableScroll a { color: var(--ink); font-weight: 500; text-decoration: none; }
 .tableScroll a:hover { text-decoration: underline; }
 

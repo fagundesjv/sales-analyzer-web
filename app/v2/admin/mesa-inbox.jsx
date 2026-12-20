@@ -7,6 +7,7 @@ import {ResponsiveDialog} from "../../../src/ui/os/responsive-dialog";
 import {IconAction} from "../../../src/ui/os/icon-action";
 import {staffRequest, useStaffRead} from "../../../lib/staff-client";
 import {plural, whenAgo} from "../../../lib/staff-rules.mjs";
+import {named} from "../../../lib/contact-name.mjs";
 import {deskInitials, deskWait, fullMoney, nextActorWords, readingLabels, riskCauseWords} from "../../../lib/desk-rules.mjs";
 import {isNotCommercial, listTemperatures, replyView, saleWords, stageWords, stepKindWords, stepPriorityWords, temperatureWords} from "../../../lib/analysis-rules.mjs";
 import css from "./mesa.module.css";
@@ -58,7 +59,7 @@ function Thread({id, row, canStar, suggestion, onStarred, onEnter, onBack}) {
   }, [older.items]);
   if (detail.error && !detail.data) return <div className={css.gate}><button type="button" className={css.threadBack} aria-label="Voltar à lista de conversas" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" /></button><h3>Não foi possível abrir a conversa</h3><p>{detail.error.message}</p><Button size="sm" variant="secondary" onClick={detail.retry}>Tentar de novo</Button></div>;
   if (!detail.data) return <div className={css.gate}><p role="status">Carregando a conversa…</p></div>;
-  const d = detail.data, conversation = d.conversation, name = conversation.contact, cursor = older.cursor === undefined ? messages.data?.older ?? null : older.cursor, shown = [...older.items, ...(messages.data?.items ?? [])];
+  const d = detail.data, conversation = named(d.conversation), name = conversation.contact, cursor = older.cursor === undefined ? messages.data?.older ?? null : older.cursor, shown = [...older.items, ...(messages.data?.items ?? [])];
   // The message the reading wrote (a state, a text only when ready) wins over the example of the preview, which only fills what the V2 does not record.
   const written = replyView({reply:d.reading.suggestion}), shownText = written.kind === "ready" ? written.text : suggestion, isExample = written.kind !== "ready" && !!suggestion;
   const copy = async () => {try {await navigator.clipboard.writeText(shownText);setCopied("Mensagem copiada.");} catch {setCopied("Não foi possível copiar agora.");}};

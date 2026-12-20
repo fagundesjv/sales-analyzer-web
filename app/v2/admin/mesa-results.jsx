@@ -5,6 +5,7 @@ import {RefreshCw, SearchX} from "lucide-react";
 import {EmptyState} from "../../../src/ui/os/empty-state";
 import {Pills} from "../../../src/ui/os/pills";
 import {useStaffRead} from "../../../lib/staff-client";
+import {useMedia} from "../../../lib/onboarding-view";
 import {deskPeriod, deskToday} from "../../../lib/desk-period.mjs";
 import {useClientResults} from "../../../lib/client-results-read";
 import {can, clock, plural} from "../../../lib/staff-rules.mjs";
@@ -24,7 +25,7 @@ const sorts = [{value:"risk", label:"Maior risco"}, {value:"won", label:"Maior g
  * the filters, what opens beside a company and the evolution of the wins.
  */
 export function Results({session}) {
-  const today=deskToday(), [choice,setChoice]=useState("30"), [month,setMonth]=useState(() => today.slice(0,7));
+  const tight=useMedia("(min-width: 721px) and (max-width: 1240px)"), snug=useMedia("(min-width: 1241px) and (max-width: 1439px)"), today=deskToday(), [choice,setChoice]=useState("30"), [month,setMonth]=useState(() => today.slice(0,7));
   const period=deskPeriod(choice==="month" ? month : choice,today);
   const [typed, setTyped] = useState(""), [q, setQ] = useState(""), [filter, setFilter] = useState("all"), [sort, setSort] = useState("risk"), [manager, setManager] = useState("all");
   const [selected, setSelected] = useState(null), [panelDirty, setPanelDirty] = useState(false);
@@ -43,9 +44,9 @@ export function Results({session}) {
   const reset = () => {setTyped("");setQ("");setManager("all");setFilter("all");};
   const options = [{value:"all", label:"Toda a equipe"}, {value:"unassigned", label:"Sem responsável"}, ...(managers.data?.items ?? []).map(x => ({value:x.id, label:x.name}))];
   return <CentralPage title="Resultados" tabs={<Pills size="sm" label="Período das vendas e do uso" value={choice} onChange={value => {setSelected(null);setChoice(value);}} items={periods}>
-      <MonthPicker pill label="Mês da carteira" value={month} max={today.slice(0,7)} chosen={choice==="month"} onChange={value => {setSelected(null);setMonth(value);setChoice("month");}} /></Pills>}><div className={css.results+" "+visual.page}>
+      <MonthPicker pill label="Mês da carteira" value={month} max={today.slice(0,7)} chosen={choice==="month"} onChange={value => {setSelected(null);setMonth(value);setChoice("month");}} /></Pills>}><div className={css.results+" "+visual.page} data-fill="">
     {s && <ResultPanorama summary={s} items={drawn.current?.items} whole={drawn.current?.whole} daily={data.daily} owner={can(session.staff.role, "manage")} />}
-    <section className={css.listCard} aria-label="Resultados por cliente">
+    <section className={css.listCard} data-fill="" aria-label="Resultados por cliente">
       <div className={visual.filters}><h3>Clientes{data ? " · " + data.total : ""}</h3>
         <div className={visual.search}><SearchField label="Buscar cliente" placeholder="Buscar" value={typed} onValueChange={setTyped} maxLength={80} /></div>
         <Select label="Responsável" value={manager} options={options} onChange={setManager} />
@@ -57,8 +58,8 @@ export function Results({session}) {
       {read.error && data && <Failed error={read.error} retry={read.retry} />}
       {read.error && !data ? <Failed error={read.error} retry={read.retry} /> : !data ? <Loading label="Consolidando os resultados da carteira…" /> :
         items.length === 0 ? <EmptyState size="compact" icon={SearchX} title="Nenhum cliente neste recorte" description="Ajuste a busca ou os filtros para encontrar outros clientes." action={filtered ? <TextAction onClick={reset}>Limpar filtros</TextAction> : undefined} /> : <>
-          <div className={visual.denseResults} aria-busy={stale}><DataTable variant="plain" density="compact" label="Resultados por cliente" fixed rows={items} rowKey={item => item.id} columns={clientResultColumns({owner:can(session.staff.role, "manage"),items,openSales:c=>open('gains',c),openUsers:c=>open('users',c),openTarget:(c,kind)=>open('targets',c,kind),openInvoices:['owner','account_manager'].includes(session.staff.role)?c=>open('invoices',c):null})} /></div>
-          {items.length < data.total && <div className={css.more}><TextAction disabled={more.loading || stale} onClick={next}>{more.loading ? "Carregando…" : "Ver mais"}</TextAction></div>}
+          <div className={visual.denseResults} data-tight={tight ? "" : undefined} aria-busy={stale}><DataTable variant="plain" density="compact" label="Resultados por cliente" fixed={!tight && !snug} rows={items} rowKey={item => item.id} columns={clientResultColumns({size:tight ? "tight" : snug ? "snug" : "wide",owner:can(session.staff.role, "manage"),items,openSales:c=>open('gains',c),openUsers:c=>open('users',c),openTarget:(c,kind)=>open('targets',c,kind),openInvoices:['owner','account_manager'].includes(session.staff.role)?c=>open('invoices',c):null})} /></div>
+          {items.length < data.total && <div className={css.more} data-foot=""><TextAction disabled={more.loading || stale} onClick={next}>{more.loading ? "Carregando…" : "Ver mais"}</TextAction></div>}
           {more.error && <Failed error={more.error} />}</>}
     </section>
     {selected && <ClientResultPanel key={selected.company.id + selected.type + period.query} selection={selected} period={period} role={session.staff.role} close={close} changed={() => setPanelDirty(true)} />}

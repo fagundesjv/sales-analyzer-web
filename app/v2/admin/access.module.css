@@ -20,7 +20,7 @@
 .nobody, .none { margin: 0; color: var(--muted); font: var(--t-small); }
 .none { padding: 12px 18px 20px; }
 
-.frame { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); min-width: 0; border: 1px solid var(--line); border-radius: var(--r-2xl); background: var(--paper); box-shadow: var(--shadow-xs); }
+.frame { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); min-width: 0; overflow: clip; border: 1px solid var(--line); border-radius: var(--r-2xl); background: var(--paper); box-shadow: var(--shadow-xs); }
 .column { display: grid; align-content: start; min-width: 0; border-right: 1px solid var(--line); border-radius: 15px 0 0 15px; background: var(--well, var(--paper-sunken)); }
 .cuts { padding: var(--s-3) var(--s-3) 6px; }
 .list { display: grid; gap: 2px; margin: 0; padding: 4px 8px 10px; list-style: none; }
@@ -41,7 +41,8 @@
 .members i[data-on] { background: var(--teal-dot); }
 .members small { color: var(--muted); font: var(--t-caption); font-variant-numeric: tabular-nums; }
 
-.history { display: grid; align-content: start; min-width: 0; }
+.history { display: flex; flex-direction: column; min-width: 0; }
+.history > * { flex: none; }
 .history > header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-height: 68px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
 .history > header > div:nth-child(2) { flex: 1 1 200px; min-width: 0; }
 .history h2 { margin: 0; font: 600 18px/24px var(--font); letter-spacing: var(--track-title); }
@@ -49,7 +50,7 @@
 .history h2 a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .history h2 svg { color: var(--muted); }
 .history header p { margin: 0; color: var(--muted); font: var(--t-small); }
-.history > :not(header, .block) { margin: 24px 20px; }
+.history > :not(header, .block) { display: grid; flex: 1 0 auto; place-content: center; margin: 24px 20px; }
 .block { display: grid; gap: 12px; min-width: 0; padding: 18px 20px; }
 .block + .block { border-top: 1px solid var(--line-soft, var(--line)); }
 .title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; color: var(--muted); font: var(--t-small); }

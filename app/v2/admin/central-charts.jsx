@@ -1,4 +1,5 @@
 "use client";
+import {useEffect, useRef, useState} from "react";
 import {Avatar, DonutChart} from "@content-ventures/design-system/v3";
 import {ArrowUpRight, CalendarClock, CreditCard, FileText, Image as Picture, KeyRound, Link2, MessageCircleQuestion, MessageSquareText, Mic, PauseCircle, Smartphone, Sparkles, Tags, UserRoundPlus, UserX} from "lucide-react";
 import {CompanyFace} from "./face";
@@ -42,6 +43,16 @@ export function Box({icon, hue, label, meta, value, unit, wide, children}) {
     {children}</section>;
 }
 export const tiles = css.tiles;
+/** The room a chart has in its card: it is drawn as tall as the card has left, never less than `min`. `rest` is what the chart puts around its drawing (a legend, its labels). */
+export function Room({min, rest = 0, children}) {
+  const ref = useRef(null), [height, setHeight] = useState(min);
+  useEffect(() => {
+    const node = ref.current, measure = () => setHeight(Math.max(min, Math.floor(node.clientHeight) - rest)), watcher = new ResizeObserver(measure);
+    measure();watcher.observe(node);
+    return () => watcher.disconnect();
+  }, [min, rest]);
+  return <div ref={ref} className={css.room} style={{minHeight:min + rest}}><div>{children(height)}</div></div>;
+}
 /** The few numbers of a page in one card, side by side: what it is, the number and a small drawing. `wide` gives the drawing the whole rest of the cell; `plain` puts it under the number; `span` takes two places.
  *  `compact`: one low line for the top of a page that needs its height, the icon beside the two words. */
 export function Band({label, compact, children}) {
@@ -72,9 +83,9 @@ export function Segments({label, parts, size = "md", legend = true}) {
 }
 /** Columns side by side, each with its number on top: the steps of a path, the days of a week. An item with `short` has it written under its column. */
 export function Columns({label, items, hue = "violet", numbers = true}) {
-  const top = Math.max(1, ...items.map(i => i.n));
-  return <ol className={css.columns} {...(items.some(i => i.href) ? {"aria-label":label} : {role:"img", "aria-label":label + ": " + items.map(i => i.label + " " + i.n).join(", ")})} data-numbers={numbers ? "" : undefined} data-named={items.some(i => i.short !== undefined) ? "" : undefined}>{items.map((i, at) => <li key={i.id ?? at} title={i.title ?? i.label + ": " + i.n} data-empty={i.n ? undefined : ""} data-hue={i.hue ?? hue}>
-    {numbers && <span>{i.n || ""}</span>}{i.href ? <a href={i.href} aria-label={i.label}><i style={{height:i.n ? 18 + 82 * i.n / top + "%" : 4}} /></a> : <i style={{height:i.n ? 18 + 82 * i.n / top + "%" : 4}} />}{i.short !== undefined && <small>{i.short}</small>}</li>)}</ol>;
+  const top = Math.max(1, ...items.map(i => i.n)), named = items.some(i => i.short !== undefined);
+  return <ol className={css.columns} {...(items.some(i => i.href) ? {"aria-label":label} : {role:"img", "aria-label":label + ": " + items.map(i => i.label + " " + i.n).join(", ")})} data-numbers={numbers ? "" : undefined} data-named={named ? "" : undefined}>{items.map((i, at) => <li key={i.id ?? at} title={i.title ?? i.label + ": " + i.n} data-empty={i.n ? undefined : ""} data-hue={i.hue ?? hue}>
+    {numbers && <span>{i.n || ""}</span>}{i.href ? <a href={i.href} aria-label={i.label}><i style={{height:i.n ? 18 + 82 * i.n / top + "%" : 4}} /></a> : <i style={{height:i.n ? 18 + 82 * i.n / top + "%" : 4}} />}{named && <small>{i.short || "\u00a0"}</small>}</li>)}</ol>;
 }
 /** A whole as a ring with its number in the middle, the parts named beside it. */
 export function Ring({label, total, unit, parts, size = 96}) {

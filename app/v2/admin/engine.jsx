@@ -4,6 +4,7 @@ import {Alert, DataTable} from "@content-ventures/design-system/v3";
 import {CentralPage} from "./central-page";
 import {ResponsiveDialog} from "../../../src/ui/os/responsive-dialog";
 import {useStaffAction, useStaffRead} from "../../../lib/staff-client";
+import {useMedia} from "../../../lib/onboarding-view";
 import {can, dollars, holdText, seconds, stageText, whenAgo} from "../../../lib/staff-rules.mjs";
 import css from "./staff.module.css";
 import {ZoeClients} from "./zoe-clients";
@@ -55,7 +56,7 @@ export function Holds() {
 const totals = d => [dollars(d.spentMicros) + " no mês", d.medianSeconds !== null && "leitura mediana de " + seconds(d.medianSeconds), d.medianWaitSeconds !== null && "espera mediana de " + seconds(d.medianWaitSeconds)].filter(Boolean).join(" · ");
 /** The queue, the failures and the cost of every company, with the month and the usual times of all of them. */
 export function CompanyQueue() {
-  const engine = useStaffRead("engine");
+  const engine = useStaffRead("engine"), tight = useMedia("(min-width: 721px) and (max-width: 1240px)");
   return <Panel title="Por empresa" meta={engine.data && <span className={own.totals}>{totals(engine.data)}</span>}><Reading read={engine} label="Carregando os clientes…">{data => <div className={css.tableScroll}>
     <DataTable variant="plain" label="Motor por cliente" rows={data.companies} rowKey={c => c.id} columns={[
       {key:"name", header:"Cliente", pinned:true, render:c => <a href={"#contas/" + c.id}>{c.name}</a>},
@@ -63,9 +64,9 @@ export function CompanyQueue() {
       {key:"running", header:"Lendo", numeric:true, render:c => c.running},
       {key:"stalled", header:"Paradas", numeric:true, render:c => <span className={c.stalled ? css.problem : undefined}>{c.stalled}</span>},
       {key:"held", header:"Retidas", numeric:true, render:c => c.held},
-      {key:"oldest", header:"Espera mais antiga", render:c => c.oldestWaitingAt ? whenAgo(c.oldestWaitingAt).replace("há ", "") : "nenhuma"},
+      ...(tight ? [] : [{key:"oldest", header:"Espera mais antiga", render:c => c.oldestWaitingAt ? whenAgo(c.oldestWaitingAt).replace("há ", "") : "nenhuma"}]),
       {key:"failed", header:"Falhas 24 h", numeric:true, render:c => <span className={c.failedDay ? css.problem : undefined}>{c.failedDay}</span>},
-      {key:"done", header:"Concluídas 24 h", numeric:true, render:c => c.completedDay},
+      {key:"done", header:"Lidas 24 h", numeric:true, render:c => c.completedDay},
       {key:"cost", header:"Custo do mês", numeric:true, render:c => dollars(c.spentMicros)},
     ]} /></div>}</Reading></Panel>;
 }

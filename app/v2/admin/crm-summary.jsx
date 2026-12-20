@@ -21,8 +21,8 @@ const rainbow=['violet','blue','teal','orange','pink','green'];
 export function Performance({data,alone=false}){
  const counts=data.stages,open=crmStages.filter(s=>!['won','lost'].includes(s.value)).reduce((n,s)=>n+(counts[s.value]??0),0),p=data.performance;
  const sources=p?[...p.sources].sort((a,b)=>b.count-a.count):[],shown=sources.length>6?[...sources.slice(0,5),{name:'Outras',count:sources.slice(5).reduce((n,s)=>n+s.count,0)}]:sources;
- return <div className={css.workspace}>
-  <div className={tiles} data-columns="2" data-half="">
+ return <div className={css.workspace} data-fill="">
+  <div className={tiles} data-columns="2" data-half="" data-grow="">
    <Box icon={Filter} hue="violet" label="Funil comercial" value={open} unit={open===1?'negociação aberta':'negociações abertas'}><RankBars label="Negociações por etapa" faces={false} rows={crmStages.map(s=>({id:s.value,name:s.label,value:counts[s.value]??0,text:String(counts[s.value]??0),hue:stageHue[s.value]}))} /></Box>
    <div className={css.stack}>
     <Box icon={BadgeDollarSign} hue="green" label="Contratado" value={counts.won??0} unit={'de '+((counts.won??0)+(counts.lost??0))+' encerradas'}><Segments label="Encerradas" parts={[{id:'won',label:'contratadas',n:counts.won??0,hue:'green'},{id:'lost',label:'perdidas',n:counts.lost??0,hue:'red'}]} /></Box>

@@ -49,6 +49,6 @@ export function Accounts({session, route}) {
   if (uuid.test(here.id)) return <Conta session={session} here={here} />;
   if (here.id === "") return <Board key={here.params.get("vista") ?? ""} session={session} here={here} />;
   if (here.id === "pessoas") return <People session={session} route={route} />;
-  if (here.id === "carteiras") return <AccountsPage current="carteiras" role={role}><div className={desk.results}><Wallets session={session} /></div></AccountsPage>;
+  if (here.id === "carteiras") return <AccountsPage current="carteiras" role={role}><div className={desk.results} data-fill=""><Wallets session={session} /></div></AccountsPage>;
   return <NotFound />;
 }

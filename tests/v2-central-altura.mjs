@@ -1,0 +1,66 @@
+// No screen of the Central ever shrinks: with a lot of data, with little and with none, the groups take the whole width and go down to the foot of the window.
+import assert from "node:assert/strict";
+import {resolve} from "node:path";
+import {chromium} from "playwright";
+import {startOnboarding, startPreview} from "./fixtures/onboarding/server.mjs";
+
+const bundle = resolve(process.argv[2]), browser = await chromium.launch({channel:"chrome"});
+const web = await startOnboarding(bundle, {host:"onboarding-teste.localhost", admin:true}), preview = await startPreview(web, {port:0, quiet:true});
+const sizes = [[1829, 1185], [1440, 900], [1024, 768], [390, 844]];
+const screens = [["Hoje", "geral"], ["Clientes", "contas"], ["Pessoas", "contas/pessoas"], ["Carteiras", "contas/carteiras"], ["Resultados", "resultados"], ["Uso", "usuarios"], ["Quem usa", "usuarios/uso"], ["Online", "usuarios/acessos"],
+  ["CRM", "crm"], ["CRM: lista", "crm", "Lista"], ["CRM: agenda", "crm", "Agenda"], ["CRM: resultados", "crm", "Resultados"], ["CRM: metas", "crm", "Metas"], ["CRM: demonstrações", "crm", "Demonstrações"],
+  ["Cobranças", "faturas"], ["Cobranças: meta", "faturas?ver=meta"], ["Cobranças: mês", "faturas?ver=mes"], ["Custos", "financeiro"], ["Custos: serviços", "financeiro", "Serviços"], ["Custos: lançamentos", "financeiro", "Lançamentos"], ["Custos: importar", "financeiro", "Importar e exportar"],
+  ["Motor", "zoe/motor"], ["Motor: clientes", "zoe"], ["Motor: volume", "zoe/motor/volume"], ["Logs", "zoe/motor/logs"], ["Ajustes: equipe", "ajustes"], ["Ajustes: segurança", "ajustes/seguranca"], ["Ajustes: auditoria", "ajustes/auditoria"], ["Ajustes: testes", "ajustes/testes"]];
+const tabs = ["", "pessoas", "whatsapps", "plano", "uso", "ritmo", "historico"];
+const few = {cheio:null, poucos:2, vazio:0}, lists = /^(items|accounts|deals|people|entries|targets|tasks|waiting|runs|calls|events|rows|companies)$/;
+const cut = (value, n, depth = 0) => {
+  if (!value || typeof value !== "object" || depth > 3) return value;
+  for (const key of Object.keys(value)) if (Array.isArray(value[key]) && lists.test(key)) value[key] = value[key].slice(0, n);else cut(value[key], n, depth + 1);
+  return value;
+};
+/** What is painted as a group (a border, a shadow or its own paper), and how far it goes. */
+const measure = () => {
+  const main = document.querySelector('[data-part="main"]') ?? document.querySelector("main"), area = main.getBoundingClientRect(), paper = getComputedStyle(main).backgroundColor, boxes = [];
+  for (const el of main.querySelectorAll("*")) {
+    const s = getComputedStyle(el), r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 24 || s.visibility === "hidden" || +s.opacity < .01 || s.position === "fixed" || s.clipPath !== "none") continue;
+    if ((s.borderTopWidth !== "0px" && s.borderTopStyle !== "none") || s.boxShadow !== "none" || (s.backgroundColor !== "rgba(0, 0, 0, 0)" && s.backgroundColor !== paper)) boxes.push(r);
+  }
+  const dock = [...document.querySelectorAll("nav")].map(n => n.getBoundingClientRect()).find(r => r.width > innerWidth * .9 && r.bottom > innerHeight - 4 && r.top > innerHeight * .7);
+  const wide = boxes.filter(r => r.width > area.width * .25), floor = dock ? dock.top : Math.min(innerHeight, area.bottom);
+  return {below:Math.round(floor - Math.max(...boxes.map(r => r.bottom))), beside:Math.round(area.right - Math.max(...wide.map(r => r.right))), over:document.documentElement.scrollWidth - innerWidth};
+};
+const wrong = [];
+try {
+  for (const [mode, n] of Object.entries(few)) {
+    const ctx = await browser.newContext({locale:"pt-BR", reducedMotion:"reduce"}), first = await ctx.newPage();
+    await first.goto(preview.origin + "/abrir/adm/dono");await first.getByRole("list", {name:"Fila"}).getByRole("button").first().waitFor();
+    const id = await first.evaluate(async () => {const d = await (await fetch("/api/admin/desk")).json();return (d.items.find(x => x.account.numbers) ?? d.items[0]).account.id;});await first.close();
+    if (n !== null) await ctx.route("**/api/admin/**", async route => {
+      const url = route.request().url();if (route.request().method() !== "GET" || /admin\/(session|preview)/.test(url)) return route.continue();
+      const answer = await route.fetch();let body;try {body = await answer.json();} catch {return route.fulfill({response:answer});}
+      await route.fulfill({response:answer, json:cut(body, n)});
+    });
+    const queue = sizes.flatMap(size => [...screens, ...(n === 0 ? [] : tabs.map(t => ["Ficha: " + (t || "resumo"), "contas/" + id + (t ? "/" + t : "")]))].map(screen => [size, ...screen]));
+    await Promise.all(Array.from({length:4}, async () => {
+      const p = await ctx.newPage();p.setDefaultTimeout(15000);const errors = [];p.on("pageerror", e => errors.push(e.message));
+      for (let next; (next = queue.shift());) {
+        const [[width, height], name, hash, tab] = next;
+        await p.setViewportSize({width, height});await p.goto(web.origin + "/dashboard?t=" + queue.length + "#" + hash);await p.locator('[data-part="main"] h1, main h1').first().waitFor({state:"attached"});
+        if (tab) await p.getByRole("tab", {name:tab}).click();
+        // Settled: nothing loading and the same measure twice.
+        await p.waitForFunction(() => !document.querySelector('main p[data-center][role="status"], main table[aria-busy="true"]'));
+        let now = await p.evaluate(measure);for (let i = 0; i < 20; i++) {await p.waitForTimeout(120);const then = now;now = await p.evaluate(measure);if (then.below === now.below && then.beside === now.beside) break;}
+        const where = [mode, width + "x" + height, name].join(" · ");
+        if (now.below > 40) wrong.push(where + ": " + now.below + "px vazios embaixo");
+        if (now.beside > Math.max(60, width * .04)) wrong.push(where + ": " + now.beside + "px vazios do lado");
+        if (now.over > 0) wrong.push(where + ": a página passa " + now.over + "px da tela");
+        for (const error of errors.splice(0)) wrong.push(where + ": " + error);
+      }
+      await p.close();
+    }));
+    await ctx.close();
+  }
+  assert.deepEqual(wrong, []);
+  console.log("ok: todas as telas da Central ocupam a largura e vão até o pé da janela");
+} finally {await browser.close();await preview.close?.();await web.close();}

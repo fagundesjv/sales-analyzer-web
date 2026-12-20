@@ -35,8 +35,8 @@ export function Users({session, route}) {
   // Who is in now: asked again every thirty seconds, for the number on the tab and for the page of accesses.
   const presence = useStaffRead(personAt ? null : "presence"), gains = useStaffRead(!personAt && state.tab === "panorama" ? gainsQuery(state) : null);
   useEffect(() => {if (personAt) return;const timer = setInterval(() => {if (!document.hidden) presence.retry();}, 30000);return () => clearInterval(timer);}, [personAt, presence.retry]);
-  if (parsed.person) return <div className={css.users}><Person key={parsed.person} id={parsed.person} tab={parsed.personTab} session={session} list={state} /></div>;
-  return <div className={css.users}>
+  if (parsed.person) return <div className={css.users} data-fill=""><Person key={parsed.person} id={parsed.person} tab={parsed.personTab} session={session} list={state} /></div>;
+  return <div className={css.users} data-fill="">
     <CentralPage title="Uso" filters actions={<><Period state={state} set={set} title={hints[state.tab]} /><Button size="sm" variant="ghost" icon={RefreshCw} onClick={() => {read.retry();gains.retry();}}>Atualizar</Button></>}
       tabs={<div className={css.tabs}><Tabs label="Seções do uso" size="sm" value={state.tab} items={tabs.map(x => ({value:x.id, label:x.id === "acessos" && presence.data ? x.label + " " + presence.data.online.length : x.label}))} onChange={value => {window.location.hash = usersHash({...state, tab:value, page:1});}} /></div>}>
       {query === null ? <p className={css.note}>Escolha o primeiro e o último dia do período.</p> : read.error && !data ? <Failed error={read.error} retry={read.retry} /> : !data ? <Loading label="Carregando o uso…" /> : <>

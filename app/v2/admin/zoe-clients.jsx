@@ -44,14 +44,14 @@ export function ZoeClients({route}) {
   if (read.error && !data) return <Failed error={read.error} retry={read.retry} />;
   if (!data) return <Loading label="Carregando os clientes da Zoe…" />;
   const t = data.totals, active = state.q || state.state || state.view;
-  return <div className={css.users}>
+  return <div className={css.users} data-fill="">
     <section className={tiles} aria-label="Números da Zoe">
       <Tile icon={BookOpenCheck} hue="teal" label="Leituras em 24 h" value={count(t.readings24h)} unit={plural(t.ai24h, "chamada", "chamadas") + " de IA"}>{all && <Columns label="Leituras por dia" hue="teal" numbers={false} items={byDay(all)} />}</Tile>
       <Tile icon={Sparkles} hue="green" label="Com a Zoe ligada" value={t.on} unit={"de " + plural(t.companies, "cliente", "clientes")}><Segments label="Clientes" legend={false} parts={[{id:"on", label:"com a Zoe ligada", n:t.on, hue:"green"}, {id:"off", label:"sem a Zoe", n:t.companies - t.on, hue:"gray", off:true}]} /></Tile>
       <Tile icon={TriangleAlert} hue={t.attention ? "red" : "gray"} alarm={t.attention > 0} label="Precisam de atenção" value={t.attention} to="#zoe?situacao=atencao">{all && <Who items={all.filter(x => x.needsAttention)} />}</Tile>
       <Tile icon={Inbox} hue={t.requests ? "amber" : "gray"} label="Pedidos abertos" value={t.requests} to="#zoe?ver=pedidos">{all && <Who items={all.filter(x => x.requestedAt)} />}</Tile>
     </section>
-    <Panel label="Clientes da Zoe">
+    <Panel fill label="Clientes da Zoe">
       <div className={css.tools}>
         <div className={css.grow}><SearchField label="Buscar cliente ou responsável" placeholder="Cliente ou responsável" value={state.q} onValueChange={value => set({q:value})} maxLength={80} /></div>
         <div className={css.narrow}><Select label="Situação da Zoe" value={state.state} options={zoeStates.map(x => x.value ? x : {...x, label:"Todas as situações"})} onChange={value => set({state:value})} /></div>

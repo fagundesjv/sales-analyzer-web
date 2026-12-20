@@ -1,17 +1,24 @@
 "use client";
 import {useEffect, useState} from "react";
-import {Alert, Avatar, Button, Field, Input, Select, SearchField} from "@content-ventures/design-system/v3";
-import {Check, FlaskConical, ScrollText, ShieldCheck, UserCog, Users} from "lucide-react";
-import {BarTitle} from "../../../src/ui/os/shell/os-shell";
+import {Alert, Avatar, Button, Field, Input, Select, Tabs} from "@content-ventures/design-system/v3";
+import {FlaskConical, ScrollText, ShieldCheck, UserCog, UserPlus} from "lucide-react";
 import {CentralPage} from "./central-page";
 import {Pills} from "../../../src/ui/os/pills";
 import {ResponsiveDialog} from "../../../src/ui/os/responsive-dialog";
 import {staffRequest, useStaffAction, useStaffRead} from "../../../lib/staff-client";
-import {actionText, can, factorWords, roles, stamp, viewedText} from "../../../lib/staff-rules.mjs";
+import {auditText, can, factorWords, lowerFirst, roles, stamp, viewedText} from "../../../lib/staff-rules.mjs";
 import {managesPerson, rolesToGive} from "../../../lib/staff-roles.mjs";
-import s from "../../settings.module.css";
 import css from "./staff.module.css";
+import {useSession} from "./staff-session";
 import {Block, Buttons, Failed, MoreMenu, NoPermission, Reading, State, TextAction, Why} from "./parts";
+
+const sections = [{id:"equipe", title:"Equipe interna", icon:UserCog, owner:true}, {id:"seguranca", title:"Segurança", icon:ShieldCheck}, {id:"auditoria", title:"Auditoria", icon:ScrollText, owner:true}, {id:"testes", title:"Leituras dos testes", icon:FlaskConical, owner:true}];
+const sectionsFor = owner => sections.filter(x => owner || !x.owner);
+/** The frame of a part of "Ajustes": the parts this role may open, in the same row of pages as the rest of the Central. */
+function SettingsPage({current, actions, children}) {
+  const session = useSession(), open = sectionsFor(can(session.staff.role, "team"));
+  return <CentralPage title="Ajustes" actions={actions} tabs={open.length > 1 ? <Tabs label="Partes dos ajustes" size="sm" value={current} items={open.map(x => ({value:x.id, label:x.title, icon:x.icon}))} onChange={value => {window.location.hash = "ajustes/" + value;}} /> : undefined}>{children}</CentralPage>;
+}
 
 const readWays = {conversa:"abriu a conversa", mensagens:"leu as mensagens"};
 /** The audit: who, when, which company, as whom and what changed. Never the content of a conversation. */
@@ -23,7 +30,7 @@ export function Audit({companyId, revision = 0}) {
   const [more, setMore] = useState({cursor:null, items:[], loading:false, error:null});
   useEffect(() => setMore({cursor:null, items:[], loading:false, error:null}), [base, revision]);
   const cursor = more.cursor === null ? read.data?.nextCursor : more.cursor;
-  const nameOf = id => id ? names.data?.items.find(x => x.id === id)?.name ?? "—" : "—";
+  const nameOf = id => id ? names.data?.items.find(x => x.id === id)?.name ?? "" : "";
   async function next() {
     setMore(old => ({...old, loading:true, error:null}));
     try {
@@ -36,13 +43,13 @@ export function Audit({companyId, revision = 0}) {
     if (!items.length) return <p className={css.muted}>{reads ? "Ninguém viu conversas deste cliente na mesa." : "Nada registrado ainda."}</p>;
     return <><ul className={css.rows} aria-label="Auditoria">{items.map(item => <li key={item.id}>
       <span className={css.muted}>{stamp(item.at)}</span>
-      <span className={css.grow}><b>{item.staff.name}</b> {reads ? "viu uma conversa na mesa · " + (readWays[item.route ?? ""] ?? "a última fala") : actionText(item.action, item.route).toLowerCase()}{!companyId && item.workspaceId ? " · " + nameOf(item.workspaceId) : ""}
-        {item.viewed ? <span className={css.muted}> · como {viewedText(item.viewed)}</span> : null}{item.reason ? <span className={css.muted}> — {item.reason}</span> : null}</span></li>)}</ul>
-      {cursor && <div className={css.more}><TextAction disabled={more.loading} onClick={next}>{more.loading ? "Carregando…" : "Ver mais"}</TextAction></div>}
+      <span className={css.grow}><b>{item.staff.name}</b> {reads ? "viu uma conversa na mesa · " + (readWays[item.route ?? ""] ?? "a última fala") : lowerFirst(auditText(item).text)}{!companyId && item.workspaceId && nameOf(item.workspaceId) ? " · " + nameOf(item.workspaceId) : ""}
+        {item.viewed ? <span className={css.muted}> · como {viewedText(item.viewed)}</span> : null}{auditText(item).why ? <span className={css.muted}> — {auditText(item).why}</span> : null}</span></li>)}</ul>
+      {cursor && <div className={css.olderRows}><TextAction disabled={more.loading} onClick={next}>{more.loading ? "Carregando…" : "Ver mais"}</TextAction></div>}
       {more.error && <Failed error={more.error} />}</>;
   }}</Reading>;
   const switcher = companyId && <Pills size="sm" label="O que a auditoria mostra" value={view} onChange={setView} items={[{value:"changes", label:"Mudanças"}, {value:"reads", label:"Quem viu conversas"}]} />;
-  return companyId ? <>{switcher}{body}</> : <CentralPage title="Auditoria"><div className={css.page}><div className={css.card}>{body}</div></div></CentralPage>;
+  return companyId ? <>{switcher}{body}</> : <SettingsPage current="auditoria"><div className={css.card} data-fill="">{body}</div></SettingsPage>;
 }
 
 const personState = person => !person.active ? {tone:"gray", word:"Sem acesso"} : !person.activated ? {tone:"amber", word:"Aguardando o código"} : {tone:"green", word:"Ativa"};
@@ -115,14 +122,14 @@ export function Team({session}) {
   const read = useStaffRead("team", revision), action = useStaffAction();
   const reload = () => setRevision(x => x + 1), options = rolesToGive(session.staff.role, read.data?.roles);
   const close = () => setDialog(null);
-  return <CentralPage title="Equipe interna" actions={<Button size="sm" variant="primary" onClick={() => setDialog({kind:"add"})}>Adicionar pessoa</Button>}>
-    <div className={css.page}><section className={css.card} aria-label="Pessoas da equipe">
+  return <SettingsPage current="equipe" actions={<Button size="sm" variant="primary" icon={UserPlus} onClick={() => setDialog({kind:"add"})}>Adicionar pessoa</Button>}>
+    <section className={css.card} data-fill="" aria-label="Pessoas da equipe">
     <Reading read={read} label="Carregando a equipe…">{data => <ul className={css.rowsList} aria-label="Equipe">{data.items.map(person => {
       const mine = person.id === session.staff.id, locked = mine || !managesPerson(session.staff.role, person), state = personState(person);
       return <li key={person.id} className={css.rowItem}>
         <span className={css.face}><Avatar name={person.name} decorative /></span>
         <span className={css.who}><span className={css.name}>{person.name}{mine && <span className={css.muted}> · você</span>}</span>
-          <small>{person.email} · {roles[person.role]}{person.activated ? " · " + (person.secondFactor ? "segundo fator cadastrado" : "sem segundo fator") : ""}</small></span>
+          <small>{person.email} · {roles[person.role]}{person.activated && (session.secondFactor || person.secondFactor) ? " · " + (person.secondFactor ? "segundo fator cadastrado" : "sem segundo fator") : ""}</small></span>
         <span className={css.rowEnd}><State {...state} />
           {!locked && <>
             <Button size="sm" variant="secondary" onClick={() => setDialog({kind:"role", person})}>Mudar papel</Button>
@@ -133,19 +140,19 @@ export function Team({session}) {
             ]} /></>}</span>
       </li>;})}</ul>}</Reading>
     {action.error && <p role="alert" className={css.error}>{action.error}</p>}
-    </section></div>
+    </section>
     {dialog?.kind === "add" && <AddDialog options={options} close={close} done={result => {close();setCode(result);reload();}} />}
     {dialog?.kind === "role" && <RoleDialog person={dialog.person} options={options} close={close} done={() => {close();reload();}} />}
     {dialog?.kind === "factor" && <FactorResetDialog person={dialog.person} close={close} done={() => {close();reload();}} />}
     {dialog?.kind === "remove" && <RemoveDialog person={dialog.person} close={close} done={() => {close();reload();}} />}
     {code && <CodeDialog result={code} close={() => setCode(null)} />}
-  </CentralPage>;
+  </SettingsPage>;
 }
 
 /** The person's own access: what she is, and the state of her second factor. */
 export function Security({session}) {
   const spare = session.secondFactor?.reserveLeft;
-  return <CentralPage title="Segurança"><div className={css.page}><Block title="O seu acesso">
+  return <SettingsPage current="seguranca"><div className={css.card} data-fill=""><Block title="O seu acesso">
     <dl className={css.facts}>
       <div><dt>Pessoa</dt><dd>{session.staff.name} · {session.staff.email}</dd></div>
       <div><dt>Papel</dt><dd>{roles[session.staff.role]}</dd></div>
@@ -153,7 +160,7 @@ export function Security({session}) {
       {typeof spare === "number" && <div><dt>Códigos de reserva</dt><dd>{spare === 1 ? "1 restante" : spare + " restantes"}</dd></div>}
     </dl>
     <p className={css.muted}>{can(session.staff.role, "team") ? "Para trocar o segundo fator de alguém, abra Equipe interna." : "Para trocar o seu segundo fator, peça ao dono da equipe."}</p>
-  </Block></div></CentralPage>;
+  </Block></div></SettingsPage>;
 }
 
 /** The readings of the trials: running, paused, and the one switch that stops them all (with its reason). */
@@ -161,10 +168,10 @@ export function Trials() {
   const [revision, setRevision] = useState(0), [asking, setAsking] = useState(false), [reason, setReason] = useState("");
   const read = useStaffRead("trials", revision), action = useStaffAction();
   const paused = read.data?.paused;
-  return <CentralPage title="Leituras dos testes"><div className={css.page}><div className={css.card}>
+  return <SettingsPage current="testes"><div className={css.card} data-fill="">
     <Reading read={read} label="Carregando…">{data => <>
       <p><State tone={data.paused ? "amber" : "green"} word={data.paused ? "Pausadas" : "Rodando"} /> <span className={css.muted}>· {data.trials} testes · {data.running} lendo agora · {data.waiting} esperando</span></p>
-      <div className={css.actions}><TextAction onClick={() => {action.clear();setReason("");setAsking(true);}}>{data.paused ? "Retomar as leituras de todos os testes" : "Pausar as leituras de todos os testes"}</TextAction></div></>}</Reading></div></div>
+      <div className={css.actions}><TextAction onClick={() => {action.clear();setReason("");setAsking(true);}}>{data.paused ? "Retomar as leituras de todos os testes" : "Pausar as leituras de todos os testes"}</TextAction></div></>}</Reading></div>
     {asking && <ResponsiveDialog open size="sm" title={paused ? "Retomar as leituras" : "Pausar as leituras"} onClose={() => setAsking(false)}>
       <form className={css.dialog} onSubmit={event => {event.preventDefault();action.run("trials", "POST", {paused:!paused, reason:reason.trim()}, () => {setAsking(false);setRevision(x => x + 1);});}}>
         <p>{paused ? "As leituras dos testes voltam a rodar." : "As leituras de todos os testes param. Os testes continuam valendo."}</p>
@@ -172,31 +179,12 @@ export function Trials() {
         {action.error && <Alert tone="danger" role="alert" compact>{action.error}</Alert>}
         <div className={css.buttons}><Button type="submit" variant="primary" loading={action.pending} disabled={reason.trim().length < 3}>{paused ? "Retomar" : "Pausar"}</Button><TextAction onClick={() => setAsking(false)}>Cancelar</TextAction></div>
       </form></ResponsiveDialog>}
-  </CentralPage>;
+  </SettingsPage>;
 }
 
-const sections = [
-  {id:"equipe", title:"Equipe interna", group:"Equipe e acesso", icon:UserCog, owner:true},
-  {id:"seguranca", title:"Segurança", group:"Equipe e acesso", icon:ShieldCheck},
-  {id:"auditoria", title:"Auditoria", group:"Equipe e acesso", icon:ScrollText, owner:true},
-  {id:"testes", title:"Leituras dos testes", group:"Operação", icon:FlaskConical, owner:true},
-];
 const pages = {equipe:Team, seguranca:Security, auditoria:Audit, testes:Trials};
-
-/** Settings, as the customer's: its own list of sections on the left, and the section on the right. */
+/** "Ajustes": one page with its parts on top, as every page of the Central, so the menu stays where it was. */
 export function Settings({session, route}) {
-  const owner = can(session.staff.role, "team"), allowed = sections.filter(x => owner || !x.owner), asked = route.split("?")[0].split("/")[1] || allowed[0].id;
-  const section = sections.find(x => x.id === asked), Page = section && pages[asked];
-  const groups = [...new Set(allowed.map(x => x.group))];
-  return <div data-settings-screen={asked} className="settings-layout">
-    <BarTitle><span className={s.desktopTitle}>{section?.title ?? "Ajustes"}</span></BarTitle>
-    <aside className={s.rail}>
-      <div className={s.title}>Ajustes</div>
-      <nav className={s.navigation} aria-label="Seções de Ajustes">
-        {groups.map(group => <div className={s.group} key={group}><span>{group}</span>
-          {allowed.filter(x => x.group === group).map(({id, title, icon: Icon}) => <a key={id} href={"#ajustes/" + id} aria-current={id === asked ? "page" : undefined}><Icon size={17} aria-hidden="true" />{title}</a>)}</div>)}
-      </nav>
-    </aside>
-    <div className="settings-content" key={asked}>{!Page ? <NoPermission what="Esta seção" /> : section.owner && !owner ? <NoPermission what={section.title} /> : <Page session={session} />}</div>
-  </div>;
+  const owner = can(session.staff.role, "team"), asked = route.split("?")[0].split("/")[1] || sectionsFor(owner)[0].id, section = sections.find(x => x.id === asked), Page = section && pages[asked];
+  return <div data-settings-screen={asked} data-fill="">{!Page ? <NoPermission what="Esta seção" /> : section.owner && !owner ? <NoPermission what={section.title} /> : <Page key={asked} session={session} />}</div>;
 }

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {areasFor, crumbsOf, movedTo, pagesFound, placeOf} from "../lib/central-menu.mjs";
 import {clientEntries, guide, headline, messageOf, queueOf, saleEntries, verbOf, waitingMoney, walletOf, whatsappLink, withFewMissing} from "../lib/hoje-rules.mjs";
 import {callCost, callsPath, commonOf, emptyCut, fromHash, merge, nextSources, runsPath, searchLines, showsRuns, toHash, runLine, tookText} from "../lib/logs-rules.mjs";
+import {named} from "../lib/contact-name.mjs";
 import {nextText} from "../lib/zoe-rules.mjs";
 
 test("o menu tem cinco áreas e cada papel só vê o que pode abrir", () => {
@@ -105,4 +106,10 @@ test("leads sem próximo passo não tomam a fila: poucos por vez, e o resto em u
   const lead = n => ({id:"l" + n, title:"Lead " + n, stage:"new", nextAction:null, dueDay:null, responsibleId:"eu", nextTask:null});
   const cut = withFewMissing(saleEntries(Array.from({length:12}, (_, n) => lead(n)), "2026-12-18"));
   assert.equal(JSON.stringify(cut).match(/"missing":true/g).length, 8);
+});
+
+test("o identificador do canal nunca aparece no lugar do nome, e uma leitura sem conversas não diz que faltou contar", () => {
+  assert.deepEqual([named({contact:"Maria"}).contact, named({contact:"123456789012345@lid"}).contact.includes("@")], ["Maria", false]);
+  const line = runLine({id:"1", status:"completed", line:"Vendas", createdAt:"2026-12-18T10:00:00Z", startedAt:"2026-12-18T10:00:00Z", finishedAt:"2026-12-18T10:01:00Z", conversations:0, daily:false});
+  assert.equal(line.text, "Vendas · leitura concluída");
 });

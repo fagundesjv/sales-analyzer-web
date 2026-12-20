@@ -55,14 +55,14 @@ function Now({read, span, setSpan, session}) {
   if (read.error && !data) return <Failed error={read.error} retry={read.retry} />;
   if (!data) return <Loading label="Lendo o motor…" />;
   const t = data.totals, q = data.queue, verdict = verdictOf(healthOf(data)), stages = byStage(data.byRoute), reading = cut => logs({fonte:"leituras", ...cut});
-  return <CentralPage title={said[verdict.tone]} status={<i className={css.state} data-tone={verdict.tone} aria-hidden="true" />} actions={<Segmented label="Janela" value={span} onChange={setSpan} options={spans} />} tabs={<MotorTabs current="agora" />}><div className={page}>
+  return <CentralPage title={said[verdict.tone]} status={<i className={css.state} data-tone={verdict.tone} aria-hidden="true" />} actions={<Segmented label="Janela" value={span} onChange={setSpan} options={spans} />} tabs={<MotorTabs current="agora" />}><div className={page} data-fill="">
     <Limits data={data} />
     <section className={tiles} data-columns={t.calls ? 2 : 1} aria-label="Chamadas de IA na janela">
       <Tile wide icon={Sparkles} hue="teal" label="Chamadas de IA" value={t.calls.toLocaleString("pt-BR")} unit={t.failed ? <a className={css.bad} href={logs({fonte:"chamadas", nivel:"problema"})}>{plural(t.failed, "falha", "falhas")}</a> : t.calls ? undefined : "nenhuma nesta janela"}>
         <Minutes series={data.series} height={t.calls ? 170 : 40} onChoose={at => {if (at) window.location.hash = logs({fonte:"chamadas", ate:at});}} /></Tile>
       {t.calls > 0 && <Cost stages={stages} total={t.costMicros} />}
     </section>
-    <div className={css.duo} data-one={stages.length ? undefined : ""}>
+    <div className={css.duo} data-grow="" data-one={stages.length ? undefined : ""}>
       {stages.length > 0 && <Panel title="Por etapa"><Stages stages={stages} /></Panel>}
       <Panel title="Leituras" meta={q.oldestWaitingAt && <span className={css.wait}>a mais antiga espera {whenAgo(q.oldestWaitingAt).replace("há ", "")}</span>}>
         <Segments label="Fila de leituras" parts={[{id:"lendo", label:"lendo", n:q.running, hue:"teal", href:reading({nivel:"rodando"})}, {id:"fila", label:"na fila", n:q.queued, hue:"blue", href:reading({})}, {id:"retida", label:q.held === 1 ? "retida" : "retidas", n:q.held, hue:"amber", href:reading({})},
@@ -77,7 +77,7 @@ export function Motor({route: hash}) {
   const session = useSession(), here = routeOf(hash), [span, setSpan] = useState("1h"), volume = here.tab === "volume", read = useStaffRead(volume ? null : "motor?span=" + (here.tab === "logs" ? "1h" : span));
   useEveryMinute(read);
   if (here.tab === "logs") return <CentralPage title="Logs"><Logs route={hash} session={session} motor={read} /></CentralPage>;
-  if (volume) return <CentralPage title="Motor da Zoe" tabs={<MotorTabs current="volume" />} actions={<a className={css.quiet} href="/#central-ia">Central de IA<ArrowUpRight size={14} aria-hidden="true" /></a>}><div className={page}>
+  if (volume) return <CentralPage title="Motor da Zoe" tabs={<MotorTabs current="volume" />} actions={<a className={css.quiet} href="/#central-ia">Central de IA<ArrowUpRight size={14} aria-hidden="true" /></a>}><div className={page} data-fill="">
     <OverviewPanels route={hash} base="zoe/motor/volume" /><CompanyQueue /></div></CentralPage>;
   return <Now read={read} span={span} setSpan={setSpan} session={session} />;
 }

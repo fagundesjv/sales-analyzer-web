@@ -1,5 +1,5 @@
 /* What the team's pages add to the pieces of the customer's "Visão geral" (app/v2/overview.module.css): only layout, with the tokens of the design system. */
-.page { display: grid; align-content: start; gap: var(--s-4); min-width: 0; color: var(--ink); font: var(--t-body); }
+.page { display: flex; flex: 1 0 auto; flex-direction: column; gap: var(--s-4); min-width: 0; color: var(--ink); font: var(--t-body); }
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px var(--s-6); min-width: 0; min-height: 36px; }
 .head.head h1 { margin: 0; font: var(--t-title-1); letter-spacing: var(--track-title); }
 .head h1 span { color: var(--muted); font-weight: 400; }
@@ -14,6 +14,9 @@ a.fact:focus-visible { outline: var(--focus-width) solid var(--focus-color); out
 .line strong { white-space: nowrap; }
 .panel.panel { border-color: var(--line); box-shadow: var(--shadow-xs); }
 .panel[data-flush] { gap: 0; padding: 0; overflow: clip; }
+.sheet { min-width: 0; padding: 4px 14px; overflow: clip; border: 1px solid var(--line); border-radius: var(--r-2xl); background: var(--paper); box-shadow: var(--shadow-xs); }
+.sheetFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; margin-inline: -14px; padding: 6px 22px; border-top: 1px solid var(--line-soft, var(--line)); color: var(--muted); font: var(--t-small); }
+.sheetFoot p { margin: 0; }
 /* Three cards in two columns (the manager has no Zoe card): the last one takes the row. */
 @media (max-width: 1180px) { .cards.cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cards.cards > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 @media (max-width: 520px) { .cards.cards { gap: var(--s-2); } .fact.fact { gap: 8px; padding: 13px 14px; } .line { display: grid; gap: 8px; } .line strong { font-size: 22px; } }

@@ -14,15 +14,19 @@
 .tabs::-webkit-scrollbar { display: none; }
 .tabs [role="tablist"] { --tab-h: 32px; --tab-gap: 2px; --tab-pad: 0px; padding: 0; background: none; }
 .tabs [role="tab"] { margin: 0; padding: 0 12px; border-radius: 8px; font: var(--t-body); }
+@media (min-width: 861px) and (max-width: 1240px) { .tabs [role="tablist"] { --tab-gap: 0px; } .tabs [role="tab"] { padding: 0 6px; font: var(--t-small); } }
+@media (min-width: 861px) and (max-width: 1100px) { .tabs [role="tab"] { padding: 0 4px; } }
 .tabs [role="tab"]::after, .tabs [role="tablist"] > :not([role="tab"]) { display: none; }
 .tabs [role="tab"]:hover { background: var(--g-100); }
 .tabs [role="tab"][aria-selected="true"] { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); font-weight: 600; }
 .note { margin: 12px var(--sp-4) 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper-sunken); font: var(--t-small); }
-.body { display: grid; flex: 1 0 auto; align-content: start; gap: var(--s-4); width: 100%; min-width: 0; max-width: 1600px; padding: var(--sp-4); }
+.body { display: grid; flex: 1 0 auto; align-content: start; gap: var(--s-4); width: 100%; min-width: 0; padding: var(--sp-4); }
 .body > [data-block] { padding: 16px 18px 10px; border: 1px solid var(--line); border-radius: var(--r-2xl); background: var(--paper); box-shadow: var(--shadow-xs); }
 
 .glance { display: grid; gap: var(--s-3); min-width: 0; }
-.hero > section { margin: 0; }
+.hero.hero[data-fill] > section { flex: 1 0 auto; margin: 0; }
+/* The waves take most of what is left: they are what one looks at first. */
+.hero.hero[data-fill] { flex-grow: 3; }
 /* What it asks, in one card: a cell each, with its one button. */
 .asks { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 1px; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-2xl); background: var(--line-soft); box-shadow: var(--shadow-xs); list-style: none; }
 .asks li { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 56px; padding: 8px 12px 8px 16px; background: var(--paper); color: var(--ink); font: var(--t-small); }
@@ -33,9 +37,11 @@
 .empty { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--muted); font: var(--t-small); }
 
 /* A short list inside a card: the face or the state, the name, what it is and when. */
-.mini { display: grid; align-self: start; gap: 2px; margin: 0 -8px; padding: 0; list-style: none; }
+.mini { container-type: inline-size; display: grid; align-self: start; gap: 2px; margin: 0 -8px; padding: 0; list-style: none; }
 .mini li > * { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 32px; padding: 0 8px; border-radius: 9px; color: var(--text); font: var(--t-small); text-decoration: none; }
 .mini li > a:hover { background: var(--paper-hover); }
+/* In a narrow card the name comes before the role. */
+@container (max-width: 270px) { .mini li > * { grid-template-columns: auto minmax(0, 1fr) auto; } .mini b + span { display: none; } }
 .mini b { overflow: hidden; color: var(--ink); font: var(--t-small-strong); text-overflow: ellipsis; white-space: nowrap; }
 .mini small { min-width: 62px; color: var(--muted); font: var(--t-small); text-align: right; white-space: nowrap; }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--g-300); }

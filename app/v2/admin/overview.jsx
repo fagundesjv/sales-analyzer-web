@@ -22,6 +22,7 @@ import {Focus} from "./hoje-focus";
 import {QuickFix} from "./accounts";
 import {AccountAccess} from "./account-access";
 import {DealDialog} from "./internal-crm-dialog";
+import {healthOf, verdictOf} from "../../../lib/motor-rules.mjs";
 import {useSteps} from "./crm-next-step";
 
 const whose = [{value:"equipe", label:"Equipe"}, {value:"minha", label:"Minhas"}];
@@ -30,17 +31,19 @@ const openStages = crmStages.filter(s => !["won", "lost"].includes(s.value));
 const fixed = {manager:"Responsável salvo", phone:"Telefone salvo", release:"Plano salvo"};
 const asleep = item => ({id:"a:" + item.id, kind:"adiada", title:item.company, line:item.title, more:0, tone:"gray", note:"volta " + backAt(item.until), items:[item], companyId:item.companyId, owner:item.owner, managerName:item.managerName});
 
+// The same limits the page of the engine looks at: with no call in the hour and nothing waiting, the Zoe is fine, not stopped.
+const motorWords = {green:"Tudo certo", amber:"Atenção", red:"Com problema"};
 /** The day in one band: where the money waits, how the wallet stands, the sales by step and the last hour of the Zoe. Each leads to its own page. */
 function Facts({data, owner}) {
   const desk = data.desk.data, t = desk?.totals, wallet = desk ? walletOf(desk.items) : null, money = desk ? waitingMoney(desk) : null, crm = data.crm.data, motor = data.motor.data;
   const steps = openStages.map(s => ({id:s.value, label:s.label, n:crm?.stages?.[s.value] ?? 0}));
   return <Band label="O dia em números">
-    <Cell alarm icon={Hourglass} hue="red" label="Dinheiro sem resposta" to="#contas" value={money && money.cents !== null ? reais(money.cents) : "—"} unit={money?.counting ? "contando…" : t ? plural(t.esperando ?? 0, "cliente esperando", "clientes esperando") : undefined}>
+    <Cell alarm icon={Hourglass} hue="red" label="Dinheiro sem resposta" to="#contas" value={!money || money.cents === null ? "—" : money.cents || !t.esperando ? reais(money.cents) : t.esperando} unit={money?.counting ? "contando…" : t ? !money.cents && t.esperando ? t.esperando === 1 ? "cliente esperando, sem valor informado" : "clientes esperando, sem valor informado" : plural(t.esperando ?? 0, "cliente esperando", "clientes esperando") : undefined}>
       {desk && <Columns label="Onde o dinheiro espera" hue="red" numbers={false} items={riskRows(desk.items, 7).map(r => ({id:r.id, n:r.value, label:r.name + ": " + shortReais(r.value), title:r.name + ": " + shortReais(r.value), href:"#contas/" + r.id + "/conversas"}))} />}</Cell>
     <Cell icon={Building2} hue="blue" label="Carteira" to="#contas" value={wallet ? wallet.total : "—"} unit={wallet?.total === 1 ? "cliente" : "clientes"}>
       {wallet && <Segments label="Saúde da carteira" parts={wallet.parts.map(p => ({id:p.id, label:p.label, n:p.n, hue:p.tone, href:"#contas" + (p.id === "parada" ? "" : "?faixa=" + p.id)}))} />}</Cell>
     <Cell icon={Handshake} hue="violet" label="Vendas abertas" to="#crm" value={crm ? reais(Number(crm.openAmountCents ?? 0)) : "—"} unit={crm ? plural(steps.reduce((n, s) => n + s.n, 0), "negociação", "negociações") : undefined}>{crm && <Columns label="Negociações por etapa" numbers={false} items={steps} />}</Cell>
-    {owner && <Cell icon={Sparkles} hue={motor?.totals.failed ? "red" : "teal"} label="Zoe na última hora" to="#zoe/motor" value={!motor ? "—" : motor.totals.failed ? plural(motor.totals.failed, "falha", "falhas") : motor.totals.calls ? "Sem falhas" : "Parada"}
+    {owner && <Cell icon={Sparkles} hue={motor && (motor.totals.failed || verdictOf(healthOf(motor)).tone === "red") ? "red" : "teal"} label="Zoe na última hora" to="#zoe/motor" value={!motor ? "—" : motor.totals.failed ? plural(motor.totals.failed, "falha", "falhas") : motorWords[verdictOf(healthOf(motor)).tone]}
       unit={motor ? plural(motor.totals.calls, "chamada", "chamadas") : undefined}>{motor && <Pulse series={motor.series} />}</Cell>}
   </Band>;
 }
@@ -87,10 +90,10 @@ export function Overview({session}) {
   };
   const focus = current && <Focus key={current.id} entry={current} row={data.desk.data?.items.find(r => r.account.id === current.companyId)} motor={data.motor.data} operate={operate} busy={action.pending || steps.pending} error={action.error ?? steps.error} mark={mark} solve={solve} fix={fix} steps={steps} openDeal={setDeal} noted={text => {setNote(text);data.reload();}} />;
   const loading = !items && !data.pending.error;
-  return <div className={page}>
+  return <div className={page} data-fill="">
     <PageHead before={greeting(session.staff.name)} title={loading ? "Juntando o dia…" : !items ? "A fila não carregou." : headline(queue)}>{!only && <Segmented label="De quem" value={scope} onChange={setScope} options={whose} />}</PageHead>
     <Facts data={data} owner={owner} />
-    <section className={css.frame} aria-label="O que resolver">
+    <section className={css.frame} data-panes="" aria-label="O que resolver">
       {data.pending.error && !items ? <div className={css.alone}><Failed error={data.pending.error} retry={data.pending.retry} /></div> : loading ? <div className={css.alone}><Loading label="Juntando o que espera por você…" /></div> : <>
         <div className={css.column}><div className={css.cuts}><Pills size="sm" label="O que mostrar" value={cut} onChange={value => {setCut(value);setChosen(null);}} items={cuts.map(c => ({value:c.id, label:c.label, count:c.list.length}))} /></div>
           <ol className={css.list} aria-label="Fila" onKeyDown={event => {const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;if (!step) return;event.preventDefault();move(step);

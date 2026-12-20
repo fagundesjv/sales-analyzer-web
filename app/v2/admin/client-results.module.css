@@ -9,6 +9,7 @@
 
 .denseResults { min-width: 0; transition: opacity .15s; }
 .denseResults[aria-busy="true"] { opacity: .55; }
+.denseResults[data-tight] .targetRing { display: none; }
 .denseResults table > tbody > tr > :is(td, th) { vertical-align: middle; }
 .company { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .company > a { overflow: hidden; color: var(--ink); font: var(--t-body-strong); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }

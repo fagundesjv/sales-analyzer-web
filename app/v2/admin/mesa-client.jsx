@@ -4,6 +4,7 @@ import {AlertTriangle, ArrowDownUp, Check, ChevronDown, ClipboardCopy, Clock3, H
 import {Menu} from "../../../src/ui/os/menu";
 import {staffRequest, useStaffRead} from "../../../lib/staff-client";
 import {can, plural} from "../../../lib/staff-rules.mjs";
+import {named} from "../../../lib/contact-name.mjs";
 import {conversationsText, deskInitials, deskWait, inboxOrders, inboxTabs, moreFilters, riskCauseWords, wavesOf} from "../../../lib/desk-rules.mjs";
 import css from "./mesa.module.css";
 import {ExampleDot} from "./parts";
@@ -74,7 +75,7 @@ export function Hero({row, numbers, waiting, examples, active, selectedId, onPic
 /** The customers of an account waiting for an answer, who waits the longest first. */
 export function useWaitingList(id, on = true) {
   const read = useStaffRead(on ? "desk/conversations?companyId=" + id + "&filter=todos&limit=50" : null);
-  return [...(read.data?.items ?? [])].sort((a, b) => b.waitMinutes - a.waitMinutes);
+  return (read.data?.items ?? []).map(named).sort((a, b) => b.waitMinutes - a.waitMinutes);
 }
 const known = [...inboxTabs, ...moreFilters].map(item => item.filter);
 /**
@@ -95,7 +96,7 @@ export function Client({row, examples, session, params}) {
   const first = useStaffRead(n ? "companies/" + id + "/conversations?" + query : null), [last, setLast] = useState(null), [more, setMore] = useState({page:1, items:[], loading:false, error:null, query:""});
   useEffect(() => {if (first.data) setLast({query, data:first.data});}, [first.data]);
   useEffect(() => {setMore({page:1, items:[], loading:false, error:null, query});}, [query]);
-  const data = first.data ?? last?.data ?? null, items = [...data?.items ?? [], ...(more.query === query ? more.items : [])];
+  const data = first.data ?? last?.data ?? null, items = [...data?.items ?? [], ...(more.query === query ? more.items : [])].map(named);
   async function loadMore() {
     setMore(old => ({...old, loading:true, error:null}));
     try {const next = more.page + 1, page = await staffRequest("companies/" + id + "/conversations?" + query + "&page=" + next);setMore(old => ({...old, page:next, items:[...old.items, ...page.items], loading:false, error:null}));}

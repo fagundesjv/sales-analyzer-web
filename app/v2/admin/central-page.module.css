@@ -1,5 +1,5 @@
 /* One line at the top of a page: the name, its parts and its actions. The parts are the app's row of pages (.sales-context-nav), not a second underlined bar. */
-.page { display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); min-width: 0; color: var(--ink); font: var(--t-body); }
+.page { display: flex; flex: 1 0 auto; flex-direction: column; gap: var(--s-4); min-width: 0; color: var(--ink); font: var(--t-body); }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; min-width: 0; min-height: 36px; }
 .name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }
 .name > div { min-width: 0; }
@@ -16,7 +16,7 @@
 .parts [role="tab"][aria-selected="true"] svg { color: currentColor; }
 .head[data-tall][data-tabs] .parts { flex-basis: 100%; order: 3; }
 
-@media (max-width: 860px) { .head { gap: 8px 12px; } .parts { flex-basis: 100%; order: 3; } .parts [role="tablist"] { --tab-h: 40px; } .head[data-filters] .actions { flex-basis: 100%; order: 4; justify-content: flex-start; } }
+@media (max-width: 860px) { .head { gap: 8px 12px; } .parts { flex-basis: 100%; order: 3; } .parts [role="tablist"] { --tab-h: 40px; } .actions { justify-content: flex-start; } .head[data-filters] .actions { flex-basis: 100%; order: 4; justify-content: flex-start; } }
 /* Under the strip of pages the bar and the chip already name the page: no third title. */
 @media (max-width: 600px) {
   :global(.sales-page:has(.sales-context-nav)) .head:not([data-tall]) .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

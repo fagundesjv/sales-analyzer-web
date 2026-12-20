@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {accessOf, accessRows, baseOf, dayHour, dayName, hoursText, inCut, lanesOf, lostOf, marksOf, seriesOf, shadeOf} from "../lib/usage-rules.mjs";
+import {whenAgo} from "../lib/staff-rules.mjs";
 
 test("as marcas de um eixo são redondas e passam do maior valor", () => {
   assert.deepEqual(marksOf(7), [0, 2, 4, 6, 8]);assert.deepEqual(marksOf(0), [0, 1]);
@@ -34,4 +35,10 @@ test("os horários são os de São Paulo, uma linha por pessoa, e o acesso que v
   assert.deepEqual(days.map(d => [d.day, d.lanes.length]), [["2026-12-18", 1], ["2026-12-17", 1]]);assert.deepEqual(days[0].lanes[0].spans.map(s => [s.from, s.to]), [[7, 7.5], [9, 10]]);
   assert.deepEqual([days[1].lanes[0].spans[0].to, days[1].lanes[0].spans[0].text], [24, "23:30 às 01:00 do dia seguinte"]);
   assert.deepEqual(["2026-12-18", "2026-12-17", "2026-12-14"].map(d => dayName(d, "2026-12-18")), ["Hoje", "Ontem", "Segunda, 14/12"]);
+});
+
+test("o mesmo acesso diz o mesmo número de dias em Uso e no resto da Central", () => {
+  const now = Date.parse("2026-12-18T15:00:00Z"), presence = {since:new Date(now - 60 * 24 * 3600000).toISOString(), online:[], companies:[]};
+  for (const hours of [5, 30, 47, 49, 60, 61, 90, 132, 200]) {const lastSeenAt = new Date(now - hours * 3600000).toISOString();
+    assert.equal(accessOf({id:"x", lastSeenAt}, presence, now).text.replace(/^.*(há .*)$/, "$1"), whenAgo(lastSeenAt, now), hours + " h");}
 });

@@ -112,7 +112,7 @@ export function createAdmin({adminKey, json, body, error, openSupport, endSuppor
     if (c.request?.state === "open") push("pedido_liberacao", "alta", "Pediu a liberação de " + c.request.access + " acessos", "A empresa espera a resposta da equipe desde " + new Date(c.request.requestedAt).toLocaleDateString("pt-BR") + ".", "liberar", "Ver o pedido e liberar");
     if (c.situation === "expired") push("plano_vencido", "alta", "Plano vencido", "O acesso foi pausado até a liberação de um novo período.", "liberar", "Liberar um novo período");
     if (c.paidDay && ["invoiced", "expired"].includes(c.situation)) {const left = Math.round((Date.parse(c.paidDay) - Date.parse(day(0))) / 86400000);if (left >= 0 && left <= 5) push("plano_vencendo", "media", "Plano vence em breve", "O plano mensal termina em " + Math.max(1, left) + " dia(s).", "liberar", "Liberar o próximo período");}
-    if (!c.manager) push("sem_gerente", "media", "Conta sem gerente", "Ninguém da equipe responde por esta conta.", "carteira", "Atribuir gerente");
+    if (!c.manager) push("sem_gerente", "media", "Sem responsável", "Ninguém da equipe responde por este cliente.", "carteira", "Escolher responsável");
     return list.sort((a, b) => Number(b.severity === "alta") - Number(a.severity === "alta"));
   };
   const causeNames = {sem_resposta:"Sem resposta", aguardando_empresa:"Aguardando a empresa"};

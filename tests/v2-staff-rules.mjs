@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {actionText, addDays, newestFirst, can, centsText, companiesQuery, dollars, factorRefusal, factorStep, filtersFromHash, hashOfFilters, hashOfPeople, holdText, milliseconds, notMeasured, orNotMeasured, peopleFromHash, peopleQuery, proposedLastDay, refusalText, reserveWarning, secretGroups, seconds, stateText, supportBar, valueText, whenAgo} from "../lib/staff-rules.mjs";
+import {actionText, addDays, auditText, newestFirst, can, centsText, companiesQuery, dollars, factorRefusal, factorStep, filtersFromHash, hashOfFilters, hashOfPeople, holdText, milliseconds, notMeasured, orNotMeasured, peopleFromHash, peopleQuery, proposedLastDay, refusalText, reserveWarning, roles, secretGroups, seconds, stateText, supportBar, valueText, whenAgo} from "../lib/staff-rules.mjs";
 import {badgeOf, compactMoney, deskInitials, deskWait, fullMoney, inboxOrders, inboxTabs, moreFilters, readingLabels, riskCauseWords, scopeOf, summaryOf, wavesOf} from "../lib/desk-rules.mjs";
 import {accountsHash, accountTab, deskQuery, deskViews, defaultView, engineProblems, issueTone, needs, needsByAccount, overText, paceStatusText, placeAddress, problemsOf, routeOf, stageText, tierTone, usersHash, viewOf, waitText, weekdayName} from "../lib/staff-rules.mjs";
 
@@ -261,4 +261,14 @@ test("the real API's audit: its own codes in words, the general change by the re
   assert.equal(change("PUT /v1/admin/companies/{id}/lines/{id}/members/{id}"), "Pôs uma pessoa para atender por uma linha");assert.equal(change("DELETE /v1/admin/companies/{id}/lines/{id}/members/{id}"), "Tirou uma pessoa de uma linha");
   assert.equal(change("POST /v1/admin/companies/{id}/status"), "Mudou a situação do cliente");assert.equal(change("GET /v1/admin/qualquer"), "Mudou algo do cliente", "o que não se conhece se diz sem esconder");assert.equal(actionText("support_change"), "Support change");
   assert.deepEqual(newestFirst([{id:1}, {id:3}, {id:2}]).map(x => x.id), [3, 2, 1], "a API lista do mais antigo; a tela, do mais novo");assert.equal(actionText("payment_release"), "Liberou acessos", "os códigos da API de teste seguem em palavras");
+});
+
+test("a auditoria não mostra código nenhum: o que foi feito e o motivo saem em palavras", () => {
+  assert.deepEqual(auditText({action:"finance_changed", reason:"client_receipt"}), {text:"Registrou um recebimento", why:""});
+  assert.deepEqual(auditText({action:"finance_changed", reason:"algo novo"}), {text:"Mudou o financeiro", why:"algo novo"});
+  assert.deepEqual(auditText({action:"attention_nota", reason:"whatsapp_desconectado: volta amanhã"}), {text:"Anotou em um aviso", why:"WhatsApp desconectado: volta amanhã"});
+  assert.deepEqual(auditText({action:"attention_avisado", reason:"sem_gerente"}), {text:"Marcou como avisado", why:"sem responsável"});
+  assert.deepEqual(auditText({action:"crm_activity", reason:"Ligar · done"}), {text:"Registrou uma atividade no CRM", why:"Ligar · concluída"});
+  assert.equal(auditText({action:"staff_role", reason:"account_manager"}).why, roles.account_manager);
+  for (const action of ["signed_out", "staff_created", "account_manager", "crm_created", "trials_paused", "person_access"]) assert.doesNotMatch(auditText({action}).text, /_|^[A-Z][a-z]+ (out|created|manager|paused|access)$/, action);
 });

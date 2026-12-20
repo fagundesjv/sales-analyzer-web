@@ -41,8 +41,21 @@
 @media (max-width: 860px) { .body[data-strip] { --staff-nav: 49px; } .strip.strip { display: flex; } }
 
 /*
- * The ground of the team's pages: a quiet grey under white cards, as the app does beside a conversation, and a width the eye can cross. On a large monitor the page
- * is centred instead of stretched: a name and its number, or a problem and its button, stay near each other.
+ * The ground of the team's pages: a quiet grey under white cards, as the app does beside a conversation. A page takes the whole window, across and down: no group ends in the
+ * middle of the screen with bare ground under or beside it. `data-fill` hands down the height that is left to a group, as a column; `data-grow` gives it to a piece that keeps its own
+ * layout; `data-panes` is a list beside what is open, as tall as the window, each side rolling by itself. What has more than the window goes on as it is, and the page rolls.
  */
 :global([data-part="main"]):has(.body) { background: var(--paper-sunken); }
-:global(.sales-page):has(> .body) { max-width: 1520px; }
+:global(.sales-surface [data-part="content"]):has(> :global(.sales-page) > .body) { display: flex; flex-direction: column; padding-bottom: 16px; }
+:global(.sales-page):has(> .body) { display: flex; flex: 1 0 auto; flex-direction: column; max-width: none; }
+.body :global([data-fill][data-fill]) { display: flex; flex: 1 0 auto; flex-direction: column; min-width: 0; }
+.body :global([data-fill][data-fill][hidden]) { display: none; }
+.body :global([data-fill]) > * { flex: none; min-width: 0; }
+.body :global([data-fill]) > :global([data-grow][data-grow]) { flex: 1 0 auto; }
+.body :global([data-fill]) > :global([data-foot]) { margin-top: auto; }
+.body :global([data-fill]) > :global([data-center]) { display: grid; flex: 1 0 auto; place-content: center; }
+.body :global([data-fill]) > :global([data-panes][data-panes]) { flex: 1 0 auto; }
+@media (min-width: 981px) {
+  .body :global([data-fill]) > :global([data-panes][data-panes]) { flex: 1 1 0; grid-template-rows: minmax(0, 1fr); min-height: 400px; }
+  .body :global([data-panes]) > * { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+}

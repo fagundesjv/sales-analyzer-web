@@ -8,6 +8,7 @@ import {RenameDialog} from './person';
 import {ClientTargetPanel} from './client-target-panel';
 import {ClientInvoiceHistory} from './client-invoices';
 import {Failed,Loading,Reading,TextAction} from './parts';
+import {personName} from '../../../lib/contact-name.mjs';
 import css from './client-result-panel.module.css';
 import mesa from './mesa.module.css';
 
@@ -29,7 +30,7 @@ function ClientGains({company,period}){
   <ChartFigures items={[{label:'Ganhos confirmados',value:centsText(company.wonCents),color:'green'},{label:'Vendas',value:company.sales},{label:'Sem valor informado',value:company.withoutAmount}]} />
   {read.error&&<Failed error={read.error} retry={read.retry} />}
   {!read.data&&!read.error?<Loading label="Carregando as vendas…" />:read.data&&total===0?<p className={css.note}>Nenhuma venda confirmada neste período.</p>:
-   <ul className={mesa.sales} aria-label="Vendas confirmadas">{items.map(sale=><li key={sale.conversationId}><span className={mesa.saleWho}><b>{sale.contact}</b><small>{sale.line} · confirmada {dateText(sale.confirmedAt)} {clock(sale.confirmedAt)}{sale.confirmedBy?' por '+sale.confirmedBy:''}</small></span><span className={mesa.saleValue}>{sale.amountCents===null?<small>sem valor</small>:centsText(sale.amountCents)}</span></li>)}</ul>}
+   <ul className={mesa.sales} aria-label="Vendas confirmadas">{items.map(sale=><li key={sale.conversationId}><span className={mesa.saleWho}><b>{personName(sale.contact)}</b><small>{sale.line} · confirmada {dateText(sale.confirmedAt)} {clock(sale.confirmedAt)}{sale.confirmedBy?' por '+sale.confirmedBy:''}</small></span><span className={mesa.saleValue}>{sale.amountCents===null?<small>sem valor</small>:centsText(sale.amountCents)}</span></li>)}</ul>}
   {items.length<total&&<TextAction disabled={read.loading} onClick={()=>setPage(x=>x+1)}>{read.loading?'Carregando…':'Ver mais vendas'}</TextAction>}
   <p className={css.note}>Vendas confirmadas pelo cliente · {period.label}. Esses ganhos não são receita da Sales Analyzer.</p>
  </div>;

@@ -33,7 +33,7 @@ export function UsageTab({state, setState, owner}) {
   if (!people.data) return <Loading label="Carregando o uso…" />;
   const data = people.data, s = data.summary, since = measuredText(data.measuredSince), monthly = data.bucket === "month", drawn = seriesOf(measure, data.daily), time = measure === "tempo", w = words[measure];
   const empty = data.daily.every(x => time ? !x.usageMs : measure === "conversas" ? !x.opened && !x.concluded : !Number(x.wonCents)), shown = time ? timed(drawn.items) : {items:drawn.items, format:w.format, axis:w.axis};
-  return <div className={css.gains}>
+  return <div className={css.gains} data-fill="">
     <div title={since ? "Medido desde " + since + ". Antes disso não há medição." : "O uso ainda não começou a ser medido."}><Band label="Uso em números">
       <Cell icon={Users} hue="blue" label="Pessoas com uso" value={s.activeUsers ?? "—"} unit={s.activeUsers === null ? "ainda sem medição" : "de " + s.users}>{s.activeUsers !== null && <Segments label="Pessoas com uso" size="sm" legend={false} parts={[{id:"on", label:"usaram", n:s.activeUsers, hue:"blue"}, {id:"off", label:"não usaram", n:s.users - s.activeUsers, hue:"none"}]} />}</Cell>
       <Cell icon={Clock3} hue="teal" label="Tempo de uso" value={hoursText(s.usageMs)} unit={s.activeUsers ? hoursText(s.usageMs / s.activeUsers) + " por pessoa" : undefined} />

@@ -264,3 +264,11 @@ Porte, não redesenho: a composição, as seções, os números, as ondas, os fi
 Publicação: feita em 2026-12-19 pelo fluxo `Paired V2 release` (operação `maintenance`), backend com as migrações 137, 138 e 139 antes da web. Para voltar: release `20261218-adm-50300174221`.
 
 Provas: os testes de tela da Central no pacote compilado (inclui concluir → próximo passo, cobrar → recebi e criar cliente com telefone) e as mesmas tarefas gravadas na API de verdade, em banco local com gente inventada.
+
+## Nada encolhido (2026-12-19). NÃO PRONTO: falta publicar e conferir com dados reais
+- **Regra do dono**: nenhum grupo fica encolhido, em nenhuma tela e em nenhum tamanho. Com muito, pouco ou nenhum dado, os cartões ocupam a largura e vão até o pé da janela. `tests/v2-central-altura.mjs` mede isso em todas as telas, em quatro tamanhos, com dados cheios, poucos e nenhum.
+- **Como se faz** (`central.module.css`): `data-fill` é a coluna que recebe a altura; `data-grow`, a peça que cresce; `data-foot`, o que fica no pé; `data-center`, o que se centraliza; `data-panes`, a tela dividida, em que cada lado rola por dentro. `Sheet` (`central-parts.jsx`) é a folha de uma lista, também vazia; `Room` (`central-charts.jsx`) dá a um gráfico a altura que sobra.
+- **CRM**: as colunas do funil continuam com largura fixa e rolam para o lado; só a altura acompanha a janela.
+- **Largura do bloco, não da janela**: com o menu aberto num tablet a lista de clientes tem uns 700 px. Ela e os cartões da ficha se arrumam pela própria largura (`@container`), e o nome nunca é o que se corta.
+- **Ajustes**: as partes viraram abas no alto e o menu da Central continua aberto.
+- **Palavras**: a auditoria não mostra códigos (`auditText`); esperas longas são ditas em horas e dias (`spanText`); o mesmo acesso diz o mesmo número de dias em todas as telas; o identificador do canal nunca aparece no lugar do nome do contato.

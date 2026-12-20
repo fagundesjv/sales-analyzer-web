@@ -30,7 +30,7 @@ export function RenameDialog({person, close, done}) {
 
 function Summary({file, onTab, canEdit, rename}) {
   const person = file.person, companies = person.companies, last = file.records.slice(0, 5);
-  return <div className={css.personColumns}>
+  return <div className={css.personColumns} data-grow="">
     <div className={css.personMain}>
       <dl className={css.metrics} aria-label="Uso da pessoa">
         <div><dt>Último uso observado</dt><dd>{person.lastSeenAt ? whenAgo(person.lastSeenAt) : "Sem registro"}</dd><small>{person.lastSeenAt ? stamp(person.lastSeenAt) : "A coleta ainda não recebeu o primeiro sinal"}</small></div>
@@ -54,24 +54,24 @@ function Summary({file, onTab, canEdit, rename}) {
 
 function Access({file, options, setOptions}) {
   const person = file.person, pages = Math.max(1, Math.ceil(file.total / file.limit)), scoped = options.scope === "companies";
-  return <section className={css.panel} aria-label="Acessos da pessoa">
+  return <section className={css.panel} data-fill="" aria-label="Acessos da pessoa">
     <header className={css.panelHead}><div><h3>Acessos</h3><p>{scoped ? "Períodos de acesso observados em cada cliente." : "Primeiro e último sinal de cada dia na plataforma."}</p></div></header>
     <div className={css.tools}>
       <label className={css.narrow}>Período<Select label="Período" value={String(options.days)} options={[7, 14, 30, 90].map(x => ({value:String(x), label:"Últimos " + x + " dias"}))} onChange={value => setOptions({days:Number(value), page:1})} /></label>
       <label className={css.narrow}>Tipo de registro<Select label="Tipo de registro" value={options.scope} options={[{value:"companies", label:"Acessos nos clientes"}, {value:"platform", label:"Uso na plataforma"}]} onChange={value => setOptions({scope:value, page:1, companyId:""})} /></label>
       {scoped && person.companies.length > 1 && <label className={css.narrow}>Cliente do acesso<Select label="Cliente do acesso" value={options.companyId} options={[{value:"", label:"Todos os clientes"}, ...person.companies.map(c => ({value:c.id, label:c.name}))]} onChange={value => setOptions({companyId:value, page:1})} /></label>}
     </div>
-    {file.records.length === 0 ? <EmptyState size="compact" icon={SearchX} title="Nenhum acesso neste período" description={file.since ? "A medição começou em " + stamp(file.since) + "." : "A coleta ainda não recebeu o primeiro sinal."} /> :
+    {file.records.length === 0 ? <div data-center=""><EmptyState size="compact" icon={SearchX} title="Nenhum acesso neste período" description={file.since ? "A medição começou em " + stamp(file.since) + "." : "A coleta ainda não recebeu o primeiro sinal."} /></div> :
       <table className={css.table + " " + css.wide}><thead><tr><th scope="col">Começou</th>{scoped && <th scope="col">Cliente</th>}{scoped && <th scope="col">Papel</th>}<th scope="col" data-num="">Último sinal</th></tr></thead>
         <tbody>{file.records.map(x => <tr key={x.id}><th scope="row">{stamp(x.startedAt)}</th>{scoped && <td>{x.company ?? "—"}</td>}{scoped && <td>{x.role ? peopleRoles[x.role] : "—"}</td>}<td data-num="">{stamp(x.lastSeenAt)}</td></tr>)}</tbody></table>}
-    <nav className={css.pager} aria-label="Páginas dos acessos"><span>{plural(file.total, "registro", "registros")} · página {file.page} de {pages}</span>
+    <nav className={css.pager} data-foot="" aria-label="Páginas dos acessos"><span>{plural(file.total, "registro", "registros")} · página {file.page} de {pages}</span>
       <span className={css.pagerButtons}><Button variant="secondary" size="sm" disabled={file.page <= 1} onClick={() => setOptions({page:file.page - 1})}>Anterior</Button><Button variant="secondary" size="sm" disabled={file.page >= pages} onClick={() => setOptions({page:file.page + 1})}>Próxima</Button></span></nav>
   </section>;
 }
 
 function Companies({file, role, single, reload}) {
   const zoe = useStaffRead("users?days=30&q=" + encodeURIComponent(file.person.email)), states = new Map((zoe.data?.items.find(x => x.id === file.person.id)?.companies ?? []).map(x => [x.id, x]));
-  return <section className={css.panel} aria-label="Clientes e Zoe da pessoa"><header className={css.panelHead}><div><h3>Clientes e Zoe</h3><p>O papel da pessoa em cada cliente, os números que atende e como está a Zoe do cliente.</p></div></header>
+  return <section className={css.panel} data-fill="" aria-label="Clientes e Zoe da pessoa"><header className={css.panelHead}><div><h3>Clientes e Zoe</h3><p>O papel da pessoa em cada cliente, os números que atende e como está a Zoe do cliente.</p></div></header>
     {file.person.companies.length === 0 ? <p className={css.note}>Esta pessoa não está em nenhum cliente.</p> :
       <ul className={css.cardList} aria-label="Clientes da pessoa">{file.person.companies.map(c => {
         const z = states.get(c.id);
@@ -86,7 +86,7 @@ function Companies({file, role, single, reload}) {
 
 function Security({file, role, single, reload}) {
   const suspended = !!file.person.suspendedAt;
-  return <div className={css.personColumns} data-even="">
+  return <div className={css.personColumns} data-grow="" data-even="">
     <section className={css.panel} aria-label="Segurança da conta"><header className={css.panelHead}><div><h3>Segurança da conta</h3><p>Confira o alcance da ação antes de alterar o acesso.</p></div></header>
       <ul className={css.actionRows}>
         <li><span><b>Acesso por e-mail</b><small>Envia um e-mail para a pessoa escolher outra senha.</small></span></li>
@@ -118,7 +118,7 @@ export function Person({id, tab, session, list}) {
       actions={<>{person.companies[0] && !suspended && <Button size="sm" variant="primary" icon={LogIn} onClick={() => setEntering(true)}>Entrar como {person.name.split(" ")[0]}</Button>}<PersonActions person={single} role={role} onChanged={read.retry} scope="person" /></>}
       tabs={<div className={css.tabs}><Tabs label="Seções da pessoa" size="sm" value={tab} items={personTabs.map(x => ({value:x.id, label:x.label}))} onChange={value => {window.location.hash = usersHash(list, {person:id, personTab:value});}} /></div>}>
       {note && <p className={css.ok} role="status">{note}</p>}
-      <div role="tabpanel" aria-label={personTabs.find(x => x.id === tab).label}>
+      <div role="tabpanel" data-fill="" aria-label={personTabs.find(x => x.id === tab).label}>
         {tab === "resumo" && <Summary file={file} onTab={value => {window.location.hash = usersHash(list, {person:id, personTab:value});}} canEdit={can(role, "operate")} rename={() => setDialog(true)} />}
         {tab === "acessos" && <Access file={file} options={options} setOptions={setOptions} />}
         {tab === "empresas" && <Companies file={file} role={role} single={single} reload={read.retry} />}

@@ -70,7 +70,7 @@ export function StaffFrame({session, seen, route, dark, changeTheme, signOut, on
   // The addresses of the old menu lead to where each thing lives now, with what they carried. The old page never mounts: it would write its own address back.
   const moved = movedTo(route);
   useEffect(() => {if (moved) window.location.replace("#" + moved);}, [moved]);
-  const here = routeOf(route), place = placeOf(route), role = session.staff.role, settings = place.area === "ajustes";
+  const here = routeOf(route), place = placeOf(route), role = session.staff.role;
   const preview = useStaffRead("preview/desk"), examples = Boolean(preview.data?.examples), wallet = useWalletOf(session), companies = useStaffRead(wallet.ids ? null : "companies");
   const waiting = useWaiting(session), search = () => setSearchOpen(true), crumbs = crumbsOf(route, role);
   const rail = railAreas(role, waiting), phoneAreas = [...rail, settingsArea].slice(0, 5);
@@ -87,14 +87,14 @@ export function StaffFrame({session, seen, route, dark, changeTheme, signOut, on
     {label:"Aparência", items:[{label:dark ? "Usar tema claro" : "Usar tema escuro", icon:dark ? Sun : Moon, onSelect:changeTheme}]},
   ];
   return <StaffSession.Provider value={session}><Wallet.Provider value={wallet}><OsShell product="Sales Analyzer" mark={mark} home="#geral" areas={rail} lower={[settingsArea]} phoneAreas={phoneAreas} active={place.area} location={route} foldRail
-    column={settings ? undefined : <CentralMenu role={role} route={route} waiting={waiting} head={head} />} columnLabel="Menu da Central ADM"
-    columnFoot={settings ? undefined : <>{seen && <ViewAs seen={seen.value} change={seen.change} />}<AccountRow session={session} dark={dark} changeTheme={changeTheme} signOut={signOut} /></>}
+    column={<CentralMenu role={role} route={route} waiting={waiting} head={head} />} columnLabel="Menu da Central ADM"
+    columnFoot={<>{seen && <ViewAs seen={seen.value} change={seen.change} />}<AccountRow session={session} dark={dark} changeTheme={changeTheme} signOut={signOut} /></>}
     onSearch={search} searchLabel="Buscar cliente, pessoa ou tela" onBack={() => window.history.back()} onForward={() => window.history.forward()}
     account={<AccountButton name={session.staff.name} sections={sections} />}>
-    {!settings && <BarTitle><span className="sales-location" aria-label="Caminho">{crumbs.length > 1 && <><span className={css.crumb}>{crumbs[0]}</span><span className={css.crumbSep} aria-hidden="true">›</span></>}{crumbs.at(-1)}</span></BarTitle>}
-    <SheetPage key={docked || settings ? here.area : route.split("?")[0]} docked={docked}>
+    <BarTitle><span className="sales-location" aria-label="Caminho">{crumbs.length > 1 && <><span className={css.crumb}>{crumbs[0]}</span><span className={css.crumbSep} aria-hidden="true">›</span></>}{crumbs.at(-1)}</span></BarTitle>
+    <SheetPage key={docked || here.area === "ajustes" ? here.area : route.split("?")[0]} docked={docked}>
       <div className={menu.body} data-strip={!docked && hasStrip(role, route) ? "" : undefined}>
-        {!settings && !docked && <AreaStrip role={role} route={route} />}
+        {!docked && <AreaStrip role={role} route={route} />}
         <div style={{display:"contents", "--staff-strips":strips * 52 + "px"}}>
           {seen?.value && <ViewAsStrip seen={seen.value} change={seen.change} />}
           <Strips session={session} onEnd={onEndSupport} ending={ending} examples={examples} />

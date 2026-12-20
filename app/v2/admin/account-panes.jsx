@@ -3,7 +3,7 @@ import {useState} from "react";
 import {Avatar, Badge, Button} from "@content-ventures/design-system/v3";
 import {CalendarClock, CalendarDays, Clock3, Hourglass, MessagesSquare, PencilLine, Receipt, Reply, Smartphone, Users} from "lucide-react";
 import {useStaffAction, useStaffRead} from "../../../lib/staff-client";
-import {can, dayText, newestFirst, notMeasured, paceStatusText, peopleRoles, plural, stamp, waitText, weekdayName, whenAgo} from "../../../lib/staff-rules.mjs";
+import {auditText, can, dayText, newestFirst, notMeasured, paceStatusText, peopleRoles, plural, stamp, waitText, weekdayName, whenAgo} from "../../../lib/staff-rules.mjs";
 import {linesByPerson, peopleInOrder, seatsOf} from "../../../lib/conta-rules.mjs";
 import css from "./staff.module.css";
 import own from "./conta.module.css";
@@ -39,7 +39,7 @@ export function PeoplePane({file, role, revision, reload, query = "", onRename, 
   const {company} = file, needle = query.trim().toLocaleLowerCase("pt-BR"), people = peopleInOrder(file.people).filter(x => !needle || (x.name + " " + x.email).toLocaleLowerCase("pt-BR").includes(needle)), answers = linesByPerson(file.lines), [renaming, setRenaming] = useState(null), operate = can(role, "operate");
   const use = useStaffRead("users?days=30&companyId=" + company.id), seen = new Map((use.data?.items ?? []).map(x => [x.id, x]));
   return <>
-    <Block title="Pessoas" meta={plural(file.people.length, "pessoa", "pessoas")}>
+    <Block fill title="Pessoas" meta={plural(file.people.length, "pessoa", "pessoas")}>
       {people.length ? <div className={own.peopleBox}><ul className={own.people} aria-label="Pessoas do cliente">{people.map(person => {const at = seen.get(person.id), lines = answers.get(person.id) ?? [];
         return <li key={person.id}>
           <a className={own.person} href={"#usuarios/" + person.id}><Avatar name={person.name} decorative /><span><b>{person.name}</b><small>{person.email}</small></span></a>
@@ -66,16 +66,16 @@ export function PlanPane({file}) {
       <Cell icon={Receipt} hue="green" label="Último pagamento" value={paid ? dayText(paid.at.slice(0, 10)) : "—"} unit={file.payments.length ? plural(file.payments.length, "pagamento registrado", "pagamentos registrados") : "Nenhum pagamento registrado"} />
     </Band>
     {company.over && <p className={css.problem}>Há mais acessos em uso e reservados do que o contratado. <span className={css.todo}>Libere mais acessos ou tire alguém do cliente.</span></p>}
-    {file.payments.length > 0 && <Block title="Pagamentos">
+    <Block fill title="Pagamentos">{!file.payments.length ? <p className={css.muted}>Nenhum pagamento registrado.</p> :
       <ul className={css.cardList} aria-label="Pagamentos">{newestFirst(file.payments).map(payment => <li key={payment.id} className={payment.undoneAt ? css.undone : undefined}>
         <span className={css.who2}><b>Até {dayText(payment.paidDay)} · {plural(payment.access, "acesso", "acessos")}</b><span>por {payment.actor} em {stamp(payment.at)}: {payment.reason}{payment.note ? " (" + payment.note + ")" : ""}</span>
-          {payment.undoneAt && <span>Desfeito por {payment.undoneBy} em {stamp(payment.undoneAt)}: {payment.undoneReason}</span>}</span></li>)}</ul>
-    </Block>}
+          {payment.undoneAt && <span>Desfeito por {payment.undoneBy} em {stamp(payment.undoneAt)}: {payment.undoneReason}</span>}</span></li>)}</ul>}
+    </Block>
   </>;
 }
 
 export function LinesPane({file, onConnect}) {
-  return <Block title="WhatsApps" meta={plural(file.lines.length, "número", "números")} action={onConnect && <Button size="sm" variant="secondary" onClick={onConnect}>Conectar número</Button>}>
+  return <Block fill title="WhatsApps" meta={plural(file.lines.length, "número", "números")} action={onConnect && <Button size="sm" variant="secondary" onClick={onConnect}>Conectar número</Button>}>
     {file.lines.length === 0 ? <p className={css.muted}>Nenhum número conectado.</p> : <ul className={css.cardList} aria-label="WhatsApps do cliente">{file.lines.map(line => <li key={line.id}>
       <span className={css.who2}><b>{line.name}</b><span>{lineKinds[line.type]}, responsável {line.responsible} · última leitura {whenAgo(line.lastReadingAt)}</span></span>
       <State tone={lineStates[line.status][0]} word={lineStates[line.status][1]} />
@@ -87,8 +87,8 @@ export const UsagePane = ({file}) => <AccountReport company={file.company} />;
 
 export function HistoryPane({file, revision}) {
   return <>
-    <Block title="Histórico"><ul className={css.cardList} aria-label="Histórico do cliente">{file.history.map((item, i) => <li key={i}><span className={css.who2}><b>{item.action}</b><span>{stamp(item.at)} · {item.actor}{item.reason ? " — " + item.reason : ""}</span></span></li>)}</ul></Block>
-    <Block title="Auditoria"><Audit companyId={file.company.id} revision={revision} /></Block>
+    <Block title="Histórico"><ul className={css.cardList} aria-label="Histórico do cliente">{file.history.map((item, i) => <li key={i}><span className={css.who2}><b>{auditText(item).text}</b><span>{stamp(item.at)} · {item.actor}{auditText(item).why ? " — " + auditText(item).why : ""}</span></span></li>)}</ul></Block>
+    <Block fill title="Auditoria"><Audit companyId={file.company.id} revision={revision} /></Block>
   </>;
 }
 
@@ -110,13 +110,13 @@ export function RhythmPane({file}) {
               {waiting?.total > 0 && <Segments label="Quem espera" parts={[{id:"above", label:"além do usual", n:waiting.above, hue:"amber"}, {id:"usual", label:"no ritmo", n:Math.max(0, waiting.total - waiting.above), hue:"gray"}]} />}</Cell>
           </Band>
           <p className={css.note2}>{["Ritmo da loja: " + paceStatusText(pace.status).toLocaleLowerCase("pt-BR"), "contado no " + (pace.countedBy === "business" ? "horário da loja" : "tempo corrido")].join(", ")}. {summary?.paragraphs?.join(" ")}</p></section>}
-        <section className={css.stack} aria-label="Retrato do atendimento">
+        <section className={css.stack} data-fill="" aria-label="Retrato do atendimento">
           <Band label="Retrato do atendimento">
             <Cell span icon={MessagesSquare} hue="green" label="Mensagens" value={(style.outbound + style.inbound).toLocaleString("pt-BR")} unit={"em " + plural(style.conversations, "conversa", "conversas")} wide><Segments label="Mensagens" parts={[{id:"out", label:"enviadas", n:style.outbound, hue:"green"}, {id:"in", label:"recebidas", n:style.inbound, hue:"blue"}]} /></Cell>
             <Cell icon={MessagesSquare} hue="violet" label="Por conversa" value={decimal(style.messagesPerConversation)} unit="mensagens" />
             <Cell icon={PencilLine} hue="violet" label="Tamanho do texto" value={style.textLength === null ? "—" : Math.round(style.textLength)} unit={"caracteres, " + decimal(style.messagesPerBurst) + " mensagens por vez"} />
           </Band>
-          <div className={tiles} data-columns="2" data-half>
+          <div className={tiles} data-columns="2" data-half data-grow="">
             <Tile icon={CalendarDays} hue="blue" label="Envios por dia da semana"><Columns label="Envios por dia da semana" hue="blue" items={style.weekdays.map(x => ({id:x.day, label:weekdayName(x.day), short:weekdayName(x.day).slice(0, 3), n:x.outbound}))} /></Tile>
             <Tile icon={Clock3} hue="blue" label="Envios por hora" note={"Horário de " + data.timezone.replace("America/", "").replace("_", " ")}><Columns label="Envios por hora" hue="blue" numbers={style.hours.length < 15} items={style.hours.map(x => ({id:x.hour, label:String(x.hour).padStart(2, "0") + " h", short:style.hours.length < 15 || x.hour % 3 === 0 ? String(x.hour) : "", n:x.outbound}))} /></Tile>
           </div>

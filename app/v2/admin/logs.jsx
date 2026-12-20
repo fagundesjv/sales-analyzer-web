@@ -97,7 +97,7 @@ export function Logs({route, session, motor}) {
   }, [open, lines]);
   const detail = open && <Detail key={open.id} line={open} operate={can(session.staff.role, "operate")} inSheet={!wide} only={id => set({companyId:id})} close={() => set({abrir:""})} again={setAgain} />;
   let shownDay = day(new Date());
-  return <div className={css.logs}>
+  return <div className={css.logs} data-fill="">
     <Panel label="Última hora, por minuto">
       {motor.data ? <Minutes series={motor.data.series} height={96} chosen={f.ate} onChoose={at => set({ate:at, fonte:f.fonte === "leituras" ? "tudo" : f.fonte})} /> : <div className={css.hourWait} />}
       {f.ate && <p className={css.moment}>Até {time(f.ate)} de {day(f.ate)} <TextAction onClick={() => set({ate:""})}>Voltar para agora</TextAction></p>}</Panel>
@@ -118,7 +118,7 @@ export function Logs({route, session, motor}) {
       {cutting && <TextAction onClick={() => setF({...emptyCut, abrir:""})}>Limpar</TextAction>}
     </div>}
     {common.length > 1 && <ul className={css.common} aria-label="Problemas mais comuns nas linhas carregadas">{common.map(c => <li key={c.text}><button type="button" aria-pressed={f.busca === c.text.slice(0, 80)} onClick={() => set({busca:f.busca === c.text.slice(0, 80) ? "" : c.text.slice(0, 80)})}><b>{c.n}</b>{c.text}</button></li>)}</ul>}
-    <div className={css.duo} data-open={detail && wide ? "" : undefined}>
+    <div className={css.duo} data-grow="" data-open={detail && wide ? "" : undefined}>
       <div className={css.table}>
         <div className={css.head} aria-hidden="true"><span>Hora</span><span>Etapa</span><span>Cliente</span><span>Mensagem</span><span>Tempo</span><span>US$</span></div>
         {log.error && !log.lines.length ? <Failed error={log.error} retry={log.refresh} /> : log.loading ? <Loading label="Lendo os logs…" /> : !lines.length ? <p className={css.none}>{f.nivel === "problema" && !f.busca ? "Nenhum problema neste recorte." : "Nenhuma linha neste recorte."}</p> :

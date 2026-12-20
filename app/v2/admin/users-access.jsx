@@ -12,6 +12,7 @@ import {peopleRoles, plural} from "../../../lib/staff-rules.mjs";
 import {today} from "../../../lib/internal-console-rules.mjs";
 import {CompanyFace} from "./face";
 import {Failed, Loading} from "./parts";
+import {Sheet} from "./central-parts";
 import {DayBars, Lanes, Legend} from "./usage-charts";
 import css from "./access.module.css";
 
@@ -48,12 +49,12 @@ export function AccessTab({state, setState, companies, presence}) {
   if (presence.error && !live) return <Failed error={presence.error} retry={presence.retry} />;
   if (!live) return <Loading label="Carregando quem está online…" />;
   const rows = accessRows(companies, live, Date.parse(live.at)), shown = rows.filter(r => inCut(r, cut)), chosen = rows.find(r => r.company.id === state.companyId) ?? shown[0] ?? rows[0] ?? null;
-  return <div className={css.page}>
+  return <div className={css.page} data-fill="">
     <section className={css.now} aria-label="Online agora" title={since ? "Sinal nos últimos dois minutos, medido desde " + since : "O uso ainda não começou a ser medido"}>
       <p className={css.live} data-on={online.length ? "" : undefined}><i aria-hidden="true" /><strong>{online.length}</strong><span>{online.length === 1 ? "pessoa online" : "pessoas online"}</span></p>
       {online.length ? <ul aria-label="Pessoas online">{online.map(x => <li key={x.id + x.companyId}><a href={"#usuarios/" + x.id}><span className={css.face}><Avatar name={x.name} size="sm" decorative /><i aria-hidden="true" /></span><span><b>{x.name}</b><small>{x.company}</small></span></a></li>)}</ul> : <p className={css.nobody}>Ninguém com a plataforma aberta agora.</p>}
     </section>
-    {!rows.length ? <EmptyState icon={WifiOff} title="Ainda não há empresas" /> : <div className={css.frame}>
+    {!rows.length ? <Sheet empty={<EmptyState icon={WifiOff} title="Ainda não há clientes" />} /> : <div className={css.frame} data-panes="">
       <div className={css.column}><div className={css.cuts}><Pills size="sm" label="Quais clientes" value={cut} onChange={setCut} items={accessCuts.map(c => ({...c, count:rows.filter(r => inCut(r, c.value)).length}))} /></div>
         {shown.length ? <ol className={css.list} aria-label="Clientes por acesso">{shown.map(({company, access}) => <li key={company.id}><button type="button" aria-current={!narrow && chosen?.company.id === company.id ? "true" : undefined} onClick={() => {setState({companyId:company.id});if (narrow) setSheet(true);}}>
           <CompanyFace name={company.name} size="md" /><span className={css.words}><b>{company.name}</b><span data-kind={access.kind}><i aria-hidden="true" />{access.text}</span></span>

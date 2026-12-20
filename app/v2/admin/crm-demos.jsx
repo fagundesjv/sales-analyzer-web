@@ -18,20 +18,20 @@ const demos=[
 export function DemoScripts(){
  const [index,choose]=useState(0),[step,setStep]=useState(0);
  const demo=demos[index];
- return <section className={css.section} aria-label="Demonstração por segmento">
+ return <section className={css.section} data-fill="" aria-label="Demonstração por segmento">
   <div className={css.sectionHead}><h2 title="Empresas, conversas e vendas fictícias. Nada é salvo nem enviado.">Roteiro de demonstração</h2>
    <Select label="Segmento da demonstração" value={String(index)} options={demos.map((d,i)=>({value:String(i),label:d.name}))} onChange={v=>{choose(Number(v));setStep(0);}} />
   </div>
   <Segments label="Passos do roteiro" legend={false} size="sm" parts={steps.map((x,i)=>({id:x.title,label:x.title,n:1,hue:x.hue,off:i>step}))} />
-  <div className={css.scene} aria-live="polite">
+  <div className={css.scene} data-fill="" aria-live="polite">
    <header><Chip icon={steps[step].icon} hue={steps[step].hue} /><h3>{demo.company}</h3><span className={css.muted}>Simulação · {step+1} de 3</span></header>
    <h4>{step+1}. {steps[step].title}</h4>
    {step===0?<><small className={css.muted}>Cliente fictício</small><p className={css.bubble}>“{demo.lead}”</p><p className={css.muted}>Pergunte ao time como priorizaria esse contato.</p></>:
     step===1?<><p className={css.bubble}>“{demo.lead}”</p><p className={css.bubble} data-ours="">“{demo.question}”</p><p className={css.muted}>{demo.focus}</p></>:
     <div className={css.deal}><strong>{brl(demo.amount)}</strong><p>{demo.sale}</p></div>}
-  </div>
-  <div className={css.actions}><Button variant="secondary" disabled={!step} onClick={()=>setStep(step-1)}>Anterior</Button>
+   <footer className={css.actions} data-foot=""><Button variant="secondary" disabled={!step} onClick={()=>setStep(step-1)}>Anterior</Button>
    <Button onClick={()=>setStep((step+1)%3)}>{['Ver resposta','Ver venda','Reiniciar roteiro'][step]}</Button>
+   </footer>
   </div>
  </section>;
 }

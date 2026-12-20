@@ -6,6 +6,7 @@ import {whatsappLink} from "../../../lib/hoje-rules.mjs";
 import {EmptyState} from "../../../src/ui/os/empty-state";
 import {useShellFocus} from "../../../src/ui/os/shell/os-shell";
 import {useStaffRead} from "../../../lib/staff-client";
+import {useMedia} from "../../../lib/onboarding-view";
 import {accountTab, accountTabs, accountsHash, can, dayText, deskQuery, newestFirst, plural, routeOf, tierWords, viewOf} from "../../../lib/staff-rules.mjs";
 import {onlyMine} from "../../../lib/staff-roles.mjs";
 import {tierOrder} from "../../../lib/desk-rules.mjs";
@@ -57,6 +58,7 @@ function menuOf({company, role, undoable, open}) {
 export function Conta({session, here}) {
   const role = session.staff.role, id = here.id, view = viewOf(here.params.get("vista"), role), tab = accountTab(here.tab), talks = tab === "conversas";
   // The conversations need the whole width of a small window: the menu steps aside for them, and the button of the bar brings it back.
+  const tight = useMedia("(min-width: 861px) and (max-width: 1100px)");
   const [narrow, setNarrow] = useState(false);
   useEffect(() => {
     const media = window.matchMedia("(max-width: 1279px)"), change = () => setNarrow(media.matches);
@@ -114,11 +116,11 @@ export function Conta({session, here}) {
         <MoreMenu label={"Mais de " + company.name} sections={menuOf({company, role, undoable:last && !last.undoneAt, open})} />
       </div>
       <div className={css.tabs}><Tabs label="Páginas do cliente" size="sm" value={tab} onChange={value => {window.location.hash = to(value);}}
-      items={accountTabs.map(x => ({value:x.id, label:counts[x.id] === undefined || counts[x.id] === null ? x.label : x.label + " " + counts[x.id]}))} /></div>
+      items={accountTabs.map(x => ({value:x.id, label:tight || counts[x.id] === undefined || counts[x.id] === null ? x.label : x.label + " " + counts[x.id]}))} /></div>
     </header>
     {note && <p className={css.note} role="status">{note} <TextAction onClick={() => setNote(null)}>Fechar</TextAction></p>}
     {talks ? (row?.account.numbers ? <Client key={id + here.params} row={row} examples={preview.data?.desk?.[id] ?? null} session={session} params={here.params} /> : <div className={css.body}>{looking ? <Loading label="Carregando as conversas…" /> : <EmptyState size="compact" icon={MessageCircleMore} title="Sem conversas para mostrar" description="Elas aparecem quando um WhatsApp estiver conectado." />}</div>) :
-      <div className={css.body} role="tabpanel" aria-label={accountTabs.find(x => x.id === tab).label}>
+      <div className={css.body} data-fill="" role="tabpanel" aria-label={accountTabs.find(x => x.id === tab).label}>
         {tab === "resumo" && <Glance file={file} row={row} looking={looking} role={role} asks={asks} examples={preview.data?.desk?.[id] ?? null} to={to} open={open} enter={enter} phone={phone} />}
         {tab === "pessoas" && <PeoplePane invite={false} file={file} role={role} revision={revision} reload={reload} onEnter={suspended ? null : person => enter({place:"inicio", personId:person.id})} />}
         {tab === "whatsapps" && <LinesPane file={file} onConnect={suspended ? null : () => enter({place:"whatsapps"})} />}

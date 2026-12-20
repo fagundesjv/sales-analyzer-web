@@ -28,7 +28,7 @@ try{
    if(width===1440)assert.ok(await table.evaluate(el=>el.scrollWidth<=el.parentElement.clientWidth+1),'desktop table should fit');
    await p.screenshot({path:evidence+'/results-'+width+'-'+(dark?'dark':'light')+'.png',fullPage:true});
    await p.goto(web.origin+'/dashboard#zoe/motor/logs?fonte=leituras');const readings=p.getByRole('list',{name:'Logs do motor da Zoe'});await readings.waitFor();
-   assert.equal((await readings.innerText()).includes('0 de 0 conversas'),false);await readings.getByText(/sem conversas contabilizadas/).first().waitFor();await p.screenshot({path:evidence+'/runs-'+width+'-'+(dark?'dark':'light')+'.png'});
+   assert.equal((await readings.innerText()).includes('0 de 0 conversas'),false);await readings.getByText(/leitura concluída/).first().waitFor();await p.screenshot({path:evidence+'/runs-'+width+'-'+(dark?'dark':'light')+'.png'});
    assert.deepEqual(errors,[]);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'page overflow');console.log('OK visual',width,dark?'dark':'light');
   }catch(e){await p.screenshot({path:evidence+'/failure.png',fullPage:true});console.log(await p.locator('body').innerText());console.log(errors);throw e;}finally{await context.close();await web.close();}
  }

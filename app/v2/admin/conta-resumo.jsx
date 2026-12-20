@@ -62,11 +62,11 @@ function Zoe({row, report, to}) {
 export function Glance({file, row, looking, role, asks, examples, to, open, enter, phone}) {
   const id = file.company.id, n = row?.account.numbers, waiting = useWaitingList(id, Boolean(n)), report = useStaffRead("companies/" + id + "/report?days=30"), users = useStaffRead("users?days=30&companyId=" + id);
   const talks = params => {window.location.hash = to("conversas", params);}, sellers = row?.sellers ?? [];
-  return <div className={css.glance}>
+  return <div className={css.glance} data-fill="">
     <Asks asks={asks} role={role} open={open} enter={enter} to={to} phone={phone} />
-    {n ? <div className={css.hero}><Hero row={row} numbers={n} waiting={waiting} examples={examples} active="" selectedId={null} onPick={filter => talks("filtro=" + filter)} onOpen={lead => talks("filtro=esperando&conversa=" + lead.id)} /></div> :
+    {n ? <div className={css.hero} data-fill=""><Hero row={row} numbers={n} waiting={waiting} examples={examples} active="" selectedId={null} onPick={filter => talks("filtro=" + filter)} onOpen={lead => talks("filtro=esperando&conversa=" + lead.id)} /></div> :
       <p className={css.empty} role="status"><Chip icon={MessageCircleMore} hue="gray" size="sm" />{looking ? "Contando as conversas…" : "Sem conversas para contar ainda."}</p>}
-    <div className={tiles} data-columns="3" data-even>
+    <div className={tiles} data-columns="3" data-even data-grow="">
       <People file={file} seen={users.data?.items ?? null} to={to} operate={can(role, "operate")} open={open} />
       <Lines file={file} to={to} enter={enter} />
       <Plan file={file} to={to} />
