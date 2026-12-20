@@ -265,7 +265,8 @@ Publicação: feita em 2026-12-19 pelo fluxo `Paired V2 release` (operação `ma
 
 Provas: os testes de tela da Central no pacote compilado (inclui concluir → próximo passo, cobrar → recebi e criar cliente com telefone) e as mesmas tarefas gravadas na API de verdade, em banco local com gente inventada.
 
-## Nada encolhido (2026-12-19). NÃO PRONTO: falta publicar e conferir com dados reais
+## Nada encolhido (2026-12-19). Publicado em 2026-12-20; NÃO PRONTO: falta conferir com login e dados reais
+- **No ar**: release `20261220-adm-50642528622`, backend `de4c871` e web `7570998`. Volta: `20261219-adm-50518494000`. As páginas publicadas foram medidas com dados fictícios (29 telas, quatro tamanhos, três volumes de dados: 348 medidas, nenhum grupo encolhido); com login e dados reais ainda não.
 - **Regra do dono**: nenhum grupo fica encolhido, em nenhuma tela e em nenhum tamanho. Com muito, pouco ou nenhum dado, os cartões ocupam a largura e vão até o pé da janela. `tests/v2-central-altura.mjs` mede isso em todas as telas, em quatro tamanhos, com dados cheios, poucos e nenhum.
 - **Como se faz** (`central.module.css`): `data-fill` é a coluna que recebe a altura; `data-grow`, a peça que cresce; `data-foot`, o que fica no pé; `data-center`, o que se centraliza; `data-panes`, a tela dividida, em que cada lado rola por dentro. `Sheet` (`central-parts.jsx`) é a folha de uma lista, também vazia; `Room` (`central-charts.jsx`) dá a um gráfico a altura que sobra.
 - **CRM**: as colunas do funil continuam com largura fixa e rolam para o lado; só a altura acompanha a janela.
