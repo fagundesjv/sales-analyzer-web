@@ -34,7 +34,16 @@ const measure = () => {
   // On a phone or an upright tablet a row of tabs, of filters or of numbers slides under the finger; a table or a page never does.
   const slides = [...document.querySelectorAll("body *")].filter(el => /auto|scroll/.test(getComputedStyle(el).overflowX) && el.clientWidth > 20 && el.scrollWidth > el.clientWidth + 1 && el.getAttribute("aria-label") !== "Funil" && !(innerWidth < 1000 && el.clientHeight < 100))
     .map(el => (el.getAttribute("aria-label") ?? String(el.className).split(" ")[0]) + " " + el.clientWidth + "<" + el.scrollWidth);
-  return {slides, below:Math.round(floor - Math.max(...boxes.map(r => r.bottom))), beside:Math.round(area.right - Math.max(...wide.map(r => r.right))), over:document.documentElement.scrollWidth - innerWidth};
+  // A group in columns never leaves an empty place at the end of its last row. Names that wrap like words, as who is online, are not one.
+  const holes = [...main.querySelectorAll("*")].filter(el => getComputedStyle(el).display.includes("grid") && el.children.length > 2 && el.getBoundingClientRect().width > 200).flatMap(el => {
+    const name = el.getAttribute("aria-label") ?? el.parentElement.getAttribute("aria-label") ?? String(el.className).split(" ")[0], rows = [];
+    for (const r of [...el.children].map(x => x.getBoundingClientRect()).filter(r => r.width > 2 && r.height > 24)) {
+      const row = rows.find(x => r.top < x.bottom - 4 && r.bottom > x.top + 4);if (row) {row.right = Math.max(row.right, r.right);row.n++;} else rows.push({top:r.top, bottom:r.bottom, right:r.right, n:1});
+    }
+    if (rows.length < 2 || rows[0].n < 2 || rows[0].right < el.getBoundingClientRect().right - 40) return [];
+    const empty = Math.round(rows[0].right - rows.at(-1).right);return empty > 60 ? [name + " (" + rows.map(x => x.n).join("+") + ", " + empty + "px)"] : [];
+  });
+  return {slides, holes, below:Math.round(floor - Math.max(...boxes.map(r => r.bottom))), beside:Math.round(area.right - Math.max(...wide.map(r => r.right))), over:document.documentElement.scrollWidth - innerWidth};
 };
 const wrong = [];
 try {
@@ -62,6 +71,7 @@ try {
         if (now.beside > Math.max(60, width * .04)) wrong.push(where + ": " + now.beside + "px vazios do lado");
         if (now.over > 0) wrong.push(where + ": a página passa " + now.over + "px da tela");
         for (const slide of now.slides) wrong.push(where + ": rola para o lado em " + slide);
+        for (const hole of now.holes) wrong.push(where + ": buraco em " + hole);
         for (const error of errors.splice(0)) wrong.push(where + ": " + error);
       }
       await p.close();

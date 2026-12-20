@@ -65,6 +65,8 @@
 
 .wait { color: var(--muted); font: var(--t-small); }
 
-@media (max-width: 1180px) { .duo { grid-template-columns: minmax(0, 1fr); } .limits { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
+@media (max-width: 1180px) { .duo { grid-template-columns: minmax(0, 1fr); } }
+/* Three over two, both rows full: five side by side do not fit and one alone would leave a hole. */
+@media (min-width: 861px) and (max-width: 1180px) { .limits { grid-template-columns: repeat(6, minmax(0, 1fr)); } .limits article { grid-column: span 2; } .limits article:nth-last-child(-n+2) { grid-column: span 3; } }
 @media (max-width: 760px) { .bars { gap: 1px; } }
 @media (max-width: 860px) { .limits { grid-template-columns: repeat(2, minmax(0, 1fr)); } .limits article:last-child:nth-child(odd) { grid-column: 1 / -1; } }
