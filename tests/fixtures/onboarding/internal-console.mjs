@@ -39,13 +39,13 @@ export function createInternalConsole({json,body,error,staff,companies,gainFor})
  const handle=async function(req,res,path,url,who){
   if(!/^(crm|finance|client-invoices)(\/|$)/.test(path))return false;
   const deny=()=>error(res,403,'forbidden','Esta área é exclusiva do dono da Sales Analyzer.');
-  if(path.startsWith('finance')&&who.role!=='owner'){deny();return true;}
+  if(path.startsWith('finance')&&who.role!=='owner'&&!(who.role==='admin'&&path.startsWith('finance/targets'))){deny();return true;}
   if(path.startsWith('client-invoices')&&who.role==='viewer'){deny();return true;}
   if(req.method!=='GET'&&who.role==='viewer'){deny();return true;}
   if(path==='crm/goals'){
    const b=req.method==='PUT'?await body(req):null,m=b?.month??url.searchParams.get('month');
    if(b){
-    if(who.role!=='owner'){deny();return true;}
+    if(!['owner','admin'].includes(who.role)){deny();return true;}
     const key=m+b.responsibleId;
     if(b.version!==(goals.get(key)?.version??0)){error(res,409,'stale_record','A meta mudou.');return true;}
     goals.set(key,{targetCents:b.targetCents===null?null:String(b.targetCents),version:b.version+1});

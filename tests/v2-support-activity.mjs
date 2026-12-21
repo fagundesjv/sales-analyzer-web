@@ -18,23 +18,19 @@ try {
       await enter.click();
       await page.locator("#factor-code").fill(web.adm.codeFor(user.email));
       await enter.click();
-      await page.getByRole("heading",{name:"Visão geral",level:1}).waitFor();
+      await page.getByRole("region", {name:"O que resolver"}).waitFor();
       await page.goto(web.origin+"/dashboard#usuarios/uso");
-      await page.getByRole("heading",{name:"Uso e foco",level:2}).waitFor();
       const panel=page.getByRole("region",{name:"Atividade interna da SA"});
       if(role==="owner") {
-        const clients=page.getByRole("list",{name:"Uso e foco em números"});
-        const before=await clients.innerText();
-        const response=page.waitForResponse(r=>r.url().includes("usage/support?days=30"));
-        await panel.getByRole("button",{name:"Ver suporte"}).click();
+        const clients=page.getByRole("region",{name:"Uso em números"});await clients.waitFor();
+        const before=await clients.innerText(),response=page.waitForResponse(r=>r.url().includes("usage/support?days=30"));
+        await page.getByText("Nossa equipe",{exact:true}).first().click();
         assert.equal((await response).status(),200);
-        await panel.getByRole("combobox",{name:"Pessoa da SA"}).click();
-        await page.getByRole("option",{name:staffLogins.manager.name}).click();
-        await panel.getByText("20 min",{exact:true}).waitFor();
-        assert.equal(await panel.getByRole("heading",{name:staffLogins.owner.name}).count(),0);
-        assert.equal(await clients.innerText(),before);
+        const mine=panel.locator("li").filter({hasText:staffLogins.manager.name});await mine.waitFor();
+        assert.match(await mine.innerText(),/20 min/);
+        assert.equal(await clients.innerText(),before,"o tempo da equipe não entra no uso do cliente");
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-      } else assert.equal(await panel.count(),0);
+      } else {await page.getByRole("heading",{name:"Sem permissão",level:1}).waitFor();assert.equal(await panel.count(),0);}
       assert.deepEqual(errors,[]);
       console.log("OK",role,width);
     } finally {await context.close();}

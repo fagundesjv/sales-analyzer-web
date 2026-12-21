@@ -13,7 +13,7 @@ export function Playbook({stage}){
   try{await navigator.clipboard.writeText(message);setNotice('Texto copiado.');}
   catch{setNotice('Selecione o texto acima para copiar.');}
  }
- return <section className={css.section} aria-label="Playbook de vendas">
+ return <section className={css.section} aria-label="Roteiro de vendas">
   <h3>Preparar contato</h3>
   <p className={css.muted}>Experimente outra etapa sem alterar a negociação. Revise o texto antes de usar. Não há envio automático aqui.</p>
   <div className={css.fields}>

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {byStage, callsFromHash, callsHash, callsQuery, ms, percent, smallDollars} from "../lib/motor-rules.mjs";
+import {byStage, ms, percent, smallDollars, spanText} from "../lib/motor-rules.mjs";
 
 test("números do motor em palavras curtas", () => {
   assert.deepEqual([ms(null), ms(820), ms(3340), ms(61000)], ["—", "820 ms", "3,3 s", "61 s"]);
@@ -14,10 +14,7 @@ test("as rotas da janela se juntam por etapa, a mais usada primeiro", () => {
   assert.deepEqual(out.map(s => [s.stage, s.calls, s.failed, s.reserve, s.costMicros, s.routes.map(x => x.lane)]), [["classify", 11, 2, 2, "20", ["principal", "reserve"]], ["draft", 3, 0, 0, "10", ["principal"]]]);
 });
 
-test("o endereço do log guarda os filtros e a página seguinte", () => {
-  const f = callsFromHash(new URLSearchParams("stage=draft&failed=true&outro=1"));
-  assert.deepEqual(f, {stage:"draft", provider:"", state:"", lane:"", companyId:"", failed:"true"});
-  assert.equal(callsHash(f), "zoe/motor/chamadas?stage=draft&failed=true");
-  assert.equal(callsHash({}), "zoe/motor/chamadas");
-  assert.equal(callsQuery(f, {createdAt:"2026-12-03T15:00:00.000Z", id:"x"}), "motor/calls?stage=draft&failed=true&beforeAt=2026-12-03T15%3A00%3A00.000Z&beforeId=x");
+test("uma espera longa é dita em horas e depois em dias, nunca em milhares de minutos", () => {
+  const min = 60000;
+  assert.deepEqual([spanText(30 * min), spanText(119 * min), spanText(120 * min), spanText(1683 * min), spanText(47 * 60 * min), spanText(72 * 60 * min)], ["30 min", "119 min", "2 h", "28 h", "47 h", "3 dias"]);
 });

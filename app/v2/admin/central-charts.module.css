@@ -1,0 +1,183 @@
+/* The visual pieces of the Central (central-charts.jsx). Every colour is a token of the design system: --h is the mark, --h-bg its wash, --h-ink its text. */
+[data-hue].chip, .tile, .rank [data-hue], .segments [data-hue], .columns [data-hue], .ring [data-hue], .pulse [data-hue], .dot { --h: var(--g-400); --h-bg: var(--g-100); --h-ink: var(--g-700); }
+:is(.chip, .tile, .rank *, .segments i, .columns li, .ring i, .pulse i, .dot)[data-hue="blue"] { --h: var(--brand-500); --h-bg: var(--brand-50); --h-ink: var(--brand-600); }
+:is(.chip, .tile, .rank *, .segments i, .columns li, .ring i, .pulse i, .dot)[data-hue="sky"] { --h: var(--brand-400); --h-bg: var(--brand-50); --h-ink: var(--brand-600); }
+:is(.chip, .tile, .rank *, .segments i, .columns li, .ring i, .pulse i, .dot)[data-hue="violet"] { --h: var(--violet-dot); --h-bg: var(--violet-bg); --h-ink: var(--violet-ink); }
+:is(.chip, .tile, .rank *, .segments i, .columns li, .ring i, .pulse i, .dot)[data-hue="teal"] { --h: var(--teal-dot); --h-bg: var(--teal-bg); --h-ink: var(--teal-ink); }
+:is(.chip, .tile, .rank *, .segments i, .columns li, .ring i, .pulse i, .dot)[data-hue="green"] { --h: var(--green-dot); --h-bg: var(--green-bg); --h-ink: var(--green-ink); }
+:is(.chip, .tile, .rank *, .segments i, .columns li, .ring i, .pulse i, .dot)[data-hue="pink"] { --h: var(--pink-dot); --h-bg: var(--pink-bg); --h-ink: var(--pink-ink); }
+:is(.chip, .tile, .rank *, .segments i, .columns li, .ring i, .pulse i, .dot)[data-hue="orange"] { --h: var(--orange-dot); --h-bg: var(--orange-bg); --h-ink: var(--orange-ink); }
+:is(.chip, .tile, .rank *, .segments i, .columns li, .ring i, .pulse i, .dot)[data-hue="amber"] { --h: var(--amber-dot); --h-bg: var(--amber-bg); --h-ink: var(--amber-ink); }
+:is(.chip, .tile, .rank *, .segments i, .columns li, .ring i, .pulse i, .dot)[data-hue="red"] { --h: var(--red-dot); --h-bg: var(--red-bg); --h-ink: var(--red-ink); }
+:is(.segments i, .pulse i, .dot)[data-hue="none"] { --h: var(--g-200); }
+
+.chip { display: inline-grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--h-bg); color: var(--h-ink); }
+.chip svg { width: 15px; height: 15px; }
+.chip[data-size="sm"] { width: 24px; height: 24px; border-radius: 7px; }
+.chip[data-size="sm"] svg { width: 13px; height: 13px; }
+
+.dot { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.dot > i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--h); }
+
+.tiles { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
+.tiles[data-columns="3"] { grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)); }
+.tiles[data-columns="2"] { grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr); }
+.tiles[data-columns="2"][data-half] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tiles[data-even] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tiles[data-even][data-columns="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tile { display: grid; grid-template-rows: auto auto 1fr; align-content: start; gap: 12px; min-width: 0; padding: 16px 18px 18px; border: 1px solid var(--line); border-radius: var(--r-2xl); background: var(--paper); box-shadow: var(--shadow-xs); color: var(--ink); text-decoration: none; }
+/* Rows of cards that take the height that is left share it, and what is drawn in each card grows with it. */
+.tiles[data-grow] { grid-auto-rows: minmax(min-content, 1fr); }
+.tiles[data-half] > :only-child { grid-column: 1 / -1; }
+.tiles[data-grow] .drawing > p:only-child { align-self: center; justify-self: center; text-align: center; }
+/* A card with no number of its own: the drawing takes the room, and the line under it stays at the foot. */
+.tile:not(:has(> .value)):has(> .drawing + small) { grid-template-rows: auto 1fr auto; }
+.tile[data-alarm] { border-color: color-mix(in srgb, var(--h) 22%, var(--paper)); background: linear-gradient(165deg, color-mix(in srgb, var(--h) 11%, var(--paper)), var(--paper) 62%); }
+.tile > :nth-child(2):last-child { grid-row: 2 / -1; min-width: 0; }
+a.tile { transition: border-color var(--dur-1) var(--ease-out); }
+a.tile:hover { border-color: var(--line-strong); }
+.tile header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+@media (max-width: 520px) { .tile header > .meta:has([aria-pressed]) { margin-left: 0; } }
+.tile :is(h2, h3) { min-width: 0; margin: 0; color: var(--muted); font: var(--t-body); }
+.tile h3 a { display: inline-flex; align-items: center; gap: 3px; color: inherit; text-decoration: none; }
+.tile h3 a:hover { color: var(--ink); }
+.meta { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--muted); font: var(--t-small); }
+.value { display: flex; align-items: baseline; gap: 8px; margin: 0; min-width: 0; }
+.value strong { font: 600 26px/30px var(--font); letter-spacing: -.022em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tile[data-alarm] .value strong { color: var(--h-ink); }
+.value span, .tile small { color: var(--muted); font: var(--t-small); }
+.drawing { display: grid; align-items: end; min-width: 0; }
+/* A list starts under its name; bars and a ring take the height of the card. */
+.drawing:has(> .rank) { align-items: start; }
+.tiles[data-grow] .drawing > :is(.columns, .room) { align-self: stretch; height: auto; }
+.tiles[data-grow] .drawing > .columns { min-height: 84px; }
+.tiles[data-grow] .drawing > .columns[data-named] { min-height: 148px; }
+.room { position: relative; min-width: 0; height: 100%; }
+.room > div { position: absolute; inset: 0; }
+
+.rank { display: grid; grid-template-columns: auto minmax(0, max-content) minmax(48px, 1fr) auto; gap: 2px 10px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.rank[data-plain] { grid-template-columns: minmax(0, max-content) minmax(48px, 1fr) auto; }
+.rank li, .rank li > * { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; min-width: 0; }
+.rank li > * { align-items: center; min-height: 32px; border-radius: var(--r-md); color: var(--ink); font: var(--t-small); text-decoration: none; }
+.rank a:hover .rankName { text-decoration: underline; text-underline-offset: 3px; }
+/* In a narrow block the bar goes under the name, so the name is never cut. */
+@container (max-width: 240px) { .rank[data-plain] li > * { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding-block: 4px; } .rank[data-plain] .track { grid-row: 2; grid-column: 1 / -1; } }
+.rankName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track { display: block; height: 6px; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--h) 12%, var(--paper)); }
+.track i { display: block; height: 100%; border-radius: 3px; background: var(--h); }
+.rank b { min-width: 44px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+.segments { display: grid; gap: 12px; min-width: 0; }
+.cut { display: flex; gap: 3px; height: 8px; }
+.cut[data-size="lg"] { height: 12px; }
+.cut[data-size="sm"] { height: 6px; }
+.cut i { flex-basis: 10px; min-width: 6px; border-radius: 4px; background: var(--h); transition: opacity var(--dur-2) var(--ease-out); }
+.cut[data-size="lg"] i { border-radius: 5px; }
+.cut i[data-off] { opacity: .28; }
+.segments ul { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
+.segments li > * { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0; border: 0; background: none; color: var(--muted); font: var(--t-small); text-decoration: none; cursor: inherit; }
+:is(.segments, .ring) li > :is(a, button) { cursor: pointer; }
+:is(.segments, .ring) li > :is(a, button):hover, :is(.segments, .ring) li > [aria-pressed="true"] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.segments li b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+:is(.segments ul, .ring ul) i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--h); }
+
+.columns { display: flex; align-items: flex-end; gap: 6px; height: 84px; margin: 0; padding: 0; list-style: none; }
+.columns li { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; height: 100%; }
+.columns span { color: var(--h-ink); font: var(--t-caption-strong); font-variant-numeric: tabular-nums; }
+.columns i { flex: none; width: 100%; max-width: 30px; border-radius: 6px 6px 3px 3px; background: var(--h); }
+.columns[data-numbers] i { max-height: calc(100% - 20px); }
+.columns[data-named] { height: 148px; }
+.columns[data-named] i { max-height: calc(100% - 44px); }
+.columns small { margin-top: 6px; color: var(--muted); font: var(--t-caption); white-space: nowrap; }
+.columns li[data-empty] i { border-radius: 2px; opacity: .28; }
+
+/* The app's theme turns the DS "blue" into ink: a drawing that means blue gets the brand's own back. */
+.ring { --b-500: var(--brand-500); --b-600: var(--brand-600); --blue-dot: var(--brand-500); display: flex; align-items: center; gap: 14px; min-width: 0; }
+.ring > :first-child { flex: none; }
+.ring ul { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; gap: 2px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.ring li > * { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 26px; padding: 0; border: 0; background: none; color: var(--muted); font: var(--t-small); text-align: left; text-decoration: none; }
+.ring li b { min-width: 9px; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* The name of a part takes a second line where the card is narrow. */
+.ring li > * > span { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+
+.pulse { display: flex; align-items: flex-end; gap: 3px; height: 84px; }
+.pulse i { flex: 1; min-width: 0; border-radius: 3px; background: var(--h); }
+:is(.tile, .rank a, .segments a, .segments button, .ring a, .ring button, .tile h3 a):focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: 2px; }
+
+@media (max-width: 1559px) { .tiles[data-even][data-columns="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Three by three, and the last row always reaches the edge: two left share it, one alone takes it whole. */
+@media (min-width: 1181px) {
+  .tiles[data-even][data-columns="3"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tiles[data-even][data-columns="3"] > * { grid-column: span 2; }
+  .tiles[data-even][data-columns="3"] > :nth-child(3n+1):nth-last-child(2), .tiles[data-even][data-columns="3"] > :nth-child(3n+2):last-child { grid-column: span 3; }
+  .tiles[data-even][data-columns="3"] > :nth-child(3n+1):last-child { grid-column: 1 / -1; }
+}
+.tiles[data-columns="1"] { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1180px) { .tiles.tiles.tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tiles > [data-wide], .tiles > [data-wide]:first-child ~ :last-child:nth-child(even), .tiles[data-columns="3"] > :last-child:nth-child(odd):not([data-wide]) { grid-column: 1 / -1; } }
+@media (max-width: 560px) {
+  .tiles.tiles.tiles.tiles { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
+  .tile { gap: 8px; padding: 14px; }
+  .value strong { font-size: 24px; }
+}
+/* A list that changes with the cut keeps the height of five lines: what is below it does not jump. */
+.tile[data-tall] .drawing { align-items: start; min-height: 168px; }
+
+/*
+ * A band: the few numbers of a page in one card, side by side, each with a small drawing. The same anatomy on every page: what it is, the number, the drawing.
+ */
+.band { display: grid; grid-template-columns: repeat(var(--cells), minmax(0, 1fr)); min-width: 0; border: 1px solid var(--line); border-radius: var(--r-2xl); background: var(--paper); box-shadow: var(--shadow-xs); overflow: clip; }
+.cell { --h: var(--g-400); --h-ink: var(--ink); display: grid; align-content: space-between; gap: 12px; min-width: 0; padding: 14px 18px 16px; color: var(--ink); }
+.cell + .cell { border-left: 1px solid var(--line-soft); }
+.cell[data-hue="red"][data-alarm] { --h: var(--red-dot); --h-ink: var(--red-ink); background: linear-gradient(120deg, color-mix(in srgb, var(--red-dot) 9%, var(--paper)), var(--paper) 78%); }
+.cell[data-hue="amber"][data-alarm] { --h: var(--amber-dot); --h-ink: var(--amber-ink); background: linear-gradient(120deg, color-mix(in srgb, var(--amber-dot) 11%, var(--paper)), var(--paper) 78%); }
+.cell[data-span] { grid-column: span 2; }
+.cell :is(h2, h3) { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--muted); font: var(--t-small); }
+.cell :is(h2, h3) svg { flex: none; }
+.cell :is(h2, h3) a { display: inline-flex; align-items: center; gap: 2px; color: inherit; text-decoration: none; }
+.cell :is(h2, h3) a:hover { color: var(--ink); }
+.cell :is(h2, h3) a:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: 2px; border-radius: 4px; }
+.cell[data-hue="blue"] .mark { color: var(--brand-600); }
+.cell[data-hue="violet"] .mark { color: var(--violet-ink); }
+.cell[data-hue="green"] .mark { color: var(--green-ink); }
+.cell[data-hue="teal"] .mark { color: var(--teal-ink); }
+.cell[data-hue="red"] .mark { color: var(--red-ink); }
+.cell[data-hue="amber"] .mark { color: var(--amber-ink); }
+.mark { display: inline-flex; }
+.figure { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 6px 20px; min-width: 0; }
+.figure > p { display: grid; gap: 0; margin: 0; }
+.figure strong { font: 600 24px/30px var(--font); letter-spacing: -.022em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cell[data-alarm] strong { color: var(--h-ink); }
+.figure p span { color: var(--muted); font: var(--t-small); white-space: nowrap; }
+.aside { justify-self: end; width: 100%; max-width: 190px; min-width: 0; }
+.cell[data-wide] .aside, .cell[data-plain] .aside { max-width: none; }
+.cell[data-plain] .figure { grid-template-columns: minmax(0, 1fr); }
+.aside :is(.columns, .pulse) { height: 44px; }
+.aside .columns { gap: 5px; justify-content: flex-end; }
+.aside .columns li { max-width: 22px; gap: 2px; }
+.aside .columns i { border-radius: 4px 4px 2px 2px; }
+.aside .columns a { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; width: 100%; height: 100%; border-radius: 4px; }
+.aside .columns a:hover i { filter: brightness(.9); }
+.aside .columns a:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: 2px; }
+.aside .pulse { gap: 2px; }
+.aside .segments { gap: 8px; }
+.aside .segments ul { gap: 0 12px; }
+@media (max-width: 1180px) { .band { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cell + .cell { border-left: 0; } .cell:nth-child(even) { border-left: 1px solid var(--line-soft); } .cell:nth-child(n + 3) { border-top: 1px solid var(--line-soft); } .band > :last-child:nth-child(odd):not([data-span]) { grid-column: 1 / -1; }
+  .band:has([data-span]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .band > [data-span] { order: 3; border-top: 1px solid var(--line-soft); border-left: 0; } .band > [data-span] + .cell:not([data-span]) { grid-column: auto !important; border-top: 0; border-left: 1px solid var(--line-soft); } }
+@media (max-width: 720px) { .cell { align-content: start; padding: 12px 14px 14px; } .figure { grid-template-columns: minmax(0, 1fr); gap: 10px; } .figure strong { font-size: 20px; line-height: 26px; } .figure p span { white-space: normal; } .aside { justify-self: start; max-width: none; } .aside .columns { justify-content: flex-start; } }
+/* A low band: the icon in its square, and the word over the number beside it. On a narrow screen the numbers run sideways instead of piling up. */
+.band[data-compact] .cell { grid-template-columns: 36px minmax(0, 1fr); align-content: center; gap: 0 12px; padding: 11px 16px; }
+.band[data-compact] .cell h3 { display: contents; }
+.band[data-compact] .cell h3 > .mark { grid-row: 1 / span 2; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: color-mix(in srgb, currentColor 12%, transparent); }
+.band[data-compact] .cell h3 > .mark svg { width: 17px; height: 17px; }
+.band[data-compact] .cell h3 { color: var(--muted); font: var(--t-small); white-space: nowrap; }
+.band[data-compact] .figure { display: block; }
+.band[data-compact] .figure > p { display: flex; align-items: baseline; gap: 6px; min-width: 0; height: 24px; }
+.band[data-compact] .figure strong { font: 600 18px/24px var(--font); letter-spacing: -.02em; }
+.band[data-compact] .figure p span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Between the phone and the laptop the drawings leave so the four facts fit, none at the side. */
+@media (min-width: 861px) and (max-width: 1279px) { .band[data-compact] .cell { grid-template-columns: minmax(0, 1fr); padding-inline: 10px; } .band[data-compact] .cell h3 > .mark { display: none; } }
+@media (max-width: 1180px) {
+  .band[data-compact] { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); overflow-x: auto; scrollbar-width: none; }
+  .band[data-compact] .cell.cell { grid-column: auto; border-top: 0; }
+  .band[data-compact] .cell + .cell { border-left: 1px solid var(--line-soft); }
+}

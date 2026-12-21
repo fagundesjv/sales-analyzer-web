@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import {Button,ChartCard,Input,Select} from '@content-ventures/design-system/v3';
 import {Download} from 'lucide-react';
-import {brl,monthLabel} from '../../../lib/internal-console-rules.mjs';
+import {brl} from '../../../lib/internal-console-rules.mjs';
 import {financeExport} from '../../../lib/finance-export.mjs';
 import css from './console.module.css';
 
@@ -20,17 +20,14 @@ export function FinanceExport({current}){
  const categories=source==='entries'?[['paid','Confirmados'],['expected','Previstos'],['void','Cancelados'],['revenue','Receitas'],['expense','Despesas']]:
   [['actual','Confirmados'],['estimate','Estimativas'],['missing','Pendentes'],...(source==='services'?[]:[['credit','Créditos']])];
  const report=financeExport(current,source,{q,status});
- return <ChartCard titleAs="h2" title="Exportar CSV" description={'Selecione uma origem de '+monthLabel(current.month)+'. A soma considera os valores em reais de cada linha, inclusive créditos.'}
-  footer="A soma das linhas inclui todas as situações selecionadas. Ela pode diferir do saldo de caixa e de um fechamento arredondado só no total.">
+ return <ChartCard titleAs="h2" title="Exportar CSV">
   <div className={css.form}>
    <div className={css.toolbar}>
-    <label>Origem<Select label="Origem do CSV" value={source} onChange={v=>{choose(v);filter('all');search('');}} options={options}/></label>
-    <label>Filtro<Select label="Filtro do CSV" value={status} onChange={filter} options={[{value:'all',label:'Todos'},...categories.map(([value,label])=>({value,label}))]}/></label>
-    <label>Buscar no CSV<Input value={q} onChange={e=>search(e.target.value)} placeholder="Descrição ou serviço"/></label>
-   </div>
-   <div className={css.toolbar}>
-    <span role="status">{report.count} {report.count===1?'linha':'linhas'} · {report.count===report.missing?'Sem valor':brl(report.total)}{report.missing?' · '+report.missing+' sem valor em reais':''}</span>
-    <Button icon={Download} disabled={!report.count} onClick={()=>download(report)}>Baixar CSV</Button>
+    <Select label="Origem do CSV" value={source} onChange={v=>{choose(v);filter('all');search('');}} options={options}/>
+    <Select label="Filtro do CSV" value={status} onChange={filter} options={[{value:'all',label:'Todos'},...categories.map(([value,label])=>({value,label}))]}/>
+    <Input aria-label="Buscar no CSV" value={q} onChange={e=>search(e.target.value)} placeholder="Buscar"/>
+    <span role="status" className={css.note}>{report.count} {report.count===1?'linha':'linhas'} · {report.count===report.missing?'Sem valor':brl(report.total)}{report.missing?' · '+report.missing+' sem valor em reais':''}</span>
+    <Button variant="secondary" icon={Download} disabled={!report.count} onClick={()=>download(report)}>Baixar CSV</Button>
    </div>
   </div>
  </ChartCard>;

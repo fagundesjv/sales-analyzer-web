@@ -27,7 +27,7 @@ function Correction({path,data,done,close}){
       result=>done(result.emailPending?(result.phoneChanged?"Telefone salvo. ":"")+"O titular deve confirmar o novo e-mail em Meu perfil.":"Telefone salvo.")());
   }
   return <form className={css.dialog} onSubmit={submit}>
-    <p>Esta correção vale para todas as empresas da pessoa. As linhas, os papéis e o histórico serão mantidos.</p>
+    <p>Esta correção vale para todos os clientes da pessoa. As linhas, os papéis e o histórico serão mantidos.</p>
     <Field id="contact-phone" label="Telefone pessoal">{()=><Input id="contact-phone" type="tel" autoComplete="off" maxLength={28}
       value={phone} onChange={change(setPhone)} disabled={action.pending}/>}</Field>
     <Field id="contact-address" label="E-mail de acesso">{()=><Input id="contact-address" type="email" required autoComplete="off" maxLength={254}

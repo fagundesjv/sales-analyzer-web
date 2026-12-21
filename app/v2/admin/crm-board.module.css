@@ -1,0 +1,71 @@
+/* The bar over the sales: the search, the cuts, whose they are. The cuts run sideways when they do not fit, and the bar stays in one line. */
+.bar { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.search { flex: 1 1 150px; min-width: 130px; max-width: 250px; }
+.chips { display: flex; flex: 0 1 auto; align-items: center; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.chips > * { flex: none; flex-wrap: nowrap; }
+.owner { flex: 0 0 170px; margin-left: auto; }
+.archived.archived { height: 30px; padding: 0 11px; }
+.archived.archived[aria-pressed="false"] { color: var(--muted); }
+
+/*
+ * The board closes the page (the `fill` of the DS): every step goes down to the foot of the window, with cards or not, and the cards roll inside it. The width of a step is fixed: the board rolls sideways.
+ * --content-pb is what stays under it: the breath of the page, the frame around it and, on the phone, the bar of areas.
+ */
+:global(.sales-surface [data-part="content"]):has(.board) { padding-bottom: 16px; }
+.board { --content-pb: calc(16px + var(--phone-dock, 0px) + var(--paging, 0px)); }
+:has(> .board):has([data-paging]) .board { --paging: 48px; }
+@media (min-width: 861px) { .board { --content-pb: calc(25px + var(--paging, 0px)); } }
+.lane.lane { --b-500: var(--brand-500); --b-600: var(--brand-600); --blue-dot: var(--brand-500); flex: 0 0 220px; width: 220px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.lane.lane[data-stage="won"] { background: color-mix(in srgb, var(--green-dot) 11%, transparent); }
+/* With or without a total, the first card of every step starts on the same line. */
+.lane > header { align-content: start; min-height: 54px; }
+.empty { margin: 0; padding: 20px 4px; color: var(--muted); font: var(--t-small); text-align: center; }
+.add.add { width: 100%; color: var(--muted); }
+.add.add:hover { color: var(--ink); }
+
+/* A card: who it is, how much, whose and when. What asks for someone has its colour and its button. */
+.card.card { gap: 8px; box-shadow: var(--shadow-xs); }
+.card p { margin: 0; }
+.worth { display: flex; align-items: baseline; gap: 6px; min-width: 0; color: var(--muted); font: var(--t-small); }
+.worth b { color: var(--ink); font: 600 14px/20px var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.worth b[data-none] { color: var(--muted); font: var(--t-small); }
+.worth span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.worth svg { flex: none; align-self: center; color: var(--amber-dot); fill: currentColor; }
+.line { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.line > :last-child { flex: none; }
+.who { display: flex; flex: 1 1 auto !important; align-items: center; gap: 6px; min-width: 0; color: var(--g-700, var(--ink)); font: var(--t-small); }
+.who > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who[data-none] { color: var(--amber-ink); }
+.step { color: var(--muted); font: var(--t-small); }
+.alert { display: flex; align-items: flex-start; gap: 6px; padding: 6px 8px; border-radius: 8px; font: var(--t-small); }
+.alert svg { flex: none; margin-top: 2px; }
+.alert span, .step { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.alert[data-tone="red"] { background: var(--red-bg); color: var(--red-ink); }
+.alert[data-tone="amber"] { background: var(--amber-bg); color: var(--amber-ink); }
+.tags { display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; color: var(--muted); font: var(--t-caption); }
+.act { display: grid; }
+.act > button { width: 100%; }
+/* Out of the chosen cut: in its place, faded, and whole again under the pointer. */
+.card.card[data-dim] { border-color: transparent; box-shadow: none; background: color-mix(in srgb, var(--paper) 55%, transparent) padding-box; }
+.card[data-dim] > * { opacity: .38; transition: opacity var(--dur-2) var(--ease-out); }
+.card[data-dim]:is(:hover, :focus-within, :focus-visible) > * { opacity: 1; }
+
+/* The month, at the top of what was won. */
+.month { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--paper); box-shadow: var(--shadow-xs); }
+.month h4 { margin: 0; color: var(--ink); font: var(--t-body-strong); }
+.month dl { display: grid; gap: 4px; margin: 0; }
+.month dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.month dt { color: var(--muted); font: var(--t-small); }
+.month dd { margin: 0; color: var(--ink); font: 600 14px/21px var(--font); font-variant-numeric: tabular-nums; }
+.month small { color: var(--muted); font: var(--t-caption); }
+.month button { justify-self: start; padding: 0; border: 0; background: none; color: var(--green-ink); font: var(--t-small); text-align: left; cursor: pointer; }
+.month button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.month button:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: 2px; border-radius: 4px; }
+
+/* Until a laptop: the search and whose it is in the first line, the cuts in the second, every one in sight. */
+@media (max-width: 1380px) {
+  .bar { flex-wrap: wrap; row-gap: 4px; }
+  .search { max-width: none; }
+  .chips { flex: 1 1 100%; order: 3; }
+}
+@media (max-width: 600px) { .owner { flex-basis: 150px; } }

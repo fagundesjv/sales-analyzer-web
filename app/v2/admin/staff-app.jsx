@@ -1,6 +1,6 @@
 "use client";
 import {useIntegratedTheme} from "../integrated-theme";
-import {ClientManagement} from "./client-management";
+import {Results} from "./mesa-results";
 import {ClientInvoices} from "./client-invoices";
 import {useEffect, useState} from "react";
 import {Alert, Button, Field, Input, PasswordField, ThemeV3} from "@content-ventures/design-system/v3";
@@ -24,7 +24,8 @@ import {Engine, Processing} from "./engine";
 import {Runs} from "./runs";
 import {InternalCrm} from "./internal-crm";
 import {InternalFinance} from "./internal-finance";
-import {internalAreaAllowed} from "../../../lib/staff-rules.mjs";
+import {mayOpen, sessionAs} from "../../../lib/staff-roles.mjs";
+import {NoSeller, useViewAs} from "./view-as";
 import {Motor} from "./motor";
 
 /** The team shares the access layout, with its own credentials and activation flow. */
@@ -58,14 +59,15 @@ function Door({onSession}) {
 /** Where each address leads: the overview with its results, the accounts in two columns, the users, the Zoe's engine and the settings. */
 function Pages({session, route, onSession}) {
   const here = routeOf(route);
-  if (!internalAreaAllowed(session.staff.role, here.area)) return <NoPermission what="Esta área interna da Sales Analyzer" />;
+  if (session.viewing && !session.staff.id) return <NoSeller />;
+  if (!mayOpen(session.staff.role, route)) return <NoPermission what="Esta área interna da Sales Analyzer" />;
   switch (here.area) {
     case "geral": return here.id === "" ? <Overview session={session} route={route} /> : <NotFound />;
-    case "resultados": return <ClientManagement session={session} route={route} />;
-    case "faturas": return <ClientInvoices session={session} />;
+    case "resultados": return <Results session={session} />;
+    case "faturas": return <ClientInvoices key={route} session={session} route={route} />;
     case "crm": return <InternalCrm session={session} />;
     case "financeiro": return <InternalFinance />;
-    case "contas": return <Accounts session={session} route={route} onSession={onSession} />;
+    case "contas": return <Accounts session={session} route={route} />;
     case "usuarios": return <Users session={session} route={route} />;
     case "zoe": return here.id === "" ? <Engine session={session} route={route} /> : here.id === "processamentos" ? <Processing route={route} /> : here.id === "motor" ? <Motor route={route} /> : <NotFound />;
     case "erros": return here.id === "" ? <Runs route={route} base="erros" attentionOnly /> : <NotFound />;
@@ -78,7 +80,7 @@ function Pages({session, route, onSession}) {
 export function StaffApp() {
   const [session, setSession] = useState(undefined), [route, setRoute] = useState("");
   const [dark, changeTheme] = useIntegratedTheme(), [failed, setFailed] = useState(null), [tries, setTries] = useState(0);
-  const out = useStaffAction(), ending = useStaffAction();
+  const out = useStaffAction(), ending = useStaffAction(), [seen, seeAs] = useViewAs(session), shown = sessionAs(session, seen);
   useEffect(() => {
     const change = () => setRoute(window.location.hash.slice(1));
     change();
@@ -100,10 +102,10 @@ export function StaffApp() {
       {session === undefined ? <div className={css.door}>{failed ? <Failed error={failed} retry={() => setTries(x => x + 1)} /> : <Loading />}</div> :
         session === null ? <Door onSession={setSession} /> :
         factorStep(session) !== "done" ? <SecondFactor session={session} step={factorStep(session)} onSession={setSession} /> :
-        <StaffFrame session={session} route={route} dark={dark} changeTheme={changeTheme} ending={ending}
-          signOut={() => out.run("session", "DELETE", undefined, () => {forgetReasons();setSession(null);})}
+        <StaffFrame session={shown} seen={session.staff.role === "owner" ? {value:seen, change:seeAs} : null} route={route} dark={dark} changeTheme={changeTheme} ending={ending}
+          signOut={() => out.run("session", "DELETE", undefined, () => {forgetReasons();seeAs(null);setSession(null);})}
           onEndSupport={() => ending.run("support", "DELETE", undefined, () => {leaveSupportTab();setSession({...session, support:null});})}>
-          <Pages session={session} route={route} onSession={setSession} /></StaffFrame>}
+          <Pages key={shown.staff.role + shown.staff.id} session={shown} route={route} onSession={setSession} /></StaffFrame>}
     </ThemeV3>
   </ThemeV3>;
 }

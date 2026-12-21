@@ -1,0 +1,73 @@
+/* Who used the platform: one card with what to look for on top, and a list whose rows open right under themselves. */
+.card { container: uso / inline-size; display: grid; min-width: 0; border: 1px solid var(--line); border-radius: var(--r-2xl); background: var(--paper); box-shadow: var(--shadow-xs); }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 18px; }
+.search { flex: 1 1 220px; max-width: 380px; margin-left: auto; }
+.sort { flex: 0 1 210px; }
+.card > :not(.tools, section) { padding: 12px 18px 22px; }
+
+.head, .line { display: grid; align-items: center; gap: 18px; padding: 0 18px; }
+.head { min-height: 32px; border-bottom: 1px solid var(--line-soft, var(--line)); color: var(--muted); font: var(--t-caption); }
+.head span:nth-child(n + 4) { text-align: right; }
+.head[data-kind="pessoas"] span:nth-child(3), .head[data-kind="equipe"] span:nth-child(3) { text-align: right; }
+:is(.head, .rows)[data-kind="empresas"], .rows[data-kind="empresas"] .line { --columns: minmax(200px, 1.3fr) minmax(160px, 1.4fr) minmax(150px, 1fr) 88px 120px 32px; }
+:is(.head, .rows)[data-kind="pessoas"] { --columns: minmax(220px, 1.5fr) minmax(170px, 1.3fr) 130px 100px 130px 32px; }
+:is(.head, .rows)[data-kind="equipe"] { --columns: minmax(200px, 1.4fr) minmax(170px, 1.4fr) repeat(4, minmax(80px, .6fr)); }
+.head, .line { grid-template-columns: var(--columns); }
+.rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.row { min-width: 0; }
+.row + .row { border-top: 1px solid var(--line-soft, var(--line)); }
+.line { min-height: 64px; padding-block: 8px; }
+.line:hover { background: var(--paper-hover); }
+.who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.who > span:last-child { display: grid; min-width: 0; }
+.who :is(a, b) { color: var(--ink); font: 600 14px/20px var(--font); text-decoration: none; overflow-wrap: anywhere; }
+.who a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.line small { overflow: hidden; color: var(--muted); font: var(--t-small); text-overflow: ellipsis; white-space: nowrap; }
+.days { min-width: 0; }
+.line [data-num] { display: grid; justify-items: end; font-variant-numeric: tabular-nums; }
+.line [data-num] b { color: var(--ink); font: var(--t-body); white-space: nowrap; }
+.time { display: grid; gap: 3px; min-width: 0; font-variant-numeric: tabular-nums; }
+.time > b { color: var(--ink); font: 600 14px/18px var(--font); white-space: nowrap; }
+.time > i { display: block; height: 6px; overflow: hidden; border-radius: 3px; background: var(--g-100); }
+.time > i > i { display: block; height: 100%; border-radius: 3px; background: color-mix(in srgb, var(--teal-dot) 42%, var(--paper)); }
+.time > i > i[data-plain], .time > i > i > i { display: block; height: 100%; background: var(--teal-dot); }
+.more { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 9px; background: none; color: var(--icon-rest, var(--muted)); cursor: pointer; }
+.more:hover { background: var(--g-100); color: var(--ink); }
+.more:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: 1px; }
+.more svg { transition: transform var(--dur-2) var(--ease-out); }
+.more[aria-expanded="true"] svg { transform: rotate(180deg); }
+.inside { padding: 4px 18px 20px 64px; }
+.rounds { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.rounds li { display: grid; grid-template-columns: 110px minmax(120px, 1fr) minmax(140px, 1fr) 150px; align-items: center; gap: 16px; min-height: 40px; color: var(--ink); font: var(--t-small); }
+.rounds .time { grid-template-columns: 72px minmax(0, 1fr); align-items: center; }
+.rounds .time small { display: none; }
+.rounds li > small { color: var(--muted); text-align: right; }
+.none, .foot { margin: 0; color: var(--muted); font: var(--t-small); }
+.foot { padding: 10px 18px 16px; border-top: 1px solid var(--line-soft, var(--line)); }
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 8px 18px; border-top: 1px solid var(--line-soft, var(--line)); color: var(--muted); font: var(--t-small); }
+.pager > span:last-child:not(:first-child) { display: inline-flex; gap: 8px; }
+
+/* The width of the card, not of the window: with the menu open on a tablet the six columns still fit, and below that each line becomes a block. */
+@container uso (max-width: 900px) {
+  .inside { padding-left: 18px; }
+  .head, .line { gap: 12px; }
+  :is(.head, .rows)[data-kind="empresas"], .rows[data-kind="empresas"] .line { --columns: minmax(150px, 1.3fr) minmax(110px, 1.2fr) minmax(110px, 1fr) 78px 104px 32px; }
+  :is(.head, .rows)[data-kind="pessoas"] { --columns: minmax(160px, 1.5fr) minmax(110px, 1.1fr) 100px 78px 104px 32px; }
+  :is(.head, .rows)[data-kind="equipe"] { --columns: minmax(140px, 1.4fr) minmax(110px, 1.2fr) repeat(4, minmax(64px, .6fr)); }
+}
+@container uso (max-width: 680px) {
+  .search { flex-basis: 100%; max-width: none; margin: 0; order: 3; }
+  .sort { flex: 1 1 100%; order: 4; }
+  .head { display: none; }
+  .tools { padding: 12px 14px; border-bottom: 1px solid var(--line-soft, var(--line)); }
+  .rows[data-kind] .line { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; padding: 12px 14px; }
+  .rows:not([data-kind="equipe"]) .more { grid-column: 2; grid-row: 1; width: 40px; height: 40px; margin: -4px -8px -4px 0; }
+  .rows .line > :is(.days, .time) { grid-column: 1 / -1; }
+  .rows[data-kind="empresas"] .line > [data-num], .rows[data-kind="pessoas"] .line > [data-num] { display: none; }
+  .rows[data-kind="equipe"] .line > [data-num] { grid-column: 1 / -1; display: flex; justify-content: space-between; justify-items: stretch; }
+  .rows[data-kind="equipe"] .line > [data-num]::before { content: attr(data-label); color: var(--muted); font: var(--t-small); }
+  .rows[data-kind="equipe"] .line > .who { grid-column: 1 / -1; }
+  .inside { padding: 0 14px 16px; }
+  .rounds li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 8px 0; }
+  .rounds .time { grid-column: 1 / -1; }
+}

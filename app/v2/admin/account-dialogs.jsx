@@ -1,11 +1,13 @@
 "use client";
 import {useEffect, useState} from "react";
-import {Alert, Badge, Field, Input, NumberField, Select} from "@content-ventures/design-system/v3";
+import {Alert, Field, Input, NumberField, Segmented, Select} from "@content-ventures/design-system/v3";
 import {ResponsiveDialog} from "../../../src/ui/os/responsive-dialog";
 import {useStaffAction, useStaffRead} from "../../../lib/staff-client";
-import {can, placeAddress, plural, proposedLastDay, supportPlaces, supportReasons, today, whenAgo} from "../../../lib/staff-rules.mjs";
+import {can, placeAddress, plural, proposedLastDay, supportReasons, today, whenAgo} from "../../../lib/staff-rules.mjs";
+import {whatsappLink} from "../../../lib/hoje-rules.mjs";
 import {enterSupportTab, recallReason, rememberReason} from "../../../lib/support-mode";
 import css from "./staff.module.css";
+import {DayField} from "./day-field";
 import {Buttons, Failed, Loading, Why} from "./parts";
 
 /** Someone else changed the account while the person looked: say so, and read it again so the next try is on the new version. */
@@ -36,9 +38,9 @@ export function ReleaseDialog({file, close, done, reload}) {
   return <ResponsiveDialog open size="sm" title={renewing ? "Renovar" : "Liberar"} onClose={close}>
     <form className={css.dialog} onSubmit={event => {event.preventDefault();
       action.run("companies/" + company.id + "/payments", "POST", {access, lastDay, reason:reason.trim(), version:company.version, ...(note.trim() ? {note:note.trim()} : {})}, done);}}>
-      {asked && <p>A empresa pediu {plural(asked.access, "acesso", "acessos")} {whenAgo(asked.requestedAt)}. Liberar fecha o pedido.</p>}
+      {asked && <p>O cliente pediu {plural(asked.access, "acesso", "acessos")} {whenAgo(asked.requestedAt)}. Liberar fecha o pedido.</p>}
       <Field id="rel-access" label="Acessos">{() => <NumberField id="rel-access" value={access} onChange={setAccess} min={1} max={10000} stepper fit />}</Field>
-      <Field id="rel-day" label="Último dia">{() => <Input id="rel-day" type="date" value={lastDay} min={today()} onChange={e => setLastDay(e.target.value)} required />}</Field>
+      <DayField id="rel-day" label="Último dia" value={lastDay} min={today()} onChange={setLastDay} />
       <Why value={reason} onChange={setReason} id="rel-why" />
       <Field id="rel-note" label="Nota (opcional)">{() => <Input id="rel-note" value={note} maxLength={200} onChange={e => setNote(e.target.value)} autoComplete="off" />}</Field>
       {action.error && <Alert tone="danger" role="alert" compact>{action.error}</Alert>}
@@ -51,10 +53,10 @@ export function ManagerDialog({file, close, done}) {
   const read = useStaffRead("team/managers"), action = useStaffAction(), {company} = file;
   const [value, setValue] = useState(company.accountManager?.id ?? "");
   const options = [{value:"", label:"Ninguém"}, ...(read.data?.items ?? []).map(x => ({value:x.id, label:x.name}))];
-  return <ResponsiveDialog open size="sm" title="Quem cuida" onClose={close}>
+  return <ResponsiveDialog open size="sm" title="Responsável" description={company.name} onClose={close}>
     <form className={css.dialog} onSubmit={event => {event.preventDefault();action.run("companies/" + company.id, "PATCH", {accountManagerId:value || null}, done);}}>
       {!read.data && !read.error ? <Loading /> : read.error ? <Failed error={read.error} retry={read.retry} /> :
-        <label>Quem cuida desta empresa<Select label="Quem cuida desta empresa" value={value} options={options} onChange={setValue} /></label>}
+        <label>Quem atende este cliente<Select label="Quem atende este cliente" value={value} options={options} onChange={setValue} /></label>}
       {action.error && <Alert tone="danger" role="alert" compact>{action.error}</Alert>}
       <Buttons pending={action.pending} disabled={!read.data || value === (company.accountManager?.id ?? "")} submit="Salvar" close={close} />
     </form>
@@ -62,43 +64,40 @@ export function ManagerDialog({file, close, done}) {
 }
 
 /**
- * "Entrar como cliente", as the V1's dialog: the four places as chips (connect the WhatsApp, set up the Zoe, see a conversation, help in the portal), each with the reason it
- * suggests, the reason itself, and as whom and whether to only look or to operate. The reason is always asked and always recorded (the one given before for this account comes
- * back, so the second look does not retype it); the API answers where to go and the page only follows it.
+ * The way into the customer's product, in four short lines and no paragraph: as whom, where it opens, whether to only look or to edit, and the reason. The place suggests the
+ * reason, which is always asked and always recorded (the one given before for this account comes back, so the second look does not retype it); the API answers where to go and
+ * the page only follows it.
  */
 export function SupportDialog({file, role, close, preset = null}) {
-  const conversation = preset?.conversation ?? null, remembered = recallReason(file.company.id);
-  const people = file.people, [personId, setPersonId] = useState(people.find(x => x.role === "manager")?.id ?? people[0]?.id ?? "");
-  const person = people.find(x => x.id === personId), [mode, setMode] = useState(can(role, "operate") ? "operate" : "inspect"), [place, setPlace] = useState(preset?.place ?? "inicio");
-  const [view, setView] = useState(people.find(x => x.id === personId)?.role ?? "manager");
-  const visiblePeople = people.filter(x => x.role === view), roleLabel = view === "manager" ? "Dono / gestor" : "Vendedor";
-  const [reason, setReason] = useState(() => remembered ?? supportReasons[preset?.place ?? "inicio"]), [touched, setTouched] = useState(Boolean(remembered));
-  const action = useStaffAction();
-  const why = !can(role, "operate") ? "O seu papel só permite olhar." : null;
-  const operating = !why && mode === "operate", places = supportPlaces.filter(x => x.value !== "conversa" || conversation);
-  const ready = personId && reason.trim().length >= 5 && reason.trim().length <= 240;
-  const choose = value => {setPlace(value);if (!touched) setReason(supportReasons[value]);};
-  return <ResponsiveDialog open size="sm" title={"Abrir dashboard de " + file.company.name} description="Escolha a conta do dono ou de um vendedor. As alterações ficam registradas com seu acesso de suporte e o motivo." onClose={close}>
+  // Where it opens is what was clicked (the account, its WhatsApp, the conversation): the dialog does not ask it again.
+  const place = preset?.place ?? "inicio", operates = can(role, "operate");
+  const people = [...file.people].sort((a, b) => Number(b.role === "manager") - Number(a.role === "manager"));
+  const [personId, setPersonId] = useState((people.find(x => x.id === preset?.personId) ?? people[0])?.id ?? ""), [mode, setMode] = useState(operates ? "operate" : "inspect");
+  const [reason, setReason] = useState(() => recallReason(file.company.id) ?? supportReasons[place]);
+  const action = useStaffAction(), ready = personId && reason.trim().length >= 5 && reason.trim().length <= 240;
+  return <ResponsiveDialog open size="sm" title={"Entrar em " + file.company.name} onClose={close}>
     <form className={css.dialog} onSubmit={event => {event.preventDefault();
-      action.run("support", "POST", {companyId:file.company.id, personId, mode:operating ? "operate" : "inspect", reason:reason.trim(), destination:place, ...(place === "conversa" ? {conversationId:conversation.id} : {})}, made => {
+      action.run("support", "POST", {companyId:file.company.id, personId, mode, reason:reason.trim(), destination:place, ...(place === "conversa" ? {conversationId:preset.conversation.id} : {})}, made => {
         rememberReason(file.company.id, reason.trim());enterSupportTab("/dashboard#contas/" + file.company.id);window.location.assign(placeAddress(made.destination));});}}>
-      <div className={css.chips} role="group" aria-label="Para quê">
-        {places.map(item => <button key={item.value} type="button" className={css.chip} aria-pressed={place === item.value} onClick={() => choose(item.value)}>{item.label}</button>)}
-      </div>
-      <Why value={reason} onChange={value => {setReason(value);setTouched(true);}} min={5} max={240} id="sup-why" label="Motivo do atendimento" />
-      <p className={css.muted}>{place === "conversa" && conversation ? "Abre direto na conversa com " + conversation.contact + "." : "Não inclua senha ou informação sensível."}</p>
-      <div className={css.chips} role="group" aria-label="Visões da conta">
-        {[{role:"manager",label:"Dono / gestores"},{role:"seller",label:"Vendedores"}].map(item => <button key={item.role} type="button" className={css.chip}
-          disabled={!people.some(x => x.role === item.role)} aria-pressed={view === item.role} onClick={() => {setView(item.role);setPersonId(people.find(x => x.role === item.role)?.id ?? "");}}>{item.label}</button>)}
-      </div>
-      <label>Ver como<Select label="Ver como" value={personId} options={visiblePeople.map(x => ({value:x.id, label:x.name + " · " + roleLabel}))} onChange={setPersonId} /></label>
-      <p><Badge>{roleLabel}</Badge>{operating && " · Gestão completa da empresa"}</p>
-      <fieldset className={css.choices}><legend>Como entrar</legend>
-        <label className={css.choice}><input type="radio" name="mode" checked={!operating} onChange={() => setMode("inspect")} /><span>Só olhar <small>Vê o que a pessoa vê, sem mudar nada.</small></span></label>
-        <label className={css.choice}><input type="radio" name="mode" checked={operating} disabled={!!why} onChange={() => setMode("operate")} /><span>Operar <small>{why ?? "Edita, atende e gerencia a empresa, inclusive na visão do vendedor."}</small></span></label>
-      </fieldset>
-      {action.error && <Alert tone="danger" role="alert" compact>{action.code === "not_found" && place === "conversa" ? "Essa conversa não está visível para essa pessoa." : action.error}</Alert>}
+      <Field id="sup-who" label="Entrar como">{() => <Select id="sup-who" label="Entrar como" value={personId} onChange={setPersonId} searchable={people.length > 8} autoFocus
+        options={people.map(x => ({value:x.id, label:x.name + " · " + (x.role === "manager" ? "Gestor" : "Vendedor")}))} />}</Field>
+      <Field label="Acesso">{() => <Segmented full label="Acesso" value={mode} onChange={setMode}
+        options={[{value:"inspect", label:"Só olhar"}, {value:"operate", label:"Pode editar", disabled:!operates, disabledReason:"O seu papel só permite olhar."}]} />}</Field>
+      <Why value={reason} onChange={setReason} min={5} max={240} id="sup-why" placeholder="Sem senhas nem dados pessoais" />
+      {action.error && <Alert tone="danger" role="alert" compact>{action.code === "not_found" && place === "conversa" ? "Essa pessoa não vê essa conversa. Escolha outra em Entrar como." : action.error}</Alert>}
       <Buttons pending={action.pending} disabled={!ready} submit="Entrar" close={close} />
+    </form>
+  </ResponsiveDialog>;
+}
+
+/** The phone of who answers for the client, asked where it is missing, so the next click already calls. */
+export function PhoneDialog({file, close, done}) {
+  const {company, contact, openingPhone} = file, action = useStaffAction(), [phone, setPhone] = useState(contact?.phone ?? openingPhone ?? ""), ready = whatsappLink(phone) !== null;
+  return <ResponsiveDialog open size="sm" title="Telefone do cliente" description={company.name} onClose={close}>
+    <form className={css.dialog} onSubmit={event => {event.preventDefault();action.run("companies/" + company.id, "PATCH", contact ? {contact:{personId:contact.personId, phone:phone.trim()}} : {phone:phone.trim()}, done);}}>
+      <Field id="contact-phone" label={contact ? "WhatsApp de " + contact.name + ", com DDD" : "WhatsApp com DDD"}>{() => <Input id="contact-phone" type="tel" autoFocus value={phone} onChange={e => setPhone(e.target.value)} required maxLength={40} autoComplete="off" placeholder="(87) 99999-9999" />}</Field>
+      {action.error && <Alert tone="danger" role="alert" compact>{action.error}</Alert>}
+      <Buttons pending={action.pending} disabled={!ready} submit="Salvar" close={close} />
     </form>
   </ResponsiveDialog>;
 }
@@ -110,7 +109,7 @@ export function EditDialog({file, close, done}) {
   const patch = {...(name.trim() !== company.name ? {name:name.trim()} : {}), ...(personId && (personId !== contact?.personId || !contact?.chosen || contactName.trim() !== (contact?.chosen ? contact.name : "") || phone.trim() !== (contact?.phone ?? ""))
     ? {contact:{personId, ...(contactName.trim() ? {name:contactName.trim()} : {}), ...(phone.trim() ? {phone:phone.trim()} : {})}} : {})};
   const ready = name.trim().length >= 2 && Object.keys(patch).length > 0 && (!patch.contact || ((!patch.contact.phone || patch.contact.phone.length >= 8) && (!patch.contact.name || patch.contact.name.length >= 2)));
-  return <ResponsiveDialog open size="sm" title="Dados da empresa" onClose={close}>
+  return <ResponsiveDialog open size="sm" title="Dados do cliente" onClose={close}>
     <form className={css.dialog} onSubmit={event => {event.preventDefault();action.run("companies/" + company.id, "PATCH", patch, done);}}>
       <Field id="co-name" label="Nome da empresa">{() => <Input id="co-name" value={name} onChange={e => setName(e.target.value)} required minLength={2} maxLength={160} autoComplete="off" />}</Field>
       <label>Pessoa de contato<Select label="Pessoa de contato" value={personId} options={people.map(x => ({value:x.id, label:x.name + " · " + (x.role === "manager" ? "gestor" : "vendedor")}))} onChange={setPersonId} /></label>
@@ -126,7 +125,7 @@ export function EditDialog({file, close, done}) {
 /** Invitations of the company: the code goes only to the person's e-mail, and the team never sees it. */
 export function InviteDialog({company, close, done}) {
   const action = useStaffAction(), [role, setRole] = useState("seller"), [email, setEmail] = useState("");
-  return <ResponsiveDialog open size="sm" title="Convidar para a empresa" onClose={close}>
+  return <ResponsiveDialog open size="sm" title="Convidar para o cliente" onClose={close}>
     <form className={css.dialog} onSubmit={event => {event.preventDefault();action.run("companies/" + company.id + "/invitations", "POST", {email:email.trim().toLowerCase(), role}, done);}}>
       <Field id="inv-email" label="E-mail">{() => <Input id="inv-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required maxLength={254} autoComplete="off" autoCapitalize="none" spellCheck={false} />}</Field>
       <label>Papel<Select label="Papel" value={role} options={[{value:"seller", label:"Vendedor"}, {value:"manager", label:"Gestor"}]} onChange={setRole} /></label>
@@ -137,8 +136,8 @@ export function InviteDialog({company, close, done}) {
   </ResponsiveDialog>;
 }
 export const statusWords = {
-  suspend:{title:"Suspender", intro:"A empresa fica sem acesso até ser reativada. O suporte também deixa de entrar.", log:"Suspender"},
-  unsuspend:{title:"Reativar", intro:"A empresa volta a ter acesso.", log:"Reativar"},
-  exempt:{title:"Isentar", intro:"A empresa deixa de ter prazo e de pedir liberação.", log:"Isentar"},
-  unexempt:{title:"Tirar a isenção", intro:"A empresa volta a seguir o prazo.", log:"Tirar a isenção"},
+  suspend:{title:"Suspender", intro:"O cliente fica sem acesso até ser reativada. O suporte também deixa de entrar.", log:"Suspender"},
+  unsuspend:{title:"Reativar", intro:"O cliente volta a ter acesso.", log:"Reativar"},
+  exempt:{title:"Isentar", intro:"O cliente deixa de ter prazo e de pedir liberação.", log:"Isentar"},
+  unexempt:{title:"Tirar a isenção", intro:"O cliente volta a seguir o prazo.", log:"Tirar a isenção"},
 };

@@ -5,7 +5,7 @@ import {runProgress} from '../lib/run-progress-rules.mjs';
 const target={progressPercent:66.67,status:'tracking',eligible:false,gainCents:'100000',targetCents:'150000',remainingCents:'50000'};
 test('return indicators retain overachievement, unconfigured targets and exact remaining values',()=>{
  const waiting=targetVisual(target);assert.equal(waiting.tone,'amber');assert.equal(waiting.value,'66,67%');assert.equal(waiting.arc,33.335);assert.match(waiting.caption,/500,00/);assert.equal(waiting.detail,'33,33% restante');
- const reached=targetVisual({...target,progressPercent:133.33,eligible:true,remainingCents:'0'});assert.equal(reached.value,'133,33%');assert.equal(reached.arc,50);assert.equal(reached.tone,'green');assert.equal(reached.caption,'Pronta para cobrar');
+ const reached=targetVisual({...target,progressPercent:133.33,eligible:true,remainingCents:'0'});assert.equal(reached.value,'133,33%');assert.equal(reached.arc,50);assert.equal(reached.tone,'green');assert.equal(reached.caption,'Falta cobrar');
  assert.equal(targetVisual(null).value,'—');assert.equal(targetVisual({...target,progressPercent:0}).value,'0%');
  assert.equal(targetVisual({...target,status:'void'}).tone,'gray');assert.equal(targetVisual({...target,status:'paid'}).caption,'Recebido');
 });

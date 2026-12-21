@@ -2,5 +2,12 @@
 .money{font-variant-numeric:tabular-nums;white-space:nowrap}
 .money[data-due]{color:var(--amber-ink);font-weight:600}
 .money[data-zero]{color:var(--muted)}
-.received{display:grid;justify-items:end;gap:var(--s-2);width:96px;margin-inline-start:auto;color:var(--muted);font-variant-numeric:tabular-nums}
-.received[data-positive]>span{color:var(--green-ink);font-weight:600}
+/* What came in, as a bar over the whole of the invoice. */
+.received{display:grid;gap:5px;width:224px;max-width:100%;color:var(--muted);font:var(--t-caption);font-variant-numeric:tabular-nums}
+.received b{color:var(--ink);font-weight:600}.received[data-positive] b{color:var(--green-ink)}
+.who{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
+.who small{flex-basis:100%;margin:-6px 0 0 44px;color:var(--muted);font:var(--t-caption)}
+
+.kind{margin-inline-start:-10px}
+.kind small{margin-inline-start:6px;color:var(--muted);font:var(--t-small)}
+.state{display:grid;justify-items:start;gap:2px}.state small{color:var(--muted);font:var(--t-small)}.state small[data-late]{color:var(--red-ink);font-weight:600}

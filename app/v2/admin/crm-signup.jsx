@@ -1,9 +1,11 @@
 "use client";
 import {useState} from 'react';
-import {Button,Input} from '@content-ventures/design-system/v3';
+import {Alert,Button,Input} from '@content-ventures/design-system/v3';
 import {Link2} from 'lucide-react';
+import {Menu} from '../../../src/ui/os/menu';
 import css from './crm.module.css';
 
+/** The sign-up links a seller hands out, in a button of the page: the lead comes to the one who copied, or is dealt among the sellers. */
 export function SignupLinks({signupRef}){
  const [copied,setCopied]=useState(''),[manual,setManual]=useState('');
  if(!signupRef)return null;
@@ -14,12 +16,6 @@ export function SignupLinks({signupRef}){
   try{await navigator.clipboard.writeText(link.href);setCopied(personal?'Link individual copiado.':'Link geral copiado.');}
   catch{setManual(link.href);}
  }
- return <div className={css.section}>
-  <div className={css.actions}>
-   <Button variant="secondary" size="sm" icon={Link2} onClick={()=>copy(true)}>Copiar meu link de cadastro</Button>
-   <Button variant="secondary" size="sm" onClick={()=>copy(false)}>Copiar link geral</Button>
-   <span role="status" className={css.muted}>{copied||'Seu link traz o lead para você. O geral distribui entre vendedores ativos. Sem vendedores, o lead fica sem responsável.'}</span>
-  </div>
-  {manual&&<label>Copie o endereço de cadastro<Input readOnly value={manual} onFocus={e=>e.target.select()} /></label>}
- </div>;
+ return <><Menu label="Links de cadastro" side="bottom" width={260} sections={[{items:[{label:'Copiar meu link de cadastro',icon:Link2,onSelect:()=>copy(true)},{label:'Copiar link geral',icon:Link2,onSelect:()=>copy(false)}]}]} trigger={trigger=><Button variant="secondary" icon={Link2} {...trigger}>Links de cadastro</Button>} />
+  {(copied||manual)&&<div className={css.corner}><Alert tone={manual?'info':'success'} compact onDismiss={()=>{setCopied('');setManual('');}}>{manual?<label>Copie o endereço de cadastro<Input readOnly value={manual} onFocus={e=>e.target.select()} /></label>:<span role="status">{copied}</span>}</Alert></div>}</>;
 }

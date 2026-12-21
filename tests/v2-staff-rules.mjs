@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {actionText, addDays, newestFirst, can, centsText, companiesQuery, dollars, factorRefusal, factorStep, filtersFromHash, hashOfFilters, hashOfPeople, holdText, milliseconds, notMeasured, orNotMeasured, peopleFromHash, peopleQuery, proposedLastDay, refusalText, reserveWarning, secretGroups, seconds, stateText, supportBar, valueText, whenAgo} from "../lib/staff-rules.mjs";
+import {actionText, actorText, addDays, auditText, newestFirst, can, centsText, companiesQuery, dollars, factorRefusal, factorStep, filtersFromHash, hashOfFilters, hashOfPeople, holdText, milliseconds, notMeasured, orNotMeasured, peopleFromHash, peopleQuery, proposedLastDay, refusalText, reserveWarning, roles, secretGroups, seconds, stateText, supportBar, valueText, whenAgo} from "../lib/staff-rules.mjs";
 import {badgeOf, compactMoney, deskInitials, deskWait, fullMoney, inboxOrders, inboxTabs, moreFilters, readingLabels, riskCauseWords, scopeOf, summaryOf, wavesOf} from "../lib/desk-rules.mjs";
-import {accountsHash, cadastroHash, accountTab, deskFamily, deskQuery, deskViews, defaultView, engineProblems, issueTone, needs, needsByAccount, overText, paceStatusText, placeAddress, problemsOf, routeOf, stageText, tierTone, usersHash, viewOf, waitText, weekdayName} from "../lib/staff-rules.mjs";
+import {accountsHash, accountTab, deskQuery, deskViews, defaultView, engineProblems, issueTone, needs, needsByAccount, overText, paceStatusText, placeAddress, problemsOf, routeOf, stageText, tierTone, usersHash, viewOf, waitText, weekdayName} from "../lib/staff-rules.mjs";
 
 test("who may do what follows the table of roles", () => {
   assert.deepEqual(["see", "operate", "money", "exempt", "team"].map(x => can("owner", x)), [true, true, true, true, true]);
@@ -26,14 +26,14 @@ test("the filters live in the address and come back from it", () => {
   assert.equal(filtersFromHash("empresas?situacao=drop table").situation, "todas");
 });
 test("a state reads as a word and the days that matter", () => {
-  assert.deepEqual(stateText({situation:"invoiced", daysLeft:24}), {tone:"green", word:"Faturada", detail:"24 dias"});
+  assert.deepEqual(stateText({situation:"invoiced", daysLeft:24}), {tone:"green", word:"Faturado", detail:"24 dias"});
   assert.equal(stateText({situation:"invoiced", daysLeft:1}).detail, "1 dia");
   assert.equal(stateText({situation:"invoiced", daysLeft:0}).detail, "vence hoje");
-  assert.deepEqual(stateText({situation:"expired", daysLeft:-6}), {tone:"red", word:"Vencida", detail:"há 6 dias"});
+  assert.deepEqual(stateText({situation:"expired", daysLeft:-6}), {tone:"red", word:"Vencido", detail:"há 6 dias"});
   assert.equal(stateText({situation:"trial", daysLeft:5}).detail, "5 dias");
   assert.equal(stateText({situation:"trial", daysLeft:0}).detail, "termina hoje");
   assert.equal(stateText({situation:"setup", daysLeft:7}).word, "Sem WhatsApp");
-  for (const [situation, word] of [["paused", "Pausada"], ["suspended", "Suspensa"], ["exempt", "Isenta"]]) assert.equal(stateText({situation, daysLeft:null}).word, word);
+  for (const [situation, word] of [["paused", "Pausado"], ["suspended", "Suspenso"], ["exempt", "Isento"]]) assert.equal(stateText({situation, daysLeft:null}).word, word);
 });
 test("the AI spend comes in millionths of a dollar", () => {
   assert.equal(dollars("12400000"), "US$ 12,40");
@@ -73,7 +73,7 @@ test("every refusal of the contract has its words, and the lock says in minutes"
     assert.match(refusalText({code}), /\S/u), assert.notEqual(refusalText({code, message:"texto da API"}), "texto da API", code);
   assert.equal(refusalText({code:"too_many_attempts", retryAfterSeconds:600}), "Muitas tentativas. Tente de novo em 10 min.");
   assert.equal(refusalText({code:"too_many_attempts", retryAfterSeconds:61}), "Muitas tentativas. Tente de novo em 2 min.");
-  assert.equal(refusalText({code:"stale_account"}), "A conta mudou enquanto você olhava.");
+  assert.equal(refusalText({code:"stale_account"}), "O cliente mudou enquanto você olhava.");
   assert.equal(refusalText({code:"desconhecido", message:"Do servidor."}), "Do servidor.");
 });
 test("an action of the audit that the page does not know is shown as it came, not hidden", () => {
@@ -118,12 +118,12 @@ test("the engine: why a reading waits, in words", () => {
   assert.equal(holdText("line_without_member"), "Linha sem ninguém atendendo");
   for (const code of ["setup", "trial_limit", "line_number_unknown", "paywall", "canceled", "suspended"]) assert.notEqual(holdText(code), code);
   assert.equal(holdText("algo_novo"), "Algo novo", "o que a página não conhece aparece como veio");
-  assert.equal(actionText("member_role"), "Mudou o papel de uma pessoa na empresa");
+  assert.equal(actionText("member_role"), "Mudou o papel de uma pessoa no cliente");
   assert.equal(actionText("factor_reset"), "Trocou o segundo fator de uma pessoa da equipe");
 });
 test("the new refusals have their words", () => {
   for (const code of ["second_factor_required", "factor_exists", "last_manager", "seat_unavailable", "signup_unset"]) assert.notEqual(refusalText({code, message:"texto da API"}), "texto da API", code);
-  assert.equal(refusalText({code:"last_manager"}), "É o único gestor da empresa que pode entrar. Convide outro antes.");
+  assert.equal(refusalText({code:"last_manager"}), "É o único gestor do cliente que pode entrar. Convide outro antes.");
   assert.equal(refusalText({code:"already_so"}), "Já está assim.");
 });
 
@@ -131,13 +131,11 @@ test("the address leads to an area, an account and a tab, and keeps the cut and 
   assert.deepEqual({...routeOf(""), params:routeOf("").params.toString()}, {area:"geral", id:"", tab:"", params:""});
   const route = routeOf("contas/abc/uso?corte=testes&q=aurora");
   assert.deepEqual([route.area, route.id, route.tab, route.params.get("corte"), route.params.get("q")], ["contas", "abc", "uso", "testes", "aurora"]);
-  assert.equal(accountTab("uso"), "uso");assert.equal(accountTab("ritmo"), "ritmo");assert.equal(accountTab("qualquer"), "resumo");assert.equal(accountTab(""), "resumo");
+  assert.equal(accountTab("uso"), "uso");assert.equal(accountTab("ritmo"), "ritmo");assert.equal(accountTab("conversas"), "conversas");assert.equal(accountTab("qualquer"), "resumo");assert.equal(accountTab(""), "resumo");
   assert.equal(accountsHash({view:"todas"}, "owner"), "contas", "a vista de sempre não entra no endereço");assert.equal(accountsHash({view:"operacao"}, "owner"), "contas?vista=operacao");
   assert.equal(accountsHash({view:"minha"}, "owner"), "contas?vista=minha");assert.equal(accountsHash({view:"minha"}, "account_manager"), "contas");
-  assert.equal(accountsHash({id:"abc", view:"operacao", q:" urgente "}, "owner"), "contas/abc?vista=operacao&q=urgente", "a conta sozinha é a mesa");
-  assert.equal(accountsHash({id:"abc", tab:"resumo", view:"operacao"}, "owner"), "contas/abc/resumo?vista=operacao", "a aba da ficha é sempre dita");
-  assert.equal(cadastroHash({}, "owner"), "contas/cadastro");assert.equal(cadastroHash({view:"operacao", q:"x"}, "owner"), "contas/cadastro?vista=operacao&q=x");
-  assert.equal(cadastroHash({id:"abc"}, "owner"), "contas/abc/resumo", "a ficha abre no resumo");assert.equal(cadastroHash({id:"abc", tab:"uso"}, "owner"), "contas/abc/uso");
+  assert.equal(accountsHash({id:"abc", view:"operacao", q:" urgente "}, "owner"), "contas/abc?vista=operacao&q=urgente", "o cliente sozinha é o resumo dela");
+  assert.equal(accountsHash({id:"abc", tab:"resumo", view:"operacao"}, "owner"), "contas/abc/resumo?vista=operacao");
   assert.equal(accountsHash({id:"abc", tab:"uso", view:"todas"}, "owner"), "contas/abc/uso");
   assert.equal(accountsHash({view:"todas", order:"az"}, "owner"), "contas?ordem=az");assert.equal(accountsHash({view:"todas", order:"gravidade"}, "owner"), "contas", "a ordem de sempre não entra no endereço");
   assert.equal(usersHash({}), "usuarios");assert.equal(usersHash({id:"p1", q:" ana ", role:"seller", suspended:true}), "usuarios/p1?q=ana&papel=seller&suspensas=1");
@@ -148,7 +146,7 @@ test("what an account needs, the most serious first, each with the right action"
   const all = problemsOf({...base, situation:"expired", daysLeft:-6, over:true, inUse:6, lines:{connected:1, total:2}, ai:{spentMicros:"48000000", limitMicros:"50000000"}, request:{state:"open", access:6, requestedAt:"2026-11-24T10:00:00Z"}});
   assert.deepEqual(all.map(x => x.kind), ["request", "expired", "lines", "over", "ai"]);
   assert.deepEqual(all.map(x => x.action.label), ["Liberar", "Renovar", "Reconectar", "Ver uso", "Ver uso"]);
-  assert.equal(all[0].text, "Pediu liberação de 6 acessos");assert.equal(all[1].text, "Vencida há 6 dias");assert.equal(all[2].text, "1 WhatsApp desconectado");
+  assert.equal(all[0].text, "Pediu liberação de 6 acessos");assert.equal(all[1].text, "Vencido há 6 dias");assert.equal(all[2].text, "1 WhatsApp desconectado");
   assert.equal(all[3].text, "Acima do contratado: 6 em uso, de 5 contratados");assert.equal(all[4].text, "IA em 96% do limite do mês");
   assert.equal(all[2].action.hash, "#contas/1/whatsapps");assert.equal(all[3].action.hash, "#contas/1/plano");assert.equal(all[4].action.hash, "#contas/1/uso");
   assert.deepEqual(problemsOf({...base, request:{state:"declined", access:2}}), [], "pedido fechado não conta");
@@ -193,18 +191,11 @@ test("one line per account: the problem that settles the most, and the others be
 
 
 test("the desk: who looks after accounts opens on theirs, the others on the operation; the scope goes to the API as the V1 names it", () => {
-  assert.deepEqual(deskViews.map(x => x.label), ["Minha carteira", "Operação", "Todas"]);
+  assert.deepEqual(deskViews.map(x => x.label), ["Minha carteira", "Operação", "Todos"]);
   assert.equal(defaultView("account_manager"), "minha");assert.equal(defaultView("owner"), "todas");assert.equal(defaultView("viewer"), "todas");
   assert.equal(viewOf("todas", "owner"), "todas");assert.equal(viewOf("qualquer", "account_manager"), "minha");
   assert.equal(deskQuery({view:"minha"}, "owner"), "desk?scope=minha");assert.equal(deskQuery({view:"operacao"}, "owner"), "desk?scope=operacao");assert.equal(deskQuery({view:"todas", q:" aurora ", page:2}, "owner"), "desk?scope=equipe&q=aurora&page=2");
   assert.equal(deskQuery({}, "account_manager"), "desk?scope=minha");assert.equal(deskQuery({view:"minha", q:"x".repeat(200)}, "owner").length < 120, true);
-});
-test("the family of the accounts has the three views, the pending items, the results and the wallets; one is current", () => {
-  const owner = deskFamily(routeOf("contas"), "owner"), manager = deskFamily(routeOf("contas"), "account_manager");
-  assert.deepEqual(owner.tabs.map(x => x.label), ["Minha carteira", "Operação", "Todas", "Pendências", "Resultados", "Carteiras"]);
-  assert.equal(owner.current, "todas");assert.equal(manager.current, "minha");
-  assert.equal(deskFamily(routeOf("contas?vista=operacao"), "owner").current, "operacao");assert.equal(deskFamily(routeOf("contas/resultados"), "owner").current, "resultados");assert.equal(deskFamily(routeOf("contas/carteiras"), "manager").current, "carteiras");assert.equal(deskFamily(routeOf("contas/pendencias"), "owner").current, "pendencias");
-  assert.deepEqual(owner.tabs.map(x => x.href), ["#contas?vista=minha", "#contas?vista=operacao", "#contas?vista=todas", "#contas/pendencias", "#contas/resultados", "#contas/carteiras"]);
 });
 test("the words of the desk: a wait, a tier, where the team goes, how the rhythm was measured", () => {
   assert.deepEqual([waitText(12), waitText(60), waitText(135), waitText(1440), waitText(2900)], ["12 min", "1 h", "2 h 15", "1 dia", "2 dias"]);
@@ -263,11 +254,24 @@ test("the filters are the contract's, each counted by the API; the ones it does 
 
 test("the real API's audit: its own codes in words, the general change by the request it records, and the payments newest first", () => {
   assert.deepEqual(["company_created", "payment", "payment_undone", "account_suspend", "account_unsuspend", "support_inspect", "support_operate", "support_ended", "desk_star", "desk_unstar", "signed_in", "invitation_created", "invitation_resent", "invitation_canceled"].map(code => actionText(code)),
-    ["Abriu uma empresa", "Registrou um pagamento", "Desfez um pagamento", "Suspendeu a empresa", "Reativou a empresa", "Entrou como suporte, só olhando", "Entrou como suporte, operando", "Encerrou o suporte", "Marcou uma conversa como favorita", "Tirou uma conversa dos favoritos", "Entrou", "Convidou uma pessoa para a empresa", "Reenviou um convite", "Cancelou um convite"],
+    ["Abriu um cliente", "Registrou um pagamento", "Desfez um pagamento", "Suspendeu o cliente", "Reativou o cliente", "Entrou como suporte, só olhando", "Entrou como suporte, operando", "Encerrou o suporte", "Marcou uma conversa como favorita", "Tirou uma conversa dos favoritos", "Entrou", "Convidou uma pessoa para o cliente", "Reenviou um convite", "Cancelou um convite"],
     "desde o adm8 o convite tem código próprio; o que foi gravado antes segue como support_change, lido pela rota (abaixo)");
   const change = route => actionText("support_change", route);
-  assert.equal(change("POST /v1/admin/companies/{id}/invitations"), "Convidou uma pessoa para a empresa");assert.equal(change("POST /v1/admin/companies/{id}/invitations/{id}/resend"), "Reenviou um convite");assert.equal(change("DELETE /v1/admin/companies/{id}/invitations/{id}"), "Cancelou um convite");
+  assert.equal(change("POST /v1/admin/companies/{id}/invitations"), "Convidou uma pessoa para o cliente");assert.equal(change("POST /v1/admin/companies/{id}/invitations/{id}/resend"), "Reenviou um convite");assert.equal(change("DELETE /v1/admin/companies/{id}/invitations/{id}"), "Cancelou um convite");
   assert.equal(change("PUT /v1/admin/companies/{id}/lines/{id}/members/{id}"), "Pôs uma pessoa para atender por uma linha");assert.equal(change("DELETE /v1/admin/companies/{id}/lines/{id}/members/{id}"), "Tirou uma pessoa de uma linha");
-  assert.equal(change("POST /v1/admin/companies/{id}/status"), "Mudou a situação da empresa");assert.equal(change("GET /v1/admin/qualquer"), "Mudou algo da empresa", "o que não se conhece se diz sem esconder");assert.equal(actionText("support_change"), "Support change");
+  assert.equal(change("POST /v1/admin/companies/{id}/status"), "Mudou a situação do cliente");assert.equal(change("GET /v1/admin/qualquer"), "Mudou algo do cliente", "o que não se conhece se diz sem esconder");assert.equal(actionText("support_change"), "Support change");
   assert.deepEqual(newestFirst([{id:1}, {id:3}, {id:2}]).map(x => x.id), [3, 2, 1], "a API lista do mais antigo; a tela, do mais novo");assert.equal(actionText("payment_release"), "Liberou acessos", "os códigos da API de teste seguem em palavras");
+});
+
+test("a auditoria não mostra código nenhum: o que foi feito e o motivo saem em palavras", () => {
+  // The history of a client: the codes the server writes when nobody of the team did it.
+  assert.deepEqual(["signup", "connection", "adm", "adm: rui@equipe.test", "Rui Matos"].map(actorText), ["pelo site", "automático", "Central ADM", "rui@equipe.test", "Rui Matos"]);
+  assert.deepEqual(auditText({action:"created", reason:"cadastro aberto"}), {text:"Abriu o cliente", why:""});
+  assert.deepEqual(auditText({action:"finance_changed", reason:"client_receipt"}), {text:"Registrou um recebimento", why:""});
+  assert.deepEqual(auditText({action:"finance_changed", reason:"algo novo"}), {text:"Mudou o financeiro", why:"algo novo"});
+  assert.deepEqual(auditText({action:"attention_nota", reason:"whatsapp_desconectado: volta amanhã"}), {text:"Anotou em um aviso", why:"WhatsApp desconectado: volta amanhã"});
+  assert.deepEqual(auditText({action:"attention_avisado", reason:"sem_gerente"}), {text:"Marcou como avisado", why:"sem responsável"});
+  assert.deepEqual(auditText({action:"crm_activity", reason:"Ligar · done"}), {text:"Registrou uma atividade no CRM", why:"Ligar · concluída"});
+  assert.equal(auditText({action:"staff_role", reason:"account_manager"}).why, roles.account_manager);
+  for (const action of ["signed_out", "staff_created", "account_manager", "crm_created", "trials_paused", "person_access"]) assert.doesNotMatch(auditText({action}).text, /_|^[A-Z][a-z]+ (out|created|manager|paused|access)$/, action);
 });

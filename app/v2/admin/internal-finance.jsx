@@ -1,89 +1,95 @@
 "use client";
 import {useState} from 'react';
-import {Alert,BarChart,Button,ButtonLink,ChartCard,ChartFigures,ChartState,DataTable,Input,LineChart} from '@content-ventures/design-system/v3';
-import {Banknote,Plus,Settings2} from 'lucide-react';
-import {DetailPage} from '../../../src/ui/os/detail';
+import {Alert,BarChart,Button,DataTable,Tabs} from '@content-ventures/design-system/v3';
+import {ArrowDownLeft,ArrowUpRight,ChartPie,CircleDollarSign,FileDown,Gauge,LayoutDashboard,Plus,ReceiptText,RefreshCw,Repeat,Server,Settings2,Wallet} from 'lucide-react';
+import {CentralPage} from './central-page';
+import {InvoiceMonthNav} from './client-invoice-month-nav';
 import {useStaffAction,useStaffRead} from '../../../lib/staff-client';
 import {brl,currencyText,currentMonth,monthLabel,shiftMonth} from '../../../lib/internal-console-rules.mjs';
+import {reais} from '../../../lib/painel-rules.mjs';
+import {Dot,Ring,Room,Segments,Tile,tiles} from './central-charts';
+import {EmptyState} from '../../../src/ui/os/empty-state';
 import {Reading,TextAction} from './parts';
+import {Sheet} from './central-parts';
 import {FinanceExport} from './finance-export';
 import {FinanceSync} from './finance-sync';
 import {CostCopy} from './finance-copy';
 import {FinanceDialog} from './internal-finance-dialog';
 import css from './console.module.css';
 
-export function FinanceCharts({data,compact=false}) {
- const selected=data.months.at(-1),t=selected.totals,hasServices=selected.services.some(s=>s.record),hasEntries=data.months.some(m=>m.entries.length);
- const series=data.months.map(m=>({key:m.month,label:monthLabel(m.month).split(' de ')[0],title:monthLabel(m.month),values:{revenue:m.totals.revenueCents===null?null:m.totals.revenueCents/100,expense:m.totals.paidExpensesCents===null?null:m.totals.paidExpensesCents/100,cost:m.totals.costsCents===null?null:m.totals.costsCents/100}}));
- return <div className={css.dashboard}>
-  {t.missingFx&&<Alert tone="warning" compact>Há valores em dólar sem câmbio deste mês. Informe o câmbio para converter; os totais afetados ficam indisponíveis.</Alert>}
-  <div className={css.pair}>
-   <ChartCard titleAs="h2" title="Caixa registrado" description={'Recebimentos e pagamentos confirmados · '+monthLabel(selected.month)} actions={compact?<ButtonLink href="#financeiro" variant="ghost" size="sm">Abrir financeiro</ButtonLink>:undefined}
-    figures={<ChartFigures items={[{label:'Recebimentos confirmados',value:brl(t.revenueCents),color:'green'},{label:'Pagamentos confirmados',value:brl(t.paidExpensesCents),color:'red'}]} />}
-    footer="Somente lançamentos confirmados. Liberações de acesso e propostas não contam como recebimentos.">
-    {!hasEntries?<ChartState kind="empty" title="Nenhum lançamento registrado" />:<LineChart label="Recebimentos e pagamentos registrados por mês" data={series} series={[{key:'revenue',label:'Recebimentos',color:'green'},{key:'expense',label:'Pagamentos',color:'red'}]} height={220} min={0} format={n=>brl(n*100)} />}
-   </ChartCard>
-   <ChartCard titleAs="h2" title="Custos por serviço" description={'Competência · '+monthLabel(selected.month)} figures={<ChartFigures items={[{label:'Confirmados',value:brl(t.actualCents)},{label:'Estimados',value:brl(t.estimatedCents),color:'amber'},{label:'Orçamento',value:brl(selected.settings.budgetCents)}]} />}
-    footer={t.missingServices?`${t.missingServices} serviços sem valor. O total informado é parcial.`:'Custos por competência, separados dos lançamentos de caixa.'}>
-    {!hasServices||!selected.services.some(s=>s.record&&s.brlCents!==null)?<ChartState kind="empty" title="Cadastre serviços e informe os custos" />:<BarChart label="Custos registrados por serviço em reais" orientation="horizontal" height={220} values="all" data={selected.services.filter(s=>s.record&&s.brlCents!==null).map(s=>({key:s.id,label:s.name,values:{cost:s.brlCents/100}}))} series={[{key:'cost',label:'Custo informado',color:'blue'}]} format={n=>brl(n*100)} />}
-   </ChartCard>
+/** A service keeps its colour in the ring and in the sheet. */
+const hues=['violet','blue','teal','orange','pink','green','sky','amber'];
+const hueOf=(services,id)=>hues[services.findIndex(s=>s.id===id)%hues.length];
+/** The month in drawings: what came in against what went out, where the money goes, how much of the budget is gone and the dollar of the month. */
+export function FinanceCharts({data,refresh}){
+ const selected=data.months.at(-1),t=selected.totals,months=data.months,known=selected.services.filter(s=>s.record&&s.brlCents>0).sort((a,b)=>b.brlCents-a.brlCents),budget=selected.settings.budgetCents;
+ const left=t.revenueCents===null||t.paidExpensesCents===null?null:t.revenueCents-t.paidExpensesCents,spent=t.costsCents??0;
+ return <div className={css.drawn} data-fill="">
+  {t.missingFx&&<Alert tone="warning" compact>Há valores em dólar sem câmbio deste mês.</Alert>}
+  <div className={tiles} data-columns="2" data-grow="" style={{flexGrow:3}}>
+   <Tile wide icon={Wallet} hue="green" label="Caixa do mês" value={left===null?'—':reais(left)} unit={'entrou '+(t.revenueCents===null?'—':reais(t.revenueCents))+', saiu '+(t.paidExpensesCents===null?'—':reais(t.paidExpensesCents))}>
+    {months.some(m=>m.entries.length)?<Room min={210} rest={34}>{height=><BarChart label="Recebimentos e pagamentos registrados por mês" height={height} values="none" format={n=>brl(n*100)} data={months.map(m=>({key:m.month,label:monthLabel(m.month).split(' de ')[0],title:monthLabel(m.month),values:{revenue:m.totals.revenueCents===null?null:m.totals.revenueCents/100,expense:m.totals.paidExpensesCents===null?null:m.totals.paidExpensesCents/100}}))} series={[{key:'revenue',label:'Recebido',color:'green'},{key:'expense',label:'Pago',color:'orange'}]} />}</Room>:<p className={css.note}>Nenhum lançamento registrado.</p>}</Tile>
+   <Tile icon={ChartPie} hue="violet" label="Custos por serviço" value={t.costsCents===null?'—':reais(t.costsCents)} note={t.missingServices?(t.missingServices===1?'1 serviço sem valor':t.missingServices+' serviços sem valor'):undefined}>
+    {known.length?<Ring label="Custos por serviço" total={known.length} unit={known.length===1?'serviço':'serviços'} size={120} parts={known.slice(0,7).map(s=>({id:s.id,label:s.name,n:s.brlCents,text:reais(s.brlCents),hue:hueOf(selected.services,s.id)}))} />:<p className={css.note}>Nenhum custo informado.</p>}</Tile>
+  </div>
+  <div className={tiles} data-columns="2" data-grow="">
+   <Tile wide icon={Gauge} hue={budget&&spent>budget?'red':'blue'} alarm={Boolean(budget&&spent>budget)} label="Orçamento" value={budget?Math.round(100*spent/budget)+'%':'—'} unit={budget?'de '+reais(budget):'Sem orçamento definido'}>
+    <Segments label="Orçamento do mês" parts={[{id:'actual',label:'confirmado',n:t.actualCents??0,text:reais(t.actualCents??0),hue:'blue'},{id:'estimate',label:'estimado',n:t.estimatedCents??0,text:reais(t.estimatedCents??0),hue:'amber'},...(budget>spent?[{id:'left',label:'livre',n:budget-spent,text:reais(budget-spent),hue:'gray',off:true}]:[])]} /></Tile>
+   <FxQuote key={selected.month} current={selected} refresh={refresh} />
   </div>
  </div>;
-}
-export function OwnerFinanceSummary(){
- const month=currentMonth(),read=useStaffRead('finance?from='+shiftMonth(month,-5)+'&to='+month);
- return <Reading read={read}>{data=><FinanceCharts data={data} compact />}</Reading>;
 }
 function FxQuote({current,refresh}){
- const action=useStaffAction(),{month,settings:s}=current;
- const format=value=>value.toLocaleString('pt-BR',{minimumFractionDigits:4,maximumFractionDigits:8});
- const label=s.ptax?.kind==='monthly_average'?'Média mensal':'Última disponível';
- return <div className={css.form}>
-  <div className={css.toolbar}>
-   <span>{s.usdBrl?'USD/BRL aplicado · '+format(s.usdBrl)+(s.fxSource==='manual'?' (manual)':' (PTAX)'):'Sem cotação para este mês'}</span>
-   <Button variant="secondary" size="sm" loading={action.pending} disabled={action.pending||month>currentMonth()} onClick={()=>action.run('finance/ptax','POST',{month},refresh)}>Consultar PTAX</Button>
-  </div>
-  {s.ptax&&<p role="status">{label} · {s.ptax.date.split('-').reverse().join('/')} · USD/BRL {format(s.ptax.rate)}{s.fxSource==='manual'?' · A taxa manual tem prioridade.':''}</p>}
-  {action.error&&<Alert tone="danger" compact>{action.error}</Alert>}
- </div>;
+ const action=useStaffAction(),{month,settings:s}=current,format=value=>value.toLocaleString('pt-BR',{minimumFractionDigits:4,maximumFractionDigits:8});
+ return <Tile icon={CircleDollarSign} hue="teal" label="Dólar" value={s.usdBrl?format(s.usdBrl):'—'} unit={s.usdBrl?(s.fxSource==='manual'?'manual':'PTAX'):'sem cotação'}>
+  <div className={css.form}>
+   {s.ptax&&<p role="status" className={css.note}>{s.ptax.kind==='monthly_average'?'Média mensal':'Última disponível'} · {s.ptax.date.split('-').reverse().join('/')} · {format(s.ptax.rate)}</p>}
+   {action.error&&<Alert tone="danger" compact>{action.error}</Alert>}
+   <div><Button variant="secondary" size="sm" loading={action.pending} disabled={action.pending||month>currentMonth()} onClick={()=>action.run('finance/ptax','POST',{month},refresh)}>Consultar PTAX</Button></div>
+  </div></Tile>;
+}
+/** The sheet of the services: what each one cost in the month, with its weight. */
+function Services({current,edit}){
+ const most=Math.max(1,...current.services.map(s=>s.brlCents??0));
+ return <Sheet empty={!current.services.length&&<EmptyState size="compact" icon={Server} title="Nenhum serviço cadastrado." />}><DataTable variant="plain" label="Despesas por serviço" rows={current.services} rowKey={s=>s.id} columns={[
+  {key:'name',header:'Serviço',render:s=><Dot hue={hueOf(current.services,s.id)} title={s.category}><b>{s.name}</b>{s.archived&&<small className={css.note}>Arquivado</small>}</Dot>},
+  {key:'brl',header:'Custo',render:s=>s.record?<span className={css.weight} title={s.record.currency==='BRL'?undefined:currencyText(s.record.amount_cents,s.record.currency)}><b>{brl(s.brlCents)}</b><i aria-hidden="true"><em data-hue={hueOf(current.services,s.id)} style={{width:Math.max(2,100*(s.brlCents??0)/most)+'%'}} /></i></span>:<span className={css.note}>—</span>},
+  {key:'basis',header:'Base',render:s=>!s.record?<Dot hue="gray">Sem valor</Dot>:<Dot hue={s.record.basis==='estimate'?'amber':'green'} title={s.carriedFrom?'desde '+monthLabel(s.carriedFrom):undefined}>{s.record.basis==='estimate'?'Estimado':'Confirmado'}{s.record.recurring&&<Repeat size={13} role="img" aria-label="recorrente" />}</Dot>},
+  {key:'action',header:'',align:'end',render:s=><span className={css.actions}><TextAction onClick={()=>edit({kind:'cost',record:s})}>Informar custo</TextAction><TextAction aria-label={'Editar serviço '+s.name} onClick={()=>edit({kind:'service',record:s})}>Editar</TextAction></span>}
+ ]} /></Sheet>;
+}
+const entryState={expected:['Previsto','amber'],paid:['Confirmado','green'],void:['Cancelado','gray']};
+function Entries({current,edit}){
+ return <Sheet empty={!current.entries.length&&<EmptyState size="compact" icon={ReceiptText} title="Nenhum lançamento neste mês." />}><DataTable variant="plain" label="Lançamentos financeiros" rows={current.entries} rowKey={e=>e.id} columns={[
+  {key:'description',header:'Lançamento',render:e=><span className={css.entry} data-in={e.direction==='revenue'?'':undefined}>{e.direction==='revenue'?<ArrowDownLeft size={16} role="img" aria-label="Receita" />:<ArrowUpRight size={16} role="img" aria-label="Despesa" />}<TextAction onClick={()=>edit({kind:'entry',record:e})}>{e.description}</TextAction></span>},
+  {key:'day',header:'Dia',render:e=>e.day.slice(8)+'/'+e.day.slice(5,7)},
+  {key:'status',header:'Situação',render:e=><Dot hue={entryState[e.status][1]}>{entryState[e.status][0]}</Dot>},
+  {key:'brl',header:'Valor',numeric:true,render:e=><b className={css.sum} data-in={e.direction==='revenue'&&e.status!=='void'?'':undefined} title={e.currency==='BRL'?undefined:currencyText(e.amount_cents,e.currency)}>{e.direction==='revenue'?'+ ':'− '}{brl(e.brlCents)}</b>}
+ ]} /></Sheet>;
 }
 export function InternalFinance(){
- const [month,setMonth]=useState(currentMonth),[editing,setEditing]=useState(null),read=useStaffRead('finance?from='+shiftMonth(month,-5)+'&to='+month);
- return <DetailPage title="Financeiro" icon={Banknote} description="Despesas, orçamento e caixa da Sales Analyzer. Acesso exclusivo do dono."
-  actions={<><Button variant="secondary" icon={Plus} onClick={()=>setEditing({kind:'service'})}>Adicionar serviço</Button><Button icon={Plus} onClick={()=>setEditing({kind:'entry'})}>Novo lançamento</Button></>}>
-  <div className={css.dashboard}>
-   <div className={css.toolbar}><label>Mês de referência<Input type="month" value={month} min="2000-06" max="2099-12" onChange={e=>{if(/^20\d\d-\d\d$/.test(e.target.value))setMonth(e.target.value);}} /></label><Button variant="secondary" icon={Settings2} disabled={!read.data} onClick={()=>setEditing({kind:'settings'})}>Câmbio e orçamento</Button><Button variant="ghost" onClick={read.retry}>Atualizar</Button></div>
-   <Reading read={read}>{data=>{
-    const current=data.months.at(-1);
-    return <>
-     {editing&&<FinanceDialog {...editing} month={month} snapshot={current} close={()=>setEditing(null)} done={()=>{setEditing(null);read.retry();}} />}
-     {read.error&&<Alert tone="danger" compact>{read.error.message}</Alert>}
-     <FxQuote key={'fx-'+current.month} current={current} refresh={read.retry} />
-     <FinanceCharts data={data} />
+ const [month,setMonth]=useState(currentMonth),[tab,setTab]=useState('summary'),[editing,setEditing]=useState(null),read=useStaffRead('finance?from='+shiftMonth(month,-5)+'&to='+month);
+ return <CentralPage title="Custos e caixa"
+  actions={<><InvoiceMonthNav month={month} onChange={value=>setMonth(value<'2000-06'?'2000-06':value)} min="2000-06" yearLabel="Ano de referência" />
+   <Button size="sm" variant="ghost" icon={RefreshCw} aria-label="Atualizar" title="Atualizar" aria-busy={read.loading} onClick={read.retry} />
+   {tab==='summary'&&read.data&&<Button icon={Settings2} variant="secondary" onClick={()=>setEditing({kind:'settings'})}>Câmbio e orçamento</Button>}
+   {tab==='services'?<Button icon={Plus} variant="primary" onClick={()=>setEditing({kind:'service'})}>Novo serviço</Button>:<Button icon={Plus} variant="primary" onClick={()=>setEditing({kind:'entry'})}>Novo lançamento</Button>}</>}
+  tabs={<Tabs label="Partes do financeiro" value={tab} onChange={setTab} items={[{value:'summary',label:'Resumo',icon:LayoutDashboard},{value:'services',label:'Serviços',icon:Server},{value:'entries',label:'Lançamentos',icon:ReceiptText},{value:'files',label:'Importar e exportar',icon:FileDown}]} />}>
+  <Reading read={read}>{data=>{
+   const current=data.months.at(-1);
+   return <div className={css.dashboard} data-fill="">
+    {editing&&<FinanceDialog {...editing} month={month} snapshot={current} close={()=>setEditing(null)} done={()=>{setEditing(null);read.retry();}} />}
+    {read.error&&<Alert tone="danger" compact>{read.error.message}</Alert>}
+    {tab==='summary'&&<FinanceCharts data={data} refresh={read.retry} />}
+    {tab==='services'&&<Services current={current} edit={setEditing} />}
+    {tab==='entries'&&<Entries current={current} edit={setEditing} />}
+    {/* Always mounted: the costs of the connectors are checked by themselves while the page is open, whatever the tab. */}
+    <div className={css.dashboard} data-fill="" data-files="" hidden={tab!=='files'}>
      <FinanceExport key={'export-'+current.month} current={current} />
      <FinanceSync key={'sync-'+current.month} current={current} enabled={data.automaticConnections} refresh={read.retry} />
      <CostCopy key={current.month} current={current} refresh={read.retry} />
-     <ChartCard titleAs="h2" title="Planilha de serviços" description="Valores manuais por mês, com recorrência e indicação de estimativa." footer="As cópias de meses fechados aparecem separadamente em Histórico da V1.">
-      <DataTable label="Despesas por serviço" rows={current.services} rowKey={s=>s.id} empty="Nenhum serviço cadastrado." columns={[
-       {key:'name',header:'Serviço',render:s=><span>{s.name}{s.archived?' · Arquivado':''}<br /><small>{s.category}</small></span>},
-       {key:'original',header:'Valor original',numeric:true,render:s=>s.record?currencyText(s.record.amount_cents,s.record.currency):'Não informado'},
-       {key:'brl',header:'Em reais',numeric:true,render:s=>brl(s.brlCents)},
-       {key:'basis',header:'Base',render:s=>!s.record?'Sem valor':`${s.record.basis==='estimate'?'Estimado':'Confirmado'}${s.carriedFrom?' · desde '+monthLabel(s.carriedFrom):''}${s.record.recurring?' · recorrente':''}`},
-       {key:'action',header:'Ações',render:s=><><TextAction onClick={()=>setEditing({kind:'cost',record:s})}>Informar custo</TextAction>{' · '}<TextAction onClick={()=>setEditing({kind:'service',record:s})}>Editar serviço</TextAction></>}
-      ]} />
-     </ChartCard>
-     <ChartCard titleAs="h2" title="Lançamentos do mês" description="Receitas e despesas, previstas ou confirmadas. Cancelar preserva o histórico.">
-      <DataTable label="Lançamentos financeiros" rows={current.entries} rowKey={e=>e.id} empty="Nenhum lançamento neste mês." columns={[
-       {key:'day',header:'Dia',render:e=>e.day.split('-').reverse().join('/')},
-       {key:'description',header:'Descrição',render:e=><TextAction onClick={()=>setEditing({kind:'entry',record:e})}>{e.description}</TextAction>},
-       {key:'direction',header:'Tipo',render:e=>e.direction==='revenue'?'Receita':'Despesa'},
-       {key:'status',header:'Situação',render:e=>({expected:'Previsto',paid:'Confirmado',void:'Cancelado'})[e.status]},
-       {key:'amount',header:'Valor',numeric:true,render:e=>currencyText(e.amount_cents,e.currency)},
-       {key:'brl',header:'Em reais',numeric:true,render:e=>brl(e.brlCents)}
-      ]} />
-     </ChartCard>
-    </>;
-   }}</Reading>
-  </div>
- </DetailPage>;
+    </div>
+   </div>;
+  }}</Reading>
+ </CentralPage>;
 }

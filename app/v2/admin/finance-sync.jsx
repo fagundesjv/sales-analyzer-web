@@ -37,7 +37,7 @@ export function FinanceSync({current,enabled,refresh}){
   return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',verify);};
  },[active,sync]);
  if(!active&&!saved)return enabled?null:<p>Os conectores de custos ainda não foram configurados. Para meses fechados, importe o CSV.</p>;
- return <ChartCard titleAs="h2" title="Conectores e planilha" description={'Custos de '+monthLabel(month)+'. A Zoe consulta os fornecedores diretamente. Os valores coletados ficam separados do caixa.'}
+ return <ChartCard titleAs="h2" title="Conectores e planilha" description={monthLabel(month)}
   actions={active?<Button size="sm" variant="secondary" loading={pending} disabled={pending} onClick={sync}>Conferir agora</Button>:null}>
   {!active&&<Alert tone="warning" compact>Coleta desativada. Exibindo a última cópia.</Alert>}
   {error&&<Alert tone="danger" compact>{error}</Alert>}

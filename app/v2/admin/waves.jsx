@@ -73,7 +73,7 @@ export function WavePanels({panels, onSelect, className = ""}) {
       <div className={css.note}>{panel.note}</div>
       <span className={css.panel} data-pulse={Boolean(panel.pulse)} data-empty={panel.share === null ? "" : undefined} aria-hidden="true">
         {panel.share !== null && <Slice id={id + index} index={index} count={count} path={path} wavy={wavy} />}
-        <span className={css.pill} data-icon={Boolean(panel.icon)}>{panel.icon && <i>{panel.icon}</i>}<span>{panel.label}</span></span>
+        {panel.label && <span className={css.pill} data-icon={Boolean(panel.icon)}>{panel.icon && <i>{panel.icon}</i>}<span>{panel.label}</span></span>}
       </span>
       <button type="button" className={css.hit} aria-pressed={onSelect ? Boolean(panel.active) : undefined} aria-label={panel.actionLabel} disabled={!onSelect} onClick={() => onSelect?.(panel.id)} />
     </div>)}

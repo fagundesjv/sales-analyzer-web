@@ -1,0 +1,10 @@
+.viewAs { display: grid; gap: 6px; padding: 2px 2px 8px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
+.viewAs > span { display: flex; align-items: center; gap: 6px; padding-left: 4px; color: var(--muted); font: var(--t-small); }
+.viewAs > :last-child { display: flex; width: 100%; }
+.viewAs > :last-child > * { flex: 1; min-width: 0; padding-inline: 4px; }
+.strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 44px; margin-bottom: 12px; padding: 5px 16px; border: 1px solid color-mix(in srgb, var(--violet-dot) 34%, var(--line)); border-radius: var(--r-xl); background: color-mix(in srgb, var(--violet-dot) 8%, var(--paper)); color: var(--ink); font: var(--t-small); }
+.strip > svg { flex: none; color: var(--violet-dot); }
+.strip b { font-weight: 600; }
+.strip small { margin-left: auto; color: var(--muted); font: var(--t-small); }
+.who { min-width: 170px; }
+@media (max-width: 720px) { .strip small { margin-left: 0; } .who { flex: 1 1 100%; } }

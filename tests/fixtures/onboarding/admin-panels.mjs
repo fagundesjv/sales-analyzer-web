@@ -27,7 +27,7 @@ export function createPanels({companies, hashOf, ago, attention, audit, people})
     // The failing readings of the desk are failed runs; the others that are going on: one running, one waiting, one stalled.
     for (const item of attention) {
       const mine = list.filter(x => x.lineId === item.lineId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-      if (mine) Object.assign(mine, {status:item.active ? "running" : "failed", stage:item.stage === "history" ? "ingest" : "analyze", percent:item.progress, conversations:Math.round(mine.conversationsTotal * item.progress / 100), failures:item.active ? 0 : item.attempts, attempts:item.attempts, error:item.active ? null : item.error ?? errors[0], finishedAt:item.active ? null : mine.finishedAt, createdAt:item.createdAt, startedAt:item.createdAt, updatedAt:item.active ? new Date().toISOString() : item.finishedAt});
+      if (mine) Object.assign(mine, {status:item.active ? "running" : "failed", stage:item.stage === "history" ? "ingest" : "analyze", percent:item.progress, conversations:Math.round(mine.conversationsTotal * item.progress / 100), failures:item.active ? 0 : item.attempts, attempts:item.attempts, error:item.active ? null : item.error ?? errors[0], finishedAt:item.active ? null : item.finishedAt, createdAt:item.createdAt, startedAt:item.createdAt, updatedAt:item.active ? new Date().toISOString() : item.finishedAt});
     }
     const live = [["Aurora Casa", "running", 64, "analyze"], ["Casa Verde Móveis", "queued", 0, "ingest"], ["Decor Sul", "running", 38, "ingest"], ["Sala & Cia", "stalled", 22, "ingest"]];
     for (const [name, status, percent, stage] of live) {

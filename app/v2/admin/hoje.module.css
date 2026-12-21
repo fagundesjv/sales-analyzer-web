@@ -1,0 +1,116 @@
+/*
+ * "Hoje": the facts of the day and one queue, composed as the customer's Conversas is: the list on the sunken column, what is open on the paper.
+ * Pieces, type, radii and colours are the design system's; what is here is the layout.
+ */
+.frame { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); min-width: 0; overflow: clip; border: 1px solid var(--line); border-radius: var(--r-2xl); background: var(--paper); box-shadow: var(--shadow-xs); }
+.alone { display: grid; grid-column: auto / -1; place-content: center; padding: var(--s-8); }
+.frame > .alone:only-child { grid-column: 1 / -1; }
+.column { display: grid; align-content: start; min-width: 0; border-right: 1px solid var(--line); border-radius: 15px 0 0 15px; background: var(--well, var(--paper-sunken)); }
+.cuts { padding: var(--s-3) var(--s-3) 6px; }
+.list { display: grid; gap: 2px; margin: 0; padding: 4px 8px 10px; list-style: none; }
+.entry { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 12px 8px 10px; border: 1px solid transparent; border-radius: var(--r-xl); background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.entry:hover { background: var(--paper-hover); }
+.entry[aria-current] { border-color: var(--line-strong); background: var(--paper); }
+.entry:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: -2px; }
+.entryText { display: grid; min-width: 0; }
+.entryText b { overflow: hidden; font: 600 14px/20px var(--font); text-overflow: ellipsis; white-space: nowrap; }
+.entryText > span { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--muted); font: var(--t-small); }
+.entryText svg { flex: none; }
+.entryText [data-tone="red"] svg { color: var(--red-dot); }
+.entryText [data-tone="amber"] svg { color: var(--amber-dot); }
+.entryEnd { color: var(--muted); font: var(--t-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.entryEnd [data-late] { color: var(--red-ink); }
+.zoeFace { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--cta, #b7e78e); color: #172213; }
+.zoeFace[data-size="lg"] { width: 44px; height: 44px; border-radius: 12px; }
+.zoeFace svg { width: 56%; height: 56%; }
+
+.open { display: grid; min-width: 0; }
+.focus { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; min-height: 68px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.top > div:nth-child(2) { flex: 1 1 180px; min-width: 0; }
+.top h2 { margin: 0; font: 600 18px/24px var(--font); letter-spacing: var(--track-title); overflow-wrap: anywhere; }
+.top h2 a { color: inherit; text-decoration: none; }
+.top h2 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.top p { margin: 0; color: var(--muted); font: var(--t-small); font-variant-numeric: tabular-nums; }
+.ways { display: flex; flex-wrap: wrap; gap: 6px; }
+.body { display: grid; align-content: start; min-width: 0; }
+.body[data-aside] { grid-template-columns: minmax(0, 1fr) 320px; align-content: stretch; }
+.main { display: grid; align-content: start; gap: 20px; min-width: 0; padding: 8px 20px 22px; }
+.body > :not(.main, .standing) { margin: 0 20px 20px; }
+.body > .problems { margin: 8px 20px 12px; }
+.problems { display: grid; }
+.problem { display: grid; gap: 10px; padding: 16px 0; }
+.problem + .problem { border-top: 1px solid var(--line-soft, var(--line)); }
+.line { display: flex; align-items: flex-start; gap: 12px; }
+.line > div:nth-child(2) { flex: 1 1 200px; min-width: 0; }
+.problem h3 { margin: 0; font: var(--t-title-3); overflow-wrap: anywhere; }
+.problem[data-quiet] h3 { color: var(--muted); }
+.problem p { margin: 2px 0 0; color: var(--text); font: var(--t-body); }
+.problem[data-quiet] p { color: var(--muted); }
+/* The buttons go under the sentence that says what to do, in its column: the one that settles it first, then the ways to leave it for later. */
+.act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-left: 40px; }
+.act [data-variant="ghost"] svg { color: var(--icon-rest); }
+.more { margin: 0; padding: 4px 18px 14px; }
+.more a { color: var(--muted); font: var(--t-small); text-decoration: none; }
+.more a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.standing > div { container-type: inline-size; }
+.standing { display: grid; align-content: start; gap: 22px; min-width: 0; padding: 20px; border-left: 1px solid var(--line); border-radius: 0 0 15px 0; background: var(--paper-sunken); }
+.standing figure { display: flex; align-items: center; gap: 14px; margin: 0; }
+.standing figure > span { display: grid; flex: none; place-items: center; }
+.standing figure > span > * { grid-area: 1 / 1; }
+.standing figure b { font: 600 15px/1 var(--font); font-variant-numeric: tabular-nums; }
+.standing figcaption { color: var(--muted); font: var(--t-small); }
+.standing h3 { margin: 0 0 4px; color: var(--muted); font: var(--t-small); }
+.standing h3 b { color: var(--ink); font: var(--t-title-2); font-variant-numeric: tabular-nums; }
+.waiting { min-width: 0; padding-top: 16px; border-top: 1px solid var(--line-soft); }
+.waiting h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 6px; color: var(--muted); font: var(--t-small); }
+.waiting h3 a { color: var(--muted); font: var(--t-small); text-decoration: none; }
+.waiting h3 a:hover { color: var(--ink); }
+.waiting ul { margin: 0 -10px; padding: 0; list-style: none; }
+.waiting li a { display: grid; grid-template-columns: 26px minmax(0, 1.2fr) minmax(0, 1fr) 72px 48px; align-items: center; gap: 12px; min-height: 40px; padding: 0 10px; border-radius: 9px; color: var(--muted); font: var(--t-small); text-decoration: none; }
+.waiting li a:hover { background: var(--paper-hover); }
+.waiting li a:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: -2px; }
+.waiting i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--g-100); color: var(--text); font: 600 9.5px/1 var(--font); }
+.waiting b { overflow: hidden; color: var(--ink); font: var(--t-body); text-overflow: ellipsis; white-space: nowrap; }
+.waiting li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.waiting li span:nth-of-type(2) { color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+.waiting time { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.waiting time[data-late] { color: var(--red-ink); font-weight: 600; }
+@media (max-width: 1439px) { .waiting li a { grid-template-columns: 26px minmax(0, 1fr) 72px 64px; } .waiting li span:first-of-type { display: none; } }
+.path { display: grid; gap: 14px; padding: 18px 20px; border-radius: var(--r-xl); background: var(--violet-bg); }
+.path p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; }
+.path strong { font: 600 24px/30px var(--font); letter-spacing: -.022em; font-variant-numeric: tabular-nums; }
+.path span { color: var(--violet-ink); font: var(--t-body); }
+.path ol { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.path li { flex: 1; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--violet-dot) 18%, var(--paper)); }
+.path li[data-done] { background: color-mix(in srgb, var(--violet-dot) 55%, var(--paper)); }
+.path li[data-here] { background: var(--violet-dot); }
+.hour { padding: 18px 20px; border-radius: var(--r-xl); background: var(--paper-sunken); }
+.noteForm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.noteForm > :first-child { flex: 1 1 220px; }
+.noteForm p { flex-basis: 100%; margin: 0; color: var(--red-ink); }
+.trail { display: grid; gap: 8px; margin-top: 6px; }
+.trail h3 { margin: 0; font: var(--t-title-3); }
+.error { margin: 0; padding: 0 20px 16px; color: var(--red-ink); }
+.note { position: fixed; right: 24px; bottom: 24px; z-index: 60; display: flex; align-items: center; gap: 9px; max-width: min(420px, calc(100vw - 32px)); margin: 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--paper); color: var(--ink); box-shadow: var(--shadow-lg); font: var(--t-body); animation: rise var(--dur-3) var(--ease-out); }
+.note svg { flex: none; color: var(--green-ink); }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+
+/* Without the room for three panes, how the client stands goes under what there is to solve. */
+@media (max-width: 1439px) { .body[data-aside] { grid-template-columns: minmax(0, 1fr); align-content: start; } .standing { grid-template-columns: auto repeat(2, minmax(0, 1fr)); gap: 16px 28px; margin: 0 20px 20px; border: 0; border-radius: var(--r-xl); } .standing figure { display: grid; justify-items: center; gap: 6px; text-align: center; } .standing figcaption br { display: none; } .standing figcaption { max-width: 110px; } }
+@media (max-width: 1240px) { .standing { grid-template-columns: auto minmax(0, 1fr); } .standing > :nth-child(3) { grid-column: 1 / -1; } }
+@media (max-width: 980px) { .frame { grid-template-columns: minmax(0, 1fr); } .column { border-right: 0; border-radius: 15px; } }
+@media (max-width: 760px) {
+  .inSheet .top { min-height: 0; padding: 0 0 12px; }
+  .inSheet .top > :is(span, div:first-child), .inSheet h2 { display: none; }
+  .inSheet :is(.main, .body > .problems) { margin: 0; padding: 14px 0 0; }
+  .inSheet .standing { margin: 16px 0 0; }
+  .inSheet .body > :not(.main, .standing, .problems) { margin: 12px 0 0; }
+  .act { padding-left: 0; }
+  .act :is(button, a), .ways a { min-height: 44px; }
+  .act > :first-child { flex: 1 1 100%; justify-content: center; }
+  .note { right: 16px; bottom: 84px; left: 16px; max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) { .note { animation: none; } }

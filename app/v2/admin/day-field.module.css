@@ -1,0 +1,4 @@
+/* The two days of a period: the width of two dates. On the phone they take a line of their own, after what is already there, so nothing above them moves. */
+.range { flex: 0 1 264px; min-width: 0; }
+.range > * { width: 100%; }
+@media (max-width: 640px) { .range { flex-basis: 100%; order: 1; } }

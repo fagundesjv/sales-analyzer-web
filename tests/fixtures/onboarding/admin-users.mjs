@@ -40,7 +40,8 @@ export function createUsers({companies, audit, hashOf, ago, reportOf, numbersOf,
     return {seed, never:never || pending, pending, createdAt:seed % 13 === 5 ? null : ago(24 * (1 + seed % 70) + seed % 19), signedInAt:never || pending ? null : ago(1 + seed % 600)};
   };
   // Did this person use the platform that day? A pattern of the person's own, only after the first signal and only if they ever came in.
-  const used = (row, day) => !row.never && day >= measuredDay && day <= today() && hashOf(row.email + day) % 7 < 3 + row.seed % 2;
+  const restsAfter = row => {const c = [...companies.values()].find(x => x.crew.includes(row.member)), at = c && {suspended:16, paused:4}[c.situation];return at ? dayOf(today(), -at) : null;};
+  const used = (row, day) => !row.never && !(restsAfter(row) && day > restsAfter(row)) && day >= measuredDay && day <= today() && hashOf(row.email + day) % 7 < 3 + row.seed % 2;
   const daysIn = (row, from, to) => {const list = [];for (let day = from; day <= to; day = dayOf(day, 1)) if (used(row, day)) list.push(day);return list;};
   const lastSeen = row => {for (let i = 0; i < 60; i++) {const day = dayOf(today(), -i);if (used(row, day)) return notAfterNow(new Date(Date.parse(day + "T00:00:00Z") + (9 + row.seed % 9) * 3600000).toISOString());}return null;};
   const placesOf = row => [...companies.values()].filter(c => c.crew.includes(row.member));
@@ -145,36 +146,46 @@ export function createUsers({companies, audit, hashOf, ago, reportOf, numbersOf,
     const rounds = focus.filter(x => x > 0).length, opened = usage.reduce((sum, x) => sum + (x ? Math.round(x / 90000) : 0), 0), sent = Math.round(opened * .6), concluded = Math.round(opened * .25);
     return {days, usage, focus, usageMs:measured ? usage.reduce((sum, x) => sum + (x ?? 0), 0) : null, focusMs:measured ? focus.reduce((sum, x) => sum + (x ?? 0), 0) : null, rounds, completed:Math.max(0, rounds - (row.seed % 2)), opened, sent, concluded, wonCents:String(concluded * 18000)};
   };
+  // What was done in some days, from the time of use of each: the same shares as the totals of a person.
+  const actsOf = at => {
+    const opened = at.reduce((sum, x) => sum + (x.usage ? Math.round(x.usage / 90000) : 0), 0), concluded = at.reduce((sum, x) => sum + (x.usage ? Math.round(x.usage / 360000) : 0), 0), rounds = at.filter(x => x.focus > 0).length;
+    return {rounds, completed:rounds, opened, sent:Math.round(opened * .6), concluded, wonCents:String(concluded * 18000)};
+  };
   const bucketKey = (period, day) => period.bucket === "month" ? day.slice(0, 7) + "-01" : day;
   function usageRoute(url) {
     const p = url.searchParams, period = periodOf(p), rows = [...everyone().values()].filter(x => x.member.role !== "manager" || true), q = (p.get("q") ?? "").toLowerCase();
     const per = rows.map(row => ({row, ...peopleUsage(row, period.from, period.to)})), keys = [...new Set(per[0].days.map(day => bucketKey(period, day)))];
     const sum = (list, pick) => list.reduce((total, x) => total + (pick(x) ?? 0), 0), someMeasured = per.some(x => x.usageMs !== null);
     const daily = keys.map(key => {const at = per.map(x => x.days.map((day, i) => bucketKey(period, day) === key ? i : -1).filter(i => i >= 0).map(i => ({usage:x.usage[i], focus:x.focus[i]}))).flat();const measured = at.some(x => x.usage !== null);
-      return {day:key, usageMs:measured ? sum(at, x => x.usage) : null, focusMs:measured ? sum(at, x => x.focus) : null, rounds:0, completed:0, opened:0, sent:0, concluded:0, wonCents:"0"};});
-    const visible = per.filter(x => !q || x.row.name.toLowerCase().includes(q) || x.row.email.toLowerCase().includes(q)), sort = p.get("sort") ?? "focus";
-    visible.sort((a, b) => sort === "name" ? a.row.name.localeCompare(b.row.name, "pt-BR") : sort === "completed" ? b.completed - a.completed || (b.focusMs ?? -1) - (a.focusMs ?? -1) : (b.focusMs ?? -1) - (a.focusMs ?? -1) || a.row.name.localeCompare(b.row.name, "pt-BR"));
-    const page = Number(p.get("page") ?? 1), limit = 10, person = p.get("personId") ? per.find(x => x.row.id === p.get("personId")) : null;
+      return {day:key, usageMs:measured ? sum(at, x => x.usage) : null, focusMs:measured ? sum(at, x => x.focus) : null, ...actsOf(at)};});
+    const visible = per.filter(x => !q || x.row.name.toLowerCase().includes(q) || x.row.email.toLowerCase().includes(q)), sort = p.get("sort") ?? "usage";
+    visible.sort((a, b) => sort === "name" ? a.row.name.localeCompare(b.row.name, "pt-BR") : sort === "completed" ? b.completed - a.completed || (b.focusMs ?? -1) - (a.focusMs ?? -1) : (sort === "focus" ? (b.focusMs ?? -1) - (a.focusMs ?? -1) : (b.usageMs ?? -1) - (a.usageMs ?? -1)) || a.row.name.localeCompare(b.row.name, "pt-BR"));
+    const page = Number(p.get("page") ?? 1), limit = 20, person = p.get("personId") ? per.find(x => x.row.id === p.get("personId")) : null;
     return {from:period.from, to:period.to, label:period.label, bucket:period.bucket, measuredSince:someMeasured ? measuredSince : null,
       summary:{usageMs:someMeasured ? sum(per, x => x.usageMs) : null, focusMs:someMeasured ? sum(per, x => x.focusMs) : null, rounds:sum(per, x => x.rounds), completed:sum(per, x => x.completed), opened:sum(per, x => x.opened), sent:sum(per, x => x.sent), concluded:sum(per, x => x.concluded), wonCents:String(sum(per, x => Number(x.wonCents))), users:per.length, activeUsers:someMeasured ? per.filter(x => (x.usageMs ?? 0) > 0).length : null},
       daily, total:visible.length, page, limit, items:visible.slice((page - 1) * limit, page * limit).map(x => ({id:x.row.id, name:x.row.name, email:x.row.email, usageMs:x.usageMs, focusMs:x.focusMs, rounds:x.rounds, completed:x.completed, opened:x.opened, sent:x.sent, concluded:x.concluded, wonCents:x.wonCents})),
       rounds:person ? person.days.flatMap((day, i) => person.focus[i] > 0 ? [{id:hashId(person.row.id, i), companyId:placesOf(person.row)[0]?.id ?? "00000000-0000-4000-8000-000000000000", company:placesOf(person.row)[0]?.name ?? "—", status:"finished", startedAt:day + "T10:00:00.000Z", finishedAt:day + "T10:" + String(10 + Math.round(person.focus[i] / 60000) % 50).padStart(2, "0") + ":00.000Z", activeMs:person.focus[i], opened:3 + i % 5}] : []).slice(-10) : []};
   }
   const hashId = (base, i) => base.slice(0, 24) + String(i + 1).padStart(12, "0");
+  // The days of the period (or its months) of one person or of a whole company.
+  const daysOf = (list, period) => [...new Set(list[0]?.days.map(day => bucketKey(period, day)) ?? [])].map(key => {
+    const at = list.flatMap(u => u.days.map((day, i) => ({day, usage:u.usage[i], focus:u.focus[i]}))).filter(x => bucketKey(period, x.day) === key), measured = at.some(x => x.usage !== null), {opened, concluded, wonCents} = actsOf(at);
+    return {day:key, usageMs:measured ? at.reduce((n, x) => n + (x.usage ?? 0), 0) : null, focusMs:measured ? at.reduce((n, x) => n + (x.focus ?? 0), 0) : null, opened, concluded, wonCents};
+  });
   function usageCompaniesRoute(url, allCompanies = false) {
     const p = url.searchParams, period = periodOf(p), q = (p.get("q") ?? "").toLowerCase(), by = p.get("companyId"), rows = everyone();
     const items = [...companies.values()].filter(c => (!q || c.name.toLowerCase().includes(q)) && (!by || c.id === by)).map(c => {
-      const people = c.crew.map(one => {const row = rows.get(one.id), u = peopleUsage(row, period.from, period.to);return {id:one.id, name:one.name, email:one.email, usageMs:u.usageMs, focusMs:u.focusMs, opened:u.opened, concluded:u.concluded, wonCents:u.wonCents, daily:u.days.map((day, i) => ({day, usageMs:u.usage[i], focusMs:u.focus[i], opened:u.usage[i] ? Math.round(u.usage[i] / 90000) : 0, concluded:0, wonCents:"0"})).slice(-14)};});
+      const people = c.crew.map(one => {const row = rows.get(one.id), u = peopleUsage(row, period.from, period.to);return {id:one.id, name:one.name, email:one.email, usageMs:u.usageMs, focusMs:u.focusMs, opened:u.opened, concluded:u.concluded, wonCents:u.wonCents, daily:daysOf([u], period)};});
       const measured = people.some(x => x.usageMs !== null);
       return {id:c.id, name:c.name, memberCount:c.crew.length, activeUsers:measured ? people.filter(x => (x.usageMs ?? 0) > 0).length : null, usageMs:measured ? people.reduce((sum, x) => sum + (x.usageMs ?? 0), 0) : null, focusMs:measured ? people.reduce((sum, x) => sum + (x.focusMs ?? 0), 0) : null, opened:people.reduce((sum, x) => sum + x.opened, 0), concluded:people.reduce((sum, x) => sum + x.concluded, 0), wonCents:String(people.reduce((sum, x) => sum + Number(x.wonCents), 0)),
-        daily:Array.from({length:Math.min(14, period.span)}, (_, i) => ({day:dayOf(period.to, -(Math.min(14, period.span) - 1 - i)), usageMs:measured ? people.reduce((sum, x) => sum + (x.daily[x.daily.length - Math.min(14, period.span) + i]?.usageMs ?? 0), 0) : null, focusMs:measured ? 0 : null, opened:0, concluded:0, wonCents:"0"})), people};
-    }).sort((a, b) => (b.usageMs ?? -1) - (a.usageMs ?? -1) || a.name.localeCompare(b.name, "pt-BR"));
+        daily:daysOf(c.crew.map(one => peopleUsage(rows.get(one.id), period.from, period.to)), period), people};
+    }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
     if (allCompanies) return items;
-    const page = Number(p.get("page") ?? 1), limit = 10;
+    const page = Number(p.get("page") ?? 1), limit = 5;
     return {from:period.from, to:period.to, label:period.label, bucket:period.bucket, measuredSince:items.some(x => x.usageMs !== null) ? measuredSince : null, total:items.length, page, limit, items:items.slice((page - 1) * limit, page * limit)};
   }
   // Who is in right now (a signal in the last two minutes) and, per company, who came in and when: from the same rule of the day pattern, with the last two minutes made up for the ones "online".
-  const onlineNow = () => [...everyone().values()].filter(row => !row.never && row.seed % 4 === 0 && placesOf(row).length > 0).slice(0, 12);
+  const onlineNow = () => [...everyone().values()].filter(row => !row.never && !restsAfter(row) && row.seed % 4 === 0 && placesOf(row).length > 0).slice(0, 12);
   function presenceRoute() {
     const now = new Date().toISOString(), online = onlineNow().map(row => ({id:row.id, name:row.name, companyId:placesOf(row)[0].id, company:placesOf(row)[0].name, lastSeenAt:new Date(Date.now() - (20 + row.seed % 80) * 1000).toISOString()}));
     return {at:now, since:measuredSince, online, companies:[...new Set(online.map(x => x.companyId))].map(id => ({id, lastSeenAt:online.filter(x => x.companyId === id).map(x => x.lastSeenAt).sort().at(-1), online:online.filter(x => x.companyId === id).length}))};
@@ -182,7 +193,9 @@ export function createUsers({companies, audit, hashOf, ago, reportOf, numbersOf,
   function accessesRoute(id, url) {
     const c = companies.get(id);if (!c) return null;
     const p = url.searchParams, period = periodOf(p), rows = everyone(), role = p.get("role"), page = Number(p.get("page") ?? 1), limit = 10;
-    const items = c.crew.filter(one => !role || one.role === role).flatMap(one => {const row = rows.get(one.id);return daysIn(row, period.from, period.to).map(day => ({id:one.id.slice(0, 24) + day.replaceAll("-", "") + "0000", personId:one.id, name:one.name, email:one.email, role:one.role, startedAt:notAfterNow(day + "T" + String(8 + row.seed % 4).padStart(2, "0") + ":10:00.000Z"), lastSeenAt:notAfterNow(day + "T" + String(10 + row.seed % 7).padStart(2, "0") + ":40:00.000Z")}));}).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+    const items = c.crew.filter(one => !role || one.role === role).flatMap(one => {const row = rows.get(one.id);return daysIn(row, period.from, period.to).map(day => {
+      const starts = 11 + hashOf(row.email + day) % 5, at = h => new Date(Date.parse(day + "T00:00:00Z") + h * 3600000 + 600000).toISOString(), startedAt = notAfterNow(at(starts)), ends = at(starts + 1 + hashOf(day + row.email) % 7);
+      return {id:one.id.slice(0, 24) + day.replaceAll("-", "") + "0000", personId:one.id, name:one.name, email:one.email, role:one.role, startedAt, lastSeenAt:notAfterNow(ends) < startedAt ? startedAt : notAfterNow(ends)};});}).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
     const days = [];for (let day = period.from; day <= period.to; day = dayOf(day, 1)) days.push(day);
     const key = day => period.bucket === "month" ? day.slice(0, 7) + "-01" : day, keys = [...new Set(days.map(key))];
     return {from:period.from, to:period.to, label:period.label, measuredSince, total:items.length, page, limit, items:items.slice((page - 1) * limit, page * limit),
