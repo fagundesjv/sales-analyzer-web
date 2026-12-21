@@ -26,7 +26,7 @@ function PolicyEditor({initial,path,context,saved,reload}) {
     <SwitchRow label="Envio automático da Zoe nesta linha" description="Configuração da sua conta. As mensagens podem ser enviadas sem abrir o atendimento." checked={enabled} onCheckedChange={value=>{setEnabled(value);setConsent(false);}} disabled={action.pending} />
     <fieldset><legend>Mensagens permitidas</legend><div className={css.choices}>{[["reply","Respostas sugeridas"],["followup","Follow-ups"]].map(([value,label])=><Checkbox key={value} label={label} checked={categories.includes(value)} onChange={event=>{setConsent(false);setCategories(old=>event.target.checked?[...old,value]:old.filter(x=>x!==value));}} />)}</div></fieldset>
     {categories.includes("followup")&&<>
-      <DetailText>O follow-up automático só sai durante o expediente da empresa, respeitando pausas, fuso e os limites desta linha. Se estiver fechado, a Zoe aguarda o próximo horário permitido.</DetailText>
+      <DetailText>Só entram conversas que atingirem o ponto de corte depois que você ativar os follow-ups nesta linha. A Zoe respeita o expediente da empresa, as pausas e os limites da linha. Fora do expediente, aguarda o próximo horário permitido.</DetailText>
       <FollowupHours preview={initial.followupWindow} />
       <DetailText>Para pausar, desligue o envio e salve. Os lembretes manuais continuam na agenda.</DetailText>
     </>}
@@ -70,7 +70,7 @@ function TouchEditor({initial,context,saved,reload}) {
   const valid=values.length>0&&values.every(({amount},i)=>/^\d+$/.test(amount)&&minutes[i]>=1&&minutes[i]<=129600&&(!i||minutes[i]>minutes[i-1]));
   const change=(index,patch)=>setValues(old=>old.map((v,i)=>i===index?{...v,...patch}:v));
   return <form className={css.form} onSubmit={event=>{event.preventDefault();if(valid)action.run("commercial/settings","PUT",{version:initial.version,touchDelaysMinutes:minutes},saved);}}>
-    <DetailText>Escolha de um a seis toques, em ordem crescente. Todos os prazos contam a partir do início do ciclo. O ciclo termina no último toque ou quando o cliente responde.</DetailText>
+    <DetailText>Escolha de um a seis toques, em ordem crescente. No envio automático, todos os prazos contam a partir do mesmo ponto de corte. Se o corte ocorrer às 10h, um toque de 1 hora vence às 11h. A sequência para quando o cliente responde.</DetailText>
     {values.map(({amount,unit},index)=><fieldset key={index}>
       <legend>Toque {index+1}</legend>
       <label>{"Prazo do toque "+(index+1)}<Input type="number" min="1" max={Math.floor(129600/Number(unit))} required value={amount} onChange={event=>change(index,{amount:event.target.value})} /></label>

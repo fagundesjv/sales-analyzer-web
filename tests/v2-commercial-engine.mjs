@@ -102,6 +102,7 @@ async function scenario(width){
     await page.getByRole("button",{name:"Salvar periodicidade e período",exact:true}).click();await page.getByText("Periodicidade e período salvos.",{exact:true}).waitFor();assert.equal(settings.windowDays,1);
     await choose("Conversas de qual período","Escolher quantidade de dias");await page.getByLabel("Quantidade de dias da análise",{exact:true}).fill("45");
     await page.getByRole("button",{name:"Salvar periodicidade e período",exact:true}).click();await page.getByText("Últimos 45 dias",{exact:true}).waitFor();assert.equal(settings.windowDays,45);
+    await page.getByText(/todos os prazos contam a partir do mesmo ponto de corte/).waitFor();
     await choose("Unidade do toque 1","Horas");await page.getByLabel("Prazo do toque 1",{exact:true}).fill("1");
     for(let i=0;i<3;i++)await page.getByRole("button",{name:"Adicionar toque",exact:true}).click();
     assert.equal(await page.getByRole("button",{name:"Adicionar toque",exact:true}).isDisabled(),true);
@@ -109,6 +110,7 @@ async function scenario(width){
     await page.goto(fixture.origin+"/#whatsapps");await page.getByRole("button",{name:"Ver conexão de Linha sintética",exact:true}).click();
     dialog=page.getByRole("dialog",{name:"Linha sintética",exact:true});await dialog.getByRole("switch",{name:"Envio automático da Zoe nesta linha",exact:true}).check();
     assert.deepEqual(touch.touchDelaysMinutes,[60,2880,4320,5760,7200,8640]);
+    await dialog.getByText(/atingirem o ponto de corte depois que você ativar/).waitFor();
     await dialog.getByText(/Próximo horário permitido.*09:00/).waitFor();
     assert.equal(await dialog.getByRole("checkbox",{name:"Respostas sugeridas",exact:true}).isChecked(),false);
     assert.equal(await dialog.getByRole("button",{name:"Ativar envio automático",exact:true}).isDisabled(),true);assert.equal(consents,0);
