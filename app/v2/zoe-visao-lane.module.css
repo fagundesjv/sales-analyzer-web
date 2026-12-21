@@ -1,0 +1,483 @@
+/* The priority lane: rows with a wait track, the green sweep, the beam and the focus panel. Layout on tokens. */
+
+.lane {
+  --ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --mono: var(--ds-font);
+  /* The rows and the focus panel answer the lane's own width (beside the rail, in the Workspace), not the window's. */
+  container-type: inline-size;
+  position: relative;
+  min-width: 0;
+  padding: 8px 14px 14px 18px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-card);
+  background: var(--ds-surface);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ds-text) 3%, transparent);
+  scroll-margin-top: 108px;
+}
+
+/* Nobody waits: one line, not a card with a hole in it. */
+.lane:not(:has(.body)) { padding-bottom: 8px; }
+
+.lane:not(:has(.body)) .head { margin-bottom: 0; }
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 32px;
+  margin-bottom: 4px;
+}
+
+.say {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  min-width: 0;
+  margin: 0;
+  color: color-mix(in srgb, var(--ds-text) 86%, transparent);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.say > i {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ds-green);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--ds-green) 60%, transparent);
+  transform: translateY(-1px);
+}
+
+.say b { color: var(--ds-text); font-weight: 600; }
+
+.line { animation: write 0.7s var(--ease) backwards; }
+
+@keyframes write {
+  from { opacity: 0; filter: blur(4px); }
+}
+
+.pending {
+  width: fit-content;
+  background: linear-gradient(90deg, var(--ds-muted) 0%, var(--ds-muted) 35%, color-mix(in srgb, var(--ds-green) 20%, var(--ds-text)) 50%, var(--ds-muted) 65%, var(--ds-muted) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 1.6s linear infinite;
+}
+
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -150% 0; }
+}
+
+.head > :last-child:not(.say) { flex: none; margin-left: auto; }
+
+.mono { font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+
+.mono[data-late="true"] { color: var(--ds-warning); }
+
+/* Columns shared by the header and the rows. */
+.cols {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1.25fr) minmax(0, 2.2fr) 64px 74px 70px;
+  align-items: center;
+  gap: 12px;
+}
+
+.scale {
+  height: 20px;
+  padding: 0 13px;
+  color: color-mix(in srgb, var(--ds-muted) 75%, transparent);
+  font-size: 11px;
+}
+
+.title {
+  grid-column: 1 / 3;
+  overflow: hidden;
+  color: var(--ds-muted);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hot { color: var(--radar-hot); }
+
+.ticks {
+  position: relative;
+  height: 20px;
+  min-width: 0;
+}
+
+.ticks span {
+  position: absolute;
+  top: 3px;
+  transform: translateX(-50%);
+  font-family: var(--mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.ticks span:first-child { transform: none; }
+
+.ticks .tickLate { color: var(--ds-warning); }
+
+.ticks .tickEnd { right: 0; transform: none; }
+
+.right { text-align: right; }
+
+.body {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+}
+
+/* The list is a listbox; its rows share the grid of the panel so a phone can put the panel under the chosen one. */
+.rows {
+  display: contents;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  position: relative;
+  width: 100%;
+  min-height: 46px;
+  padding: 5px 12px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.4s, border-color 0.4s, box-shadow 0.4s;
+}
+
+.row:hover { background: color-mix(in srgb, var(--ds-text) 2.5%, transparent); }
+
+.row:focus-visible { outline: 2px solid color-mix(in srgb, var(--ds-green) 70%, transparent); outline-offset: 2px; }
+
+/* The row Zoe is on: green glass. */
+.row[data-current="true"] {
+  border-color: color-mix(in srgb, var(--ds-green) 24%, transparent);
+  background: color-mix(in srgb, var(--ds-green) 6%, transparent);
+}
+
+.row::after,
+.row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.row::after {
+  width: 2px;
+  background: var(--ds-green);
+  box-shadow: 0 0 10px var(--ds-green), 0 0 30px 4px color-mix(in srgb, var(--ds-green) 35%, transparent);
+}
+
+.row::before {
+  width: 28%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ds-green) 14%, transparent));
+}
+
+.row.sweep::after { animation: sweepLine 950ms var(--ease) both; }
+
+.row.sweep::before { animation: sweepGlow 950ms var(--ease) both; }
+
+@keyframes sweepLine {
+  0% { opacity: 0; transform: translateX(0); }
+  10%, 88% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(var(--rw, 800px)); }
+}
+
+@keyframes sweepGlow {
+  0% { opacity: 0; transform: translateX(-100%); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(calc(var(--rw, 800px) - 100%)); }
+}
+
+.row[data-temperature="quente"] { --ring: var(--radar-hot); }
+.row[data-temperature="morno"] { --ring: var(--zoe-warm); }
+.row[data-temperature="frio"] { --ring: var(--ds-info); }
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ds-text) 8%, transparent);
+  box-shadow: 0 0 0 1.5px var(--ring, transparent);
+  color: color-mix(in srgb, var(--ds-text) 82%, transparent);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  transition: background 0.4s, color 0.4s, box-shadow 0.4s;
+}
+
+.row[data-current="true"] .avatar {
+  background: var(--ds-green);
+  color: var(--ds-canvas);
+  box-shadow: 0 0 0 2px var(--ds-surface), 0 0 0 3.5px var(--ring, transparent);
+}
+
+.who { display: grid; min-width: 0; }
+
+.who b {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* D76: "lendo 2 arquivos" under the name while the writer waits for the customer's files. */
+.reading { display: flex; margin-top: 2px; }
+
+.who small,
+.seller small {
+  overflow: hidden;
+  color: var(--ds-muted);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.track {
+  position: relative;
+  height: 22px;
+  min-width: 0;
+  background:
+    linear-gradient(90deg, transparent calc(25% - 0.5px), color-mix(in srgb, var(--ds-warning) 45%, transparent) calc(25% - 0.5px), color-mix(in srgb, var(--ds-warning) 45%, transparent) calc(25% + 0.5px), transparent calc(25% + 0.5px)),
+    linear-gradient(90deg, transparent calc(50% - 0.5px), color-mix(in srgb, var(--ds-text) 7%, transparent) calc(50% - 0.5px), color-mix(in srgb, var(--ds-text) 7%, transparent) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(90deg, transparent calc(75% - 0.5px), color-mix(in srgb, var(--ds-text) 7%, transparent) calc(75% - 0.5px), color-mix(in srgb, var(--ds-text) 7%, transparent) calc(75% + 0.5px), transparent calc(75% + 0.5px));
+}
+
+.bar {
+  position: absolute;
+  top: 8px;
+  right: 0;
+  left: 0;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ds-text) 6%, transparent);
+}
+
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--wf) * 100%);
+  border-radius: 3px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ds-text) 26%, transparent) 0 25%, var(--ds-warning) 25% 100%);
+  background-size: calc(100% / var(--wf)) 100%;
+  transform-origin: left center;
+  animation: grow 0.9s var(--ease) backwards;
+}
+
+.fill::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--ds-text);
+  box-shadow: 0 0 0 3px var(--ds-surface);
+}
+
+@keyframes grow {
+  from { transform: scaleX(0); }
+}
+
+.wait {
+  color: var(--ds-muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.wait[data-late="true"] { color: var(--ds-warning); }
+
+.value {
+  color: var(--ds-muted);
+  font-size: 12px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.value[data-risk="true"] { color: var(--ds-danger); }
+
+.seller {
+  display: grid;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.seller b {
+  overflow: hidden;
+  color: color-mix(in srgb, var(--ds-text) 88%, transparent);
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+
+/* The focus panel: what the customer said, why this customer, the ready reply. */
+.focus {
+  position: relative;
+  order: 999;
+  margin-top: 8px;
+  padding: 14px;
+  border: 1px solid var(--ds-line);
+  border-radius: 12px;
+  background: var(--ds-canvas);
+}
+
+.focusBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.35fr);
+  gap: 18px;
+  min-height: 142px;
+}
+
+.focusBody[data-phase="leaving"] {
+  opacity: 0;
+  filter: blur(3px);
+  transform: translateY(4px);
+  transition: opacity 0.18s ease-in, filter 0.18s ease-in, transform 0.18s ease-in;
+}
+
+.focusBody[data-phase="entering"] > * { animation: arrive 0.46s var(--ease) backwards; }
+
+.focusBody[data-phase="entering"] > :nth-child(2) { animation-delay: 80ms; }
+.focusBody[data-phase="entering"] > :nth-child(3) { animation-delay: 160ms; }
+
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(-4px); filter: blur(4px); }
+}
+
+/* The beam from the chosen row down to the focus panel. */
+.beam {
+  position: absolute;
+  left: -14px;
+  width: 12px;
+  border: 1px solid color-mix(in srgb, var(--ds-green) 38%, transparent);
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  pointer-events: none;
+  transition: top 0.6s var(--ease), height 0.6s var(--ease);
+}
+
+.beam i {
+  position: absolute;
+  top: -9px;
+  left: -2px;
+  width: 3px;
+  height: 18px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ds-green) 25%, var(--ds-text)), transparent);
+  box-shadow: 0 0 8px var(--ds-green);
+  opacity: 0;
+}
+
+.beam.run i { animation: beamRun 900ms ease-in 250ms both; }
+
+@keyframes beamRun {
+  0% { opacity: 0; transform: translateY(0); }
+  15%, 85% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(var(--bh, 100px)); }
+}
+
+/* The bubble's clock on one line, whatever the column leaves it ("14:04", never "14:0" over "4"). */
+.focusBody time { white-space: nowrap; }
+
+/* A lane under 760 px wide (a notebook beside the rail, the Workspace): no seller column, the panel in two columns. */
+@container (max-width: 759px) {
+  .cols { grid-template-columns: 28px minmax(0, 1.3fr) minmax(0, 1.9fr) 64px 74px; }
+
+  .seller,
+  .sellerHead { display: none; }
+
+  .focusBody { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+
+  .focusBody > :last-child { grid-column: 2; grid-row: 1 / span 2; }
+
+  /* "Pedem resposta · quentes primeiro" whole, on two lines over the names, never cut. */
+  .scale { height: auto; min-height: 20px; }
+
+  .scale .title { white-space: normal; line-height: 1.25; }
+}
+
+@media (max-width: 899px) {
+  .lane { padding: 8px 8px 10px; scroll-margin-top: 54px; }
+
+  .head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 10px;
+    padding: 0 4px;
+  }
+
+  .say { grid-column: 1; font-size: 12px; }
+
+  .scale {
+    display: block;
+    height: auto;
+    padding: 2px 8px 6px;
+  }
+
+  .scale > :not(.title) { display: none; }
+
+  .row { padding: 8px; }
+
+  .row.cols {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    grid-template-areas: "avatar who value" "avatar track wait";
+    column-gap: 10px;
+    row-gap: 4px;
+  }
+
+  .row .avatar { grid-area: avatar; align-self: start; }
+  .row .who { grid-area: who; }
+  .row .value { grid-area: value; }
+  .row .track { grid-area: track; height: 14px; }
+  .row .bar { top: 4px; }
+  .row .wait { grid-area: wait; }
+
+  .row.sweep::after,
+  .row.sweep::before { animation-duration: 600ms; }
+
+  .focus { margin: 3px 0 8px; padding: 12px; }
+
+  .focusBody {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    min-height: 0;
+  }
+
+  .focusBody > :last-child { grid-column: auto; grid-row: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lane *,
+  .lane *::before,
+  .lane *::after { animation: none !important; transition: none !important; }
+
+  .beam,
+  .row::after,
+  .row::before { display: none; }
+}
+
+/* V2: na tela grande a fila desce até o pé da janela e o painel do escolhido cresce com ela. */
+.lane[data-fill] { display: flex; flex-direction: column; }
+.lane[data-fill] > .body { flex: 1 0 auto; display: flex; flex-direction: column; gap: 3px; }
+.lane[data-fill] .focus { flex: 1 0 auto; }

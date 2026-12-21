@@ -1,0 +1,112 @@
+/* The focus panel's columns: what the customer wrote, why Zoe puts them here, the next step and its ready reply. Layout on tokens. */
+
+.column {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.label {
+  color: var(--ds-muted);
+  font-size: 11px;
+}
+
+.label[data-tone="zoe"] {
+  color: var(--ds-green);
+}
+
+.why,
+.muted {
+  margin: 0;
+  color: color-mix(in srgb, var(--ds-text) 84%, transparent);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.muted {
+  color: var(--ds-muted);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--ds-muted);
+  font-size: 12px;
+}
+
+.facts [data-risk="true"] {
+  color: var(--ds-danger);
+}
+
+.factWait {
+  font-variant-numeric: tabular-nums;
+  /* "espera 37 h 16 min" whole: the facts wrap between them, never inside a duration. */
+  white-space: nowrap;
+}
+
+.factWait[data-late="true"] {
+  color: var(--ds-warning);
+}
+
+.draft {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--ds-green) 24%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ds-green) 5.5%, transparent);
+  font-size: 12px;
+  line-height: 1.55;
+  /* The whole message as written: its line breaks kept, a long word never widens the column. */
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Only a cut of the message could be carried: said before it is copied. */
+.short {
+  margin: 0;
+  color: var(--ds-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.stepHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.stepTitle {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* A phone: what they wrote, the facts, the step and the ready reply. The long reasons wait for the conversation. */
+@media (max-width: 899px) {
+  .why,
+  .column:nth-child(2) > .label { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .column * {
+    transition: none !important;
+  }
+}
+
+/* The customer's last message: the same WhatsApp bubble as the conversations, its time in the corner. */
+.column > article { position: relative; display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 6px 9px; border: 0; border-radius: 0 8px 8px 8px; background: var(--ds-bubble-in); }
+.column > article > div:first-child { display: contents; }
+.column > article > div:first-child > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.column > article > div:first-child > time { position: absolute; right: 9px; bottom: 5px; color: var(--ds-bubble-meta); font-size: 10px; line-height: 14px; font-variant-numeric: tabular-nums; }
+.column > article > p { margin: 0; color: var(--ds-text); font-size: 12px; line-height: 16px; }
+.column > article > p::after { content: ""; display: inline-block; width: 34px; height: 1px; }

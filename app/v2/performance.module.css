@@ -1,18 +1,78 @@
-/* Performance: per person, the day's use (grey) beside the day's Focus (green). */
-.legend { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font: var(--t-small); }
-.legend i { width: 10px; height: 10px; margin-left: 8px; border-radius: 3px; }
-.legend i[data-kind="active"], .bar[data-kind="active"] { background: color-mix(in srgb, var(--ink) 22%, transparent); }
-.legend i[data-kind="focus"], .bar[data-kind="focus"] { background: #46a83a; }
-.person { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); align-items: center; gap: 20px; padding: 14px 0; border-top: 1px solid var(--line-soft); }
+/* Performance, with the look of the Visão geral (zoe-tokens + zoe-skin): use in grey beside Focus in Zoe's green. The team's
+   days as one chart whose picked day shows its numbers; then one line per person: who, four figures, their days. */
+.legend { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font: 400 12px/1 var(--font); }
+.legend i { width: 8px; height: 8px; margin-left: 8px; border-radius: 2px; }
+.legend i[data-kind="active"], .bar[data-kind="active"] { background: color-mix(in srgb, var(--ink) 20%, transparent); }
+.legend i[data-kind="focus"], .bar[data-kind="focus"] { background: var(--ds-green, #46a83a); }
+.stack { display: grid; gap: var(--zoe-gap, 12px); }
+.headSide { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+
+/* The days: each one a button; the picked one is lit and its numbers come below. */
+.plot { display: flex; align-items: stretch; gap: 4px; height: 200px; }
+.col { display: grid; grid-template-rows: minmax(0, 1fr) 18px; flex: 1; min-width: 0; padding: 6px 2px 0; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; transition: background .15s; }
+.col:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.col[aria-pressed="true"] { background: color-mix(in srgb, var(--ds-green, #46a83a) 8%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-green, #46a83a) 30%, transparent); }
+.col:focus-visible { outline: 2px solid var(--ds-green, #46a83a); outline-offset: 1px; }
+.bars { display: flex; align-items: flex-end; justify-content: center; gap: 3px; min-height: 0; height: 100%; }
+.bar { width: min(14px, 40%); min-height: 2px; border-radius: 4px 4px 1px 1px; }
+.bar[data-kind="focus"] { box-shadow: 0 0 10px color-mix(in srgb, var(--ds-green, #46a83a) 45%, transparent); }
+.bar[data-zero] { min-height: 0; box-shadow: none; }
+.label { padding-top: 4px; color: var(--muted); font: var(--t-caption); text-align: center; white-space: nowrap; }
+.col[aria-pressed="true"] .label { color: var(--ink); font-weight: 600; }
+
+/* The picked day's numbers, and each person's: a label over a figure. */
+.picked, .figures { display: grid; gap: 8px 16px; margin: 0; }
+.picked { grid-template-columns: repeat(5, minmax(0, 1fr)); padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.picked div, .figures div { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.picked dt, .figures dt { color: var(--muted); font: var(--t-small); }
+.picked dd, .figures dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; margin: 0; color: var(--ink); font: var(--t-title-2); font-variant-numeric: tabular-nums; }
+.picked dd[data-tone="green"], .figures dd[data-tone="green"] { color: var(--ds-green, #46a83a); }
+.picked dd small, .figures dd small { color: var(--muted); font: var(--t-small); }
+
+/* One line per person. */
+.people { display: grid; }
+.person { display: grid; grid-template-columns: minmax(180px, 1.1fr) minmax(0, 2.4fr) minmax(120px, 1.2fr) auto; align-items: center; gap: 12px 24px; padding: 14px 0; border-top: 1px solid var(--line-soft); }
+.person:first-child { border-top: 0; padding-top: 4px; }
 .who { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .who > span { display: grid; gap: 2px; min-width: 0; }
-.who strong { font: 600 14px/1.3 var(--font); }
-.who small { color: var(--muted); font: var(--t-caption); }
-.chart { display: flex; align-items: flex-end; gap: 4px; height: 110px; }
-.day { display: grid; grid-template-rows: 1fr 16px; flex: 1; min-width: 0; height: 100%; }
-.bars { display: flex; align-items: flex-end; justify-content: center; gap: 2px; min-height: 0; }
-.bar { width: min(12px, 40%); min-height: 2px; border-radius: 3px 3px 1px 1px; }
-.label { color: var(--muted); font: var(--t-caption); text-align: center; white-space: nowrap; }
-@media (max-width: 760px) {
-  .person { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.who strong { overflow: hidden; color: var(--ink); font: var(--t-title-3); text-overflow: ellipsis; white-space: nowrap; }
+.who strong small { color: var(--muted); font: var(--t-small); }
+.who > span > small { color: var(--muted); font: var(--t-small); }
+.figures { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mini { display: flex; align-items: stretch; gap: 2px; height: 44px; }
+.mini .bars { flex: 1; gap: 2px; }
+.mini .bar { width: min(8px, 42%); border-radius: 2px 2px 1px 1px; }
+.sales { display: flex; justify-content: flex-end; min-width: 0; }
+
+/* Vendas por dia: a table in the dialog, the day on the left, one column per kind of sale, the total at the foot. */
+.salesTable { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.salesTable thead th:first-child { width: 72px; }
+.salesTable th, .salesTable td { padding: 12px 0; border-top: 1px solid var(--line-soft); text-align: left; vertical-align: top; }
+.salesTable :is(th, td) + :is(th, td) { padding-left: 16px; }
+.salesTable thead th { padding-block: 0 8px; border-top: 0; color: var(--muted); font: var(--t-small); }
+.salesTable strong { display: block; color: var(--ink); font: var(--t-title-3); white-space: nowrap; }
+.salesTable small { display: block; color: var(--muted); font: var(--t-caption); white-space: nowrap; }
+.salesTable tbody th strong { font: var(--t-body-strong); }
+.salesTable tbody th { font-weight: 400; }
+.salesTable tfoot th { color: var(--ink); font: var(--t-body-strong); }
+.salesTable tfoot :is(th, td) { border-top-color: var(--line); }
+.none { color: var(--muted); font: var(--t-body); }
+
+@media (max-width: 1100px) {
+  .person { grid-template-columns: minmax(0, 1fr) minmax(120px, 1fr); }
+  .figures { grid-column: 1 / -1; grid-row: 2; }
+  .sales { grid-column: 1 / -1; justify-content: flex-start; }
 }
+@media (max-width: 640px) {
+  .plot { gap: 2px; height: 170px; }
+  .picked { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .picked div:first-child { grid-column: 1 / -1; }
+  .person { grid-template-columns: minmax(0, 1fr); }
+  .mini { grid-row: auto; }
+  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .headSide { width: 100%; justify-content: space-between; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar { transform-origin: 50% 100%; animation: grow .8s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(min(var(--i, 0), 30) * 18ms); }
+}
+@keyframes grow { from { transform: scaleY(0); } }

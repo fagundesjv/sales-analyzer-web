@@ -1,0 +1,172 @@
+/*
+ * The alert of "Visão geral" (screenAlert, zoe-band.ts). While anyone waits for the company's reply, the cell
+ * "Esperando resposta" breathes an amber halo and its beacon dot beats; while a hot customer waits, "Quentes esperando"
+ * does the same in a red-orange, the screen's strongest pulse; Zoe's dot above the lane beats with them. At zero nothing
+ * here is drawn and nothing moves. Green is Zoe's and the main action's; the still red is money at risk.
+ * One heartbeat for the whole screen: every pulse shares the tempo of the most urgent state (data-tempo, ALERT_PULSE_MS:
+ * a breath every 2.4 s, every 1.6 s once someone is late or a hot one waits) and one phase, which useAlertPulse
+ * (zoe-motion.ts) sets through --pulse-delay; the keyframes are each element's own level. Only opacity and transform
+ * move (weak TV browsers keep them on the compositor). With reduced motion the alert stays, still.
+ */
+
+/* The cells draw the halo under their words: their own stacking context, nothing else of the cell changes. */
+.waiting,
+.hot { isolation: isolate; }
+
+/* The alert's colour, one local property: amber while people wait. */
+.waiting,
+.dot[data-pulse] {
+  --alert: var(--ds-warning);
+}
+
+/*
+ * A hot one waits: more urgent, nearer the red. The danger red pulled a little towards the temperature's orange, so it
+ * reads red-orange on the dark cell and never as the still red of "Valor em risco" (over 9:1 on the band).
+ */
+.hot,
+.dot[data-pulse="quente"] {
+  --alert: color-mix(in srgb, var(--ds-danger) 60%, var(--radar-hot));
+}
+
+/* The card's own edge breathes; its own element, so the hover and the stage's flash keep theirs. */
+.halo {
+  --pulse-delay: 0ms;
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border: 1px solid color-mix(in srgb, var(--alert) 55%, transparent);
+  border-radius: inherit;
+  background: radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--alert) 9%, transparent), transparent 72%);
+  box-shadow: inset 0 0 22px -8px color-mix(in srgb, var(--alert) 45%, transparent), 0 0 14px -6px color-mix(in srgb, var(--alert) 60%, transparent);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* The hot frame is the screen's strongest: firmer line, warmer glow, brighter at rest. */
+.halo[data-pulse="quente"] {
+  border-color: color-mix(in srgb, var(--alert) 75%, transparent);
+  background: radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--alert) 14%, transparent), transparent 72%);
+  box-shadow: inset 0 0 24px -8px color-mix(in srgb, var(--alert) 60%, transparent), 0 0 16px -6px color-mix(in srgb, var(--alert) 75%, transparent);
+  opacity: 0.8;
+}
+
+/*
+ * "● Esperando resposta", "● Quentes esperando": the beacon before the label, with a faint ring. The label clips its
+ * overflow, so at the hot peak (scale 1.15) the ring stays inside it: room on the left for the grown ring, centred on the
+ * line (1px up).
+ */
+.beacon {
+  --pulse-delay: 0ms;
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 6px 0 4.5px;
+  border-radius: 50%;
+  background: var(--alert);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--alert) 18%, transparent);
+  vertical-align: 1px;
+}
+
+/* A phone's chip has an 11px label: a smaller beacon and ring, so the peak fits its line too. */
+[data-compact="true"] .beacon {
+  width: 6px;
+  height: 6px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--alert) 18%, transparent);
+}
+
+/* The figure in the alert's colour, over the muted figures of a late reading too (the alert keys on the count). Doubled class: the band's stale rule has the same weight. */
+.waiting.waiting[data-alert="esperando"] .count,
+.waiting.waiting[data-alert="atrasado"] .count,
+.hot.hot[data-alert="quente"] .count { color: var(--alert); }
+
+/* Zoe's dot above the lane (green and still in zoe-lane.module.css): the alert's colour, beating with the band. */
+.dot[data-pulse] {
+  --pulse-delay: 0ms;
+  position: relative;
+  top: -1px;
+  background: var(--alert);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--alert) 60%, transparent);
+  transform: none;
+}
+
+/* The heartbeat: one tempo, one phase, forever while the level holds. */
+.halo[data-pulse],
+.beacon[data-pulse],
+.dot[data-pulse] {
+  animation-timing-function: ease-in-out;
+  animation-delay: var(--pulse-delay);
+  animation-iteration-count: infinite;
+}
+
+.halo[data-tempo="lento"],
+.beacon[data-tempo="lento"],
+.dot[data-tempo="lento"] { animation-duration: 2.4s; }
+
+.halo[data-tempo="rapido"],
+.beacon[data-tempo="rapido"],
+.dot[data-tempo="rapido"] { animation-duration: 1.6s; }
+
+.halo[data-pulse="esperando"] { animation-name: haloWait; }
+.halo[data-pulse="atrasado"] { animation-name: haloLate; }
+.halo[data-pulse="quente"] { animation-name: haloHot; }
+
+.beacon[data-pulse="esperando"],
+.dot[data-pulse="esperando"] { animation-name: beatWait; }
+
+.beacon[data-pulse="atrasado"],
+.dot[data-pulse="atrasado"] { animation-name: beatLate; }
+
+.beacon[data-pulse="quente"],
+.dot[data-pulse="quente"] { animation-name: beatHot; }
+
+@keyframes haloWait {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.8; }
+}
+
+/* Someone waits over 30 min: a brighter peak. */
+@keyframes haloLate {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+/* A hot one waits: the strongest breath of the screen, on its firmer frame. */
+@keyframes haloHot {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+@keyframes beatWait {
+  0%, 100% { opacity: 0.45; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes beatLate {
+  0%, 100% { opacity: 0.35; transform: scale(0.75); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+@keyframes beatHot {
+  0%, 100% { opacity: 0.35; transform: scale(0.75); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+/*
+ * A browser without color-mix (older TV browsers): a property built on it is dropped once var() resolves, and the hot
+ * figure, its beacon, Zoe's dot and the frames would vanish. There the hot colour is the plain danger red (the pulse
+ * still sets it apart from the still "Valor em risco") and the frames keep a plain line of the alert's colour.
+ */
+@supports not (color: color-mix(in srgb, currentColor, transparent)) {
+  .hot,
+  .dot[data-pulse="quente"] { --alert: var(--ds-danger); }
+
+  .halo,
+  .halo[data-pulse="quente"] { border: 1px solid var(--alert); }
+}
+
+/* Less motion: the alert stays in place, still (the frame, solid dots, the figure in the alert's colour). */
+@media (prefers-reduced-motion: reduce) {
+  .halo,
+  .beacon,
+  .dot { animation: none !important; }
+}

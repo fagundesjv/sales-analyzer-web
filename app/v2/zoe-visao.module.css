@@ -1,0 +1,127 @@
+/*
+ * A Visão geral da Zoe com o visual da V1 (components/radar/zoe.module.css). As cores ficam em zoe-tokens.module.css;
+ * os estilos das peças (palco, números, fila, painel) são cópias dos da V1.
+ */
+.screen {
+  --ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --mono: var(--ds-font);
+  --zoe-gap: 8px;
+  /* Os números e a fila respondem à largura da tela da Zoe, como na V1 (.board). */
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  gap: var(--zoe-gap);
+  min-width: 0;
+  /* A fila vai até o pé da janela (o dono: nada encolhido); --fill é medido em zoe-visao.jsx. */
+  min-height: var(--fill, auto);
+  color: var(--ds-text);
+  font-family: var(--ds-font);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (min-width: 641px) {
+  .screen { --zoe-gap: 12px; }
+}
+
+.screen button { font: inherit; color: inherit; }
+.screen a { color: inherit; text-decoration: none; }
+
+.screen [data-temperature="quente"] { --ring: var(--radar-hot); }
+.screen [data-temperature="morno"] { --ring: var(--zoe-warm); }
+.screen [data-temperature="frio"] { --ring: var(--ds-info); }
+
+/* O palco acende o número em que o cartão pousa. */
+.screen [data-meter].flash { animation: flash 0.7s ease-out; }
+
+@keyframes flash {
+  from { background: color-mix(in srgb, var(--ds-green) 7%, transparent); }
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ── Os botões da V1 (DsButton compacto): quieto e secundário ─────────── */
+.btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ds-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.screen .btn { color: var(--ds-muted); font-size: 12px; font-weight: 500; }
+.screen .btn:hover:not(:disabled) { color: var(--ds-text); background: var(--ds-raised); }
+.screen .btn[data-tone="secondary"] { border-color: color-mix(in srgb, var(--ds-text) 16%, transparent); color: var(--ds-text); }
+.screen .btn:disabled { opacity: 0.45; cursor: default; }
+.screen .btn:focus-visible { outline: 2px solid var(--ds-green); outline-offset: 2px; }
+.btn[data-icon] { width: 32px; padding: 0; }
+
+/* ── O selo (DsBadge) ─────────────────────────────────────────────────── */
+.badge {
+  --tone: var(--ds-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tone) 15%, var(--ds-surface));
+  color: var(--tone);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.badge::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.badge[data-tone="danger"] { --tone: var(--ds-danger); }
+.badge[data-tone="warning"] { --tone: var(--ds-warning); }
+.badge[data-tone="info"] { --tone: var(--ds-info); }
+.badge[data-tone="success"] { --tone: var(--ds-green); }
+
+/* ── O ícone dos números (DsTile) ─────────────────────────────────────── */
+.tile {
+  --tone: color-mix(in srgb, var(--ds-text) 72%, var(--ds-surface));
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid color-mix(in srgb, var(--ds-text) 13%, var(--ds-surface));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ds-text) 8%, var(--ds-surface));
+  color: var(--tone);
+}
+
+.tile[data-tone="red"] { --tone: var(--ds-danger); }
+.tile[data-tone="amber"] { --tone: var(--ds-warning); }
+.tile[data-tone="red"],
+.tile[data-tone="amber"] {
+  border-color: color-mix(in srgb, var(--tone) 38%, var(--ds-surface));
+  background: color-mix(in srgb, var(--tone) 15%, var(--ds-surface));
+}
+
+/* ── O balão da última mensagem (DsMessageBubble): o desenho vem de zoe-visao-focus.module.css, como na V1 ─── */
+.bubble { width: fit-content; max-width: 90%; }

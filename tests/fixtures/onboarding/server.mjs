@@ -77,6 +77,8 @@ export const scenarios={
   "uso-foco":{title:"Uso · a rodada de foco na tela",...ready,claims:{usage:true},lines:true,go:"/#entrada"},
   "uso-sinal-limite":{title:"Uso · abas demais",...ready,claims:{usage:true},pulseLimit:true,lines:true,go:"/#dashboard"},
   "uso-sinal-desligado":{title:"Uso · sem a chave",...ready,lines:true,go:"/#dashboard"},
+  // Visão geral da Zoe: a fila cheia em dois WhatsApps (nomes inventados), para ver o palco, a faixa e a fila andando.
+  "zoe-visao":{title:"Visão geral · a Zoe lendo a fila",...ready,lines:true,analysis:"ready",fila:true,go:"/#visao"},
   "ana-ajustes":{title:"Análise · Configuração da Zoe",...ready,claims:{readingSettings:true},readingFloor:{minutes:120,reason:"off_hours"},readingSaved:{cadenceMinutes:30,windowDays:60},lines:true,go:"/#config-zoe"},
   "ana-ajustes-vendedor":{title:"Análise · Configuração da Zoe, vendedor",...ready,role:"seller",claims:{readingSettings:true},readingSaved:{cadenceMinutes:360,windowDays:15},lines:true,go:"/#config-zoe"},
   "hor-24":{title:"Horário · 24 horas",...atHours({hours:hoursOf(()=>({start:"00:00",end:"24:00"})),go:"/#configurar/horario"})},
@@ -596,8 +598,9 @@ export async function startOnboarding(bundle,{port=0,host="onboarding.localhost"
     if(path==="summary")return json(res,200,data?{source:"whatsapp",lost:2,resolved:5,conversations:148,opportunities:a.scenario.noFinds?0:12,pendingWins:{count:1,amountCents:"42000"},confirmedWins:a.scenario.noWins?{count:0,amountCents:"0"}:{count:3,amountCents:"187500"}}:
       {source:"whatsapp",lost:0,resolved:0,conversations:0,opportunities:0,pendingWins:{count:0,amountCents:"0"},confirmedWins:{count:0,amountCents:"0"}});
     const under=readings(a).some(x=>["reading","radar"].includes(x.stage));
-    const items=data || under?[[a.scenario.unnamed?"184467440737095@lid":"Marina Costa","Pediu o orçamento e ficou sem resposta"],["Rafael Nunes","Perguntou sobre a entrega e o prazo"],["Bianca Rocha","Comparou com outra loja"],["Paulo Siqueira","Quer parcelar em mais vezes"]].slice(0,a.scenario.only ?? 4)
-      .map(([title,summary],i)=>({id:randomUUID(),connectionId:people[0].id,externalId:"c"+i,title:a.scenario.named?"55119000000"+i+"@s.whatsapp.net":title,summary,priority:"high",revision:"1",source:"whatsapp",outcome:null,pendingRevision:false,evidenceIds:[],favorite:false,...(a.scenario.named || a.scenario.unnamed?{displayName:a.scenario.unnamed && i===0?null:title}:{}),...(a.scenario.lines?{previousNumber:a.scenario.previous===true && i===0}:{}),...(a.scenario.claims?.openHours?{waitingSince:i===0 && !a.scenario.theirs?new Date(Date.now()-72*3600000).toISOString():null,waitingOpenMinutes:i===0 && !a.scenario.theirs?1440:null}:{}),...(a.scenario.claims?.cutPoint?{paceCutoff:paceOf(i)}:{}),...(a.scenario.valued==="nenhum"?{value:null}:a.scenario.valued && !(a.scenario.valued==="parcial" && i===1)?{value:{amountCents:[389000,274500,189000,96000][i],basis:"quoted",evidenceIds:["m5"]}}:{}),...(a.scenario.replies?{suggestedReply:"Oi "+title.split(" ")[0]+", consigo em até 10x sem juros. Quer que eu já separe pra você?"}:{})})):[];
+    const fila=[["Helena Prado","Quer o sofá em 10x e pediu o frete"],["Otávio Ramos","Perguntou se a mesa chega antes do Natal"],["Lívia Teles","Pediu foto da poltrona em outra cor"],["Bruno Galvão","Comparou o preço com outra loja"],["Clara Moura","Quer saber se monta em casa"],["Diego Farias","Pediu o orçamento de três cadeiras"],["Irene Sales","Perguntou do prazo de troca"],["Tiago Lemos","Quer desconto à vista"]];
+    const items=data || under?(a.scenario.fila?fila:[[a.scenario.unnamed?"184467440737095@lid":"Marina Costa","Pediu o orçamento e ficou sem resposta"],["Rafael Nunes","Perguntou sobre a entrega e o prazo"],["Bianca Rocha","Comparou com outra loja"],["Paulo Siqueira","Quer parcelar em mais vezes"]]).slice(0,a.scenario.only ?? (a.scenario.fila?8:4))
+      .map(([title,summary],i)=>({id:randomUUID(),connectionId:a.scenario.fila && i%3===1?people[1].id:people[0].id,externalId:"c"+i,title:a.scenario.named?"55119000000"+i+"@s.whatsapp.net":title,summary,priority:"high",revision:"1",source:"whatsapp",outcome:null,pendingRevision:false,evidenceIds:[],favorite:false,...(a.scenario.named || a.scenario.unnamed?{displayName:a.scenario.unnamed && i===0?null:title}:{}),...(a.scenario.lines?{previousNumber:a.scenario.previous===true && i===0}:{}),...(a.scenario.claims?.openHours?{waitingSince:i===0 && !a.scenario.theirs?new Date(Date.now()-72*3600000).toISOString():null,waitingOpenMinutes:i===0 && !a.scenario.theirs?1440:null}:{}),...(a.scenario.claims?.cutPoint?{paceCutoff:paceOf(i)}:{}),...(a.scenario.valued==="nenhum"?{value:null}:a.scenario.valued && !(a.scenario.valued==="parcial" && i===1)?{value:{amountCents:[389000,274500,189000,96000][i],basis:"quoted",evidenceIds:["m5"]}}:{}),...(a.scenario.replies?{suggestedReply:"Oi "+title.split(" ")[0]+", consigo em até 10x sem juros. Quer que eu já separe pra você?"}:{})})):[];
     if(!a.items?.length)a.items=items;
     // The full reading (contracts/reading-full-v2.md): the field is absent with the key off, null for a reading from before, and one of four examples when it is on.
     if(a.scenario.analysis && !a.analysed){a.analysed=true;a.items.forEach((x,i)=>{x.analysis=a.scenario.analysis==="pending"?null:analysisOf(i);});}
@@ -652,9 +655,12 @@ export async function startOnboarding(bundle,{port=0,host="onboarding.localhost"
     // Resultados › Visão geral (backend overview.mjs) over the preview's conversations, with a made-up timeline and products.
     if(path==="overview"){
       const names=["Poltrona verde","Sofá retrátil","Mesa de jantar","Cadeira de escritório"];
-      const rowsOf=a.items.map((x,i)=>({...x,lastAt:new Date(Date.now()-(i*31+5)*3600000).toISOString(),waitingSince:x.waitingSince ?? (i<2?new Date(Date.now()-(i?50:4300)*60000).toISOString():null),
+      const waits=a.scenario.fila?[4300,190,48,1500,22,9,null,null]:[4300,50];
+      const rowsOf=a.items.map((x,i)=>({...x,lastAt:new Date(Date.now()-(i*(a.scenario.fila?19:31)+5)*3600000).toISOString(),
+        // In the queue preview the two that wait for nothing were sold, so Resultados › Resumo shows sales.
+        ...(a.scenario.fila && waits[i]===null?{outcome:{status:"won"}}:{}),waitingSince:x.waitingSince ?? (waits[i]?new Date(Date.now()-waits[i]*60000).toISOString():null),
         timeline:[["inbound",new Date(Date.now()-(i*31+6)*3600000).toISOString()],["outbound",new Date(Date.now()-(i*31+6)*3600000+(8+i*7)*60000).toISOString()]],products:[names[i%4]]}));
-      return json(res,200,overview(rowsOf,{days:Number(url.searchParams.get("days") ?? 7),lines:[{id:people[0].id,name:"WhatsApp da loja",owner:"Caio Santos"}]}));
+      return json(res,200,overview(rowsOf,{days:Number(url.searchParams.get("days") ?? 7),lines:[{id:people[0].id,name:"WhatsApp da loja",owner:"Caio Santos"},...(a.scenario.fila?[{id:people[1].id,name:"Vendas online",owner:"Luísa Lopes"}]:[])]}));
     }
     // The filters of Conversas (backend conversation-filters.mjs): the same rules over the preview's conversations, with their counts.
     if(path==="conversations" && (url.searchParams.has("filter") || url.searchParams.has("period"))){
@@ -683,7 +689,7 @@ export async function startOnboarding(bundle,{port=0,host="onboarding.localhost"
       else if(data.action==="open"){r.conversationId=data.conversationId;r.openedCount+=1;}else return error(res,400,"invalid_request","Pedido inválido.");
       r.version+=1;control.rounds.push({event:data.action,id:r.id});return json(res,200,roundOf(r));
     }
-    if(path==="connections")return json(res,200,{items:data?[{id:people[0].id,name:"Comercial",channel:"whatsapp",source:"whatsapp",status:"connected",ownerId:a.user.id}]:[],nextCursor:null,capabilities:{whatsappSelfServe:true}});
+    if(path==="connections")return json(res,200,{items:data?[{id:people[0].id,name:"Comercial",channel:"whatsapp",source:"whatsapp",status:"connected",ownerId:a.user.id},...(a.scenario.fila?[{id:people[1].id,name:"Vendas online",channel:"whatsapp",source:"whatsapp",status:"connected",ownerId:people[1].id}]:[])]:[],nextCursor:null,capabilities:{whatsappSelfServe:true}});
     if(path==="team")return json(res,200,{items:a.crew.map(x=>({id:x.id,name:x.name,role:x.role,assignedConnectionCount:a.lines.filter(l=>l.members.includes(x.id)).length})),nextCursor:null});
     if(/^connections\/[^/]+\/diagnostic-schedule$/.test(path))return json(res,200,{connectionId:path.split("/")[1],enabled:a.scenario.scheduled===true,localTime:"08:00",timeZone:"America/Sao_Paulo",version:1,nextRunAt:null,lastDecision:null,lastEvaluatedAt:null,lastDiagnosticId:null});
     if(["alerts","diagnostics","returns","zoe/history","catalog/items"].includes(path))return json(res,200,{items:[],nextCursor:null});

@@ -403,7 +403,7 @@ try{
     await t.btn("Responder a Marina").click();await page.getByRole("article",{name:/^Atendimento de /}).waitFor();const tour=page.getByRole("complementary",{name:"Primeiros passos"});
     await tour.getByText("Leia o que travou a venda").waitFor();await t.clean("tour");await tour.getByRole("button",{name:"Próximo"}).click();
     await tour.getByText("Registre o ganho").waitFor();await tour.getByRole("button",{name:"Ver Ganhos"}).click();await t.head("Ganhos").waitFor();assert.equal(await tour.count(),0);
-    await page.goto(web.origin+"/#dashboard");await t.head("Visão geral").waitFor();await page.waitForTimeout(400);assert.equal(await page.getByText("A primeira leitura terminou").count(),0,"Só uma vez por pessoa");await t.close();}
+    await page.goto(web.origin+"/#dashboard");await t.head("Resumo").waitFor();await page.waitForTimeout(400);assert.equal(await page.getByText("A primeira leitura terminou").count(),0,"Só uma vez por pessoa");await t.close();}
   // An invited seller always has the plain look: the own number, or one that was released.
   {const t=await open(web,{as:"ven-escolha",experience:"conversa",width:390}),{page}=t;await page.goto(web.origin+"/#configurar/whatsapp");await page.locator("[data-look=padrao]").waitFor({state:"attached"});await t.head("Como você atende?").waitFor();
     await page.getByRole("radio",{name:/Usar um número da empresa/}).check({force:true});await page.getByText("Você passa a ver todas as conversas do número escolhido.").waitFor();
@@ -416,7 +416,7 @@ try{
   {const t=await open(web,{as:"ven-saiu"}),{page}=t;await page.goto(web.origin+"/#configurar/whatsapp");await t.head("O WhatsApp está desconectado").waitFor();await t.btn("Gerar código").click();await page.getByAltText("QR Code para conectar o WhatsApp").waitFor({timeout:25000});await t.close();}
   {const t=await open(web,{as:"ven-dash",width:390}),{page}=t;await page.goto(web.origin+"/#dashboard");await t.head("Falta conectar o seu WhatsApp").waitFor();await t.clean("vendedor sem número");await page.getByRole("link",{name:"Conectar WhatsApp"}).click();await t.head("Como você atende?").waitFor();await t.close();}
   for(const [id,text,trial] of [["pend-dados","Faltam 3 itens",/^Teste até \d\d\/\d\d$/],["pend-2dias","Faltam 3 itens",/^Teste até \d\d\/\d\d$/],["pend-ultimo",null,"Último dia de teste"],["pend-completo",null,null],["pend-antiga",null,null]]){
-    const t=await open(web,{as:id,width:390});await t.page.goto(web.origin+"/#dashboard");await t.head("Visão geral").waitFor();
+    const t=await open(web,{as:id,width:390});await t.page.goto(web.origin+"/#dashboard");await t.head("Resumo").waitFor();
     assert.equal(await t.page.getByText(/^Faltam? \d/).count(),text?1:0,id);assert.equal(await t.page.getByText(/Teste até|Último dia/).count(),trial?1:0,id);assert.equal(await t.page.getByText(/dias? de teste/).count(),trial==="Último dia de teste"?1:0,"Nada é contado na tela");
     if(trial)await t.page.getByText(trial,{exact:true}).waitFor();await t.clean(id);
     if(text){await t.page.getByRole("button",{name:/Faltam 3 itens/}).click();await t.page.getByText("Deixado para depois").waitFor();await t.clean(id+" aberto");}
@@ -448,7 +448,7 @@ try{
     await page.locator("#email").fill("ana@example.test");await page.locator("#aceite").check({force:true});await page.locator("#email").press("Enter");await codeField(page).waitFor();
     await until(()=>quiet.events.length>=1,"O envio foi tentado");await page.waitForTimeout(3200);if(mode==="limit")assert.equal(quiet.events.length,1,"O limite cala o envio");assert.equal(await page.getByRole("alert").filter({hasText:/\S/}).count(),0);await t.close();await quiet.close();}
   // Account: nothing is said when the API has it off, the manager acts, the seller only waits, and no value appears.
-  {const t=await open(web,{as:"pend-completo"}),{page}=t;await page.goto(web.origin+"/#dashboard");await t.head("Visão geral").waitFor();
+  {const t=await open(web,{as:"pend-completo"}),{page}=t;await page.goto(web.origin+"/#dashboard");await t.head("Resumo").waitFor();
     // The hidden mobile menu always contains “Plano e créditos”. Only visible notices count.
     assert.equal(await page.getByText(/teste|plano|pagamento/i).filter({visible:true}).count(),0);await t.close();}
   // A block is a pop-up in front of the page the person was on, over the real shell with only the drawing of a page. It does not close, and nothing behind it can be reached or read.
@@ -514,11 +514,11 @@ try{
   {const t=await open(web,{as:"conta-pausa",width:390}),{page}=t;await page.goto(web.origin+"/#dashboard");await page.getByText("A leitura está pausada. O teste continua valendo.").waitFor();await t.clean("pausa");assert.equal(await page.getByText(/plano|limite/).count(),0,"Sem culpar a pessoa");await t.close();}
   for(const [id,text,action] of [["conta-limite","O teste chegou ao limite de leitura. O que já foi lido continua disponível.","Continuar com um plano"],["conta-atraso",/^Pagamento em atraso\. Regularize até /,"Regularizar"]]){
     const t=await open(web,{as:id,width:390}),{page}=t;await page.goto(web.origin+"/#dashboard");await page.getByText(text).waitFor();await t.clean(id);
-    await t.btn(action).click();await t.head("Quantos acessos?").waitFor();await t.btn("Voltar").click();await t.head("Visão geral").waitFor();await t.close();}
+    await t.btn(action).click();await t.head("Quantos acessos?").waitFor();await t.btn("Voltar").click();await t.head("Resumo").waitFor();await t.close();}
   {const t=await open(web,{as:"conta-ultimo"}),{page}=t;await page.goto(web.origin+"/#dashboard");await page.getByText("Último dia de teste").waitFor();
     await page.getByRole("link",{name:"Continuar com um plano"}).click();await t.head("Quantos acessos?").waitFor();await t.close();}
   {const t=await open(web,{as:"conta-voltou"}),{page}=t;await page.goto(web.origin+"/#dashboard");await page.getByText("A conta voltou. As leituras continuam de onde pararam.").waitFor();
-    await t.btn("Dispensar aviso").click();await page.getByText("A conta voltou.",{exact:false}).waitFor({state:"detached"});await page.reload();await t.head("Visão geral").waitFor();
+    await t.btn("Dispensar aviso").click();await page.getByText("A conta voltou.",{exact:false}).waitFor({state:"detached"});await page.reload();await t.head("Resumo").waitFor();
     assert.equal(await page.getByText("A conta voltou.",{exact:false}).count(),0);await t.close();}
   // Invitation of a seller: the same rules in the language of the sign-up, and nothing of the plan or the trial.
   for(const [width,dark] of [[1440,false],[390,true],[320,false]]){
@@ -583,7 +583,7 @@ try{
     await page.getByRole("button",{name:"Convidar vendedor"}).filter({visible:true}).click();await page.getByRole("dialog",{name:"Todos os acessos estão em uso"}).waitFor();await t.close();}
   {const t=await open(web,{as:"lin-caiu"}),{page}=t;await page.goto(web.origin+"/#whatsapps");await page.getByRole("table",{name:"Números de WhatsApp"}).waitFor();await page.getByRole("row",{name:/Comercial/}).getByText("Desconectado").waitFor();assert.equal(await page.getByRole("row",{name:/Pós-venda/}).getByText("Conectado",{exact:true}).count(),1);await t.close();}
   // The identifier of a conversation is never the name of a person, in any screen that lists them.
-  {const t=await open(web,{as:"con-anterior"}),{page}=t;for(const hash of ["#entrada","#radar","#dashboard"]){await page.goto(web.origin+"/"+hash);await page.reload();await page.getByText("Marina Costa").first().waitFor();await t.clean(hash);}await t.close();}
+  {const t=await open(web,{as:"con-anterior"}),{page}=t;for(const hash of ["#entrada","#radar","#visao"]){await page.goto(web.origin+"/"+hash);await page.reload();await page.getByText("Marina Costa").first().waitFor();await t.clean(hash);}await t.close();}
   {const t=await open(web,{as:"eq-isenta"}),{page}=t;await page.goto(web.origin+"/#equipe");await page.getByText("4 acessos em uso").waitFor();assert.equal(await page.getByText(/ de \d+ acess|Contratar/).count(),0,"Conta isenta não tem limite");await t.close();}
   {const t=await open(web,{as:"eq-passou",width:390}),{page}=t;await page.goto(web.origin+"/#equipe");await page.getByText("A equipe passou do contratado. Ninguém sai, mas não dá para convidar até caber.").waitFor();await t.clean("passou");
     await page.getByRole("button",{name:"Convidar vendedor"}).filter({visible:true}).click();await page.getByRole("dialog",{name:"A equipe passou do contratado"}).waitFor();await t.close();}

@@ -1,0 +1,59 @@
+/*
+ * Resultados com o visual da Visão geral (o dono, 21/12: "dar esse talento na aba resultados, seguir a mesma pegada").
+ * As peças do design system de Resultados leem as cores da V1 (zoe-tokens.module.css) em vez das do app: superfícies,
+ * linhas, textos e as cores com função (verde da venda, vermelho do risco, âmbar da espera, laranja do quente, azul do
+ * frio). Só dentro destas abas; menus e janelas que se abrem fora delas seguem o tema do app.
+ */
+.skin {
+  display: contents;
+  /* Body text in the Zoe's grey; headings and figures ask for --ink. */
+  color: var(--text);
+
+  --canvas: var(--ds-canvas);
+  --paper: var(--ds-surface);
+  --paper-hover: var(--ds-raised);
+  --paper-sunken: color-mix(in srgb, var(--ds-text) 3%, var(--ds-surface));
+  --paper-pressed: color-mix(in srgb, var(--ds-text) 10%, var(--ds-surface));
+  --skeleton: color-mix(in srgb, var(--ds-text) 8%, var(--ds-surface));
+
+  --line-soft: var(--ds-line);
+  --line: color-mix(in srgb, var(--ds-text) 9%, transparent);
+  --line-strong: color-mix(in srgb, var(--ds-text) 14%, transparent);
+  --line-hover: color-mix(in srgb, var(--ds-text) 18%, transparent);
+
+  --ink: var(--ds-text);
+  --text: color-mix(in srgb, var(--ds-text) 82%, var(--ds-muted));
+  --muted: var(--ds-muted);
+  --subtle: color-mix(in srgb, var(--ds-muted) 85%, var(--ds-surface));
+
+  /* O botão principal segue o verde da marca do app (--cta, o dono em 30/11). */
+
+  --green-dot: var(--ds-green);
+  --green-ink: var(--ds-green);
+  --green-bg: color-mix(in srgb, var(--ds-green) 15%, var(--ds-surface));
+  --green-line: color-mix(in srgb, var(--ds-green) 38%, var(--ds-surface));
+  --red-dot: var(--ds-danger);
+  --red-ink: var(--ds-danger);
+  --red-bg: color-mix(in srgb, var(--ds-danger) 15%, var(--ds-surface));
+  --red-line: color-mix(in srgb, var(--ds-danger) 38%, var(--ds-surface));
+  --amber-dot: var(--ds-warning);
+  --amber-ink: var(--ds-warning);
+  --amber-bg: color-mix(in srgb, var(--ds-warning) 15%, var(--ds-surface));
+  --amber-line: color-mix(in srgb, var(--ds-warning) 38%, var(--ds-surface));
+  --orange-dot: var(--radar-hot);
+  --orange-ink: var(--radar-hot);
+  --orange-bg: color-mix(in srgb, var(--radar-hot) 15%, var(--ds-surface));
+  --orange-line: color-mix(in srgb, var(--radar-hot) 38%, var(--ds-surface));
+  --blue-dot: var(--ds-info);
+  --blue-ink: var(--ds-info);
+  --blue-bg: color-mix(in srgb, var(--ds-info) 15%, var(--ds-surface));
+  --blue-line: color-mix(in srgb, var(--ds-info) 38%, var(--ds-surface));
+  --teal-dot: var(--zoe-sale);
+  --teal-ink: var(--zoe-sale);
+  --teal-bg: color-mix(in srgb, var(--zoe-sale) 15%, var(--ds-surface));
+  --teal-line: color-mix(in srgb, var(--zoe-sale) 38%, var(--ds-surface));
+  --danger: var(--ds-danger);
+
+  --r-xl: var(--ds-radius-card);
+  --r-2xl: var(--ds-radius-card);
+}

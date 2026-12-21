@@ -33,7 +33,7 @@ try {
       const number=async name=>cards.locator("article").filter({hasText:name}).locator("strong").innerText();
       assert.equal(await number("Abertas no Foco"),"2");
       assert.equal(await number("Conversas concluídas"),"1");
-      await page.getByRole("region",{name:member.name,exact:true}).getByText(/2 abertas no Foco · 1 concluída/).waitFor();
+      {const who=page.getByRole("region",{name:member.name,exact:true});await who.waitFor();assert.match(await who.locator("dl").innerText(),/Abertas no Foco\s*2\s*Concluídas\s*1/);}
       const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
       assert.ok(await fits());
       assert.match(await number("Vendas confirmadas"), /120$/);
@@ -41,8 +41,9 @@ try {
       for (const [person,date,label] of [[member.name,"01/12/2026","Registradas"],["Gestor de teste","02/12/2026","Confirmadas"]]) {
         await page.getByRole("button",{name:"Vendas por dia de "+person}).click();
         const dialog=page.getByRole("dialog",{name:"Vendas de "+person});
-        await dialog.getByText(date).waitFor();
-        assert.match(await dialog.getByText(label+" ·",{exact:false}).innerText(),/120 \(1 venda\)/);
+        const row=dialog.locator("tbody tr").filter({hasText:date.slice(0,5)});
+        await row.waitFor();
+        assert.match(await row.locator("td").nth(label==="Registradas"?0:1).innerText(),/120\s+1 venda/);
         assert.ok(await fits());
         await page.keyboard.press("Escape");
         await dialog.waitFor({state:"detached"});

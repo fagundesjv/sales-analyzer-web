@@ -1,0 +1,53 @@
+/*
+ * As cores e medidas do design system da V1 que a Visão geral da Zoe usa (o dono, 21/12: o design system novo não serve
+ * para esta tela). Escuro como na V1; o claro usa os valores claros da mesma V1. Valem só dentro de quem leva a classe
+ * .zoe: a Visão geral e, com a pele de zoe-skin.module.css, as abas de Resultados.
+ */
+.zoe {
+  --ds-canvas: #050505;
+  --ds-surface: #0f0f0f;
+  --ds-raised: #171717;
+  --ds-text: #f2f2f2;
+  --ds-muted: #919191;
+  --ds-line: rgb(255 255 255 / 7%);
+  --ds-green: #76e34b;
+  --ds-success: #76e34b;
+  --ds-warning: #f0c77a;
+  --ds-danger: #ff9696;
+  --ds-info: #a1c9fd;
+  --radar-hot: #ffa96b;
+  --zoe-warm: #e6e07a;
+  --zoe-sale: #7fd8c6;
+  --ds-bubble-in: #242626;
+  --ds-bubble-meta: rgb(255 255 255 / 60%);
+  --ds-radius-card: 14px;
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-font: var(--font, Inter, ui-sans-serif, system-ui, sans-serif);
+  --ds-font-caption: 12px;
+}
+
+:global([data-color-scheme="light"]) .zoe {
+  --ds-canvas: #f5f5f5;
+  --ds-surface: #ffffff;
+  --ds-raised: #f5f5f5;
+  --ds-text: #0a0a0a;
+  --ds-muted: #595959;
+  --ds-line: #e2e2e2;
+  --ds-green: #246512;
+  --ds-success: #285f16;
+  --ds-warning: #805000;
+  --ds-danger: #a82b2b;
+  --ds-info: #245a96;
+  --radar-hot: #b4500f;
+  --zoe-warm: #8a6d00;
+  --zoe-sale: #1d7a68;
+  --ds-bubble-in: #f0f0f0;
+  --ds-bubble-meta: rgb(0 0 0 / 55%);
+}
+
+/* Selected text: the theme's selection is 10% white on black, the card's own tone, so each selected word looked like a
+   box behind it (owner 21/12). Here a selection reads as one, in the Zoe's green. */
+.zoe.zoe ::selection { background: color-mix(in srgb, var(--ds-green) 32%, transparent); color: var(--ds-text); }

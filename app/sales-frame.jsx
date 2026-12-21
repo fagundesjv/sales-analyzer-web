@@ -50,16 +50,20 @@ import { Palette } from "../src/ui/os/palette";
 import { portalEnabled } from "../lib/official-portal";
 import { historyOf, primaryThread, threadsOf, channels, inboxHref } from "../lib/inbox";
 import { contactsOf, destinations } from "../lib/operation";
+import { zoeChatOpen } from "../lib/v2-capabilities";
 
 const item = (id, label, icon) => ({ id, label, icon, href: "#" + id });
 // Conversas is the product: it comes first and is where the company lands. The rest helps around it.
 // The Radar is now the "Precisam de você" filter of Conversas (owner, 30/11); the Dashboard is Resultados.
 const sections = [
+  // A Visão geral da Zoe, com o visual da V1 (o dono, 21/12): o retrato do que espera resposta agora.
+  item("visao", "Visão geral", Radar),
   item("entrada", "Conversas", MessageCircle),
   item("tarefas", "Retornos", CalendarCheck),
   item("dashboard", "Resultados", ChartColumn),
 ];
-const assistant = item("chat", "Chat da Zoe", Sparkles);
+// While the chat is closed (owner 21/12, it spends on AI) the rail shows it with an "Em breve" tag and its page says so.
+const assistant = { ...item("chat", "Chat da Zoe", Sparkles), soon: !zoeChatOpen };
 // On a phone the app has a tab bar (owner, 03/12: "estilo app mobile nativo"): the Zoe is a tab, the rest lives in "Mais".
 const phoneZoe = { ...assistant, label: "Zoe" };
 const settings = {...item("conexao", "Ajustes", Settings2), href:"#empresa"};
@@ -67,7 +71,7 @@ const families = {
   tarefas: [item("tarefas", "Agenda", CalendarCheck)],
   // Uso lives in Ajustes › Uso e cobrança: a tab here that leads away from the Dashboard confuses.
   dashboard: [
-    item("dashboard", "Visão geral", ChartColumn),
+    item("dashboard", "Resumo", ChartColumn),
     item("resultados", "Ganhos", Trophy),
     item("oportunidades", "Negociações", Layers),
     item("performance", "Performance", Activity),
@@ -186,7 +190,7 @@ export function SalesFrame({
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
   const signals = live ? [] : contactsOf(ops);
-  const isChat = area === "chat";
+  const isChat = area === "chat" && zoeChatOpen;
   const path = route.split("/")[0];
   const [, contactId, threadId] = route.split("/");
   const sourceContact = path === "conversa" && signals.find(contact => contact.id === contactId);
@@ -321,7 +325,7 @@ export function SalesFrame({
         }
         home="#entrada"
         areas={seller?[...sections,...quick]:sections}
-        phoneAreas={!phoneThread ? [...sections, phoneZoe] : undefined}
+        phoneAreas={!phoneThread ? [...sections, ...(zoeChatOpen ? [phoneZoe] : [])] : undefined}
         phoneMore={phoneMore}
         phoneBarHidden={phoneThread}
         phoneBackToMore={family === "conexao" && path !== "conversa"}
@@ -395,7 +399,7 @@ export function SalesFrame({
             <Sun size={13} />
             <Moon size={13} />
           </IconAction>
-          {!isChat && (
+          {!isChat && zoeChatOpen && (
             <IconLink
               className="sales-product-entry"
               href={zoeHref}
@@ -446,7 +450,7 @@ export function SalesFrame({
           { id: "tasks", label: "Retornos" },
         ]}
         items={found}
-        typed={live ? undefined : (text) => ({
+        typed={live || !zoeChatOpen ? undefined : (text) => ({
           id: "ask",
           scope: "ask",
           group: "Zoe",

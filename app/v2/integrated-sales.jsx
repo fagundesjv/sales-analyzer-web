@@ -2,13 +2,17 @@
 import {useEffect, useState} from "react";
 import dynamic from "next/dynamic";
 import {Alert, Button, ButtonLink, Field, Input, PasswordField, Section, Select, ThemeV3} from "@content-ventures/design-system/v3";
-import {Building2, ChartColumn, MailOpen, Users} from "lucide-react";
+import {Building2, ChartColumn, MailOpen, Sparkles, Users} from "lucide-react";
+import {zoeChatOpen} from "../../lib/v2-capabilities";
 import {SalesFrame} from "../sales-frame";
 import {settingsSections} from "../settings-home";
 import {DetailPage, DetailRows, DetailText} from "../../src/ui/os/detail";
 import {EmptyState, FirstAccess} from "../../src/ui/os/empty-state";
 import {useV2Action, useV2Page, useV2Read} from "../../lib/v2-client";
 import {OverviewDashboard} from "./overview-dashboard";
+import {ZoeVisao} from "./zoe-visao";
+import zoeTokens from "./zoe-tokens.module.css";
+import zoeSkin from "./zoe-skin.module.css";
 import {CutPointCard, hasCutPoint} from "./cut-point";
 import {PerformanceView} from "./performance-view";
 import {MemberSheet} from "./member-sheet";
@@ -69,9 +73,10 @@ import {CommercialSales} from "./commercial-sales";
 const StaffApp = dynamic(() => import("./admin/staff-app").then(m => m.StaffApp), {ssr:false});
 const titles = Object.fromEntries(settingsSections.map(x => [x.id, x.title]));
 Object.assign(titles, {ajuda:"Ajuda e tour",perfil:"Meu perfil",performance:"Performance", dashboard:"Resultados", radar:"Radar", oportunidades:"Negociações",
-  entrada:"Conversas", conversa:"Conversa", tarefas:"Retornos", chat:"Chat da Zoe", zoe:"Chat da Zoe",
+  visao:"Visão geral", entrada:"Conversas", conversa:"Conversa", tarefas:"Retornos", chat:"Chat da Zoe", zoe:"Chat da Zoe",
   resultados:"Ganhos", diagnosticos:"Configuração da Zoe", crm:"Pipeline comercial", alertas:"Alertas","raio-x":"Raio-X comercial",tv:"TV da operação"});
 const jump = where => { window.location.hash = where; };
+const resultsPages = new Set(["dashboard","resultados","oportunidades","performance"]);
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const sessionEvent = "sa2-session-changed";
 let tabId;
@@ -187,14 +192,16 @@ function Pages({session, onSession, route, dark, changeTheme, context, account, 
   const title = titles[page] || "Área da empresa";
   const isInbox = page === "entrada" || page === "conversa";
   const isRadar = page === "radar" || page === "oportunidades";
-  const isChat = page === "chat" || page === "zoe";
+  const chatSoon = (page === "chat" || page === "zoe") && !zoeChatOpen;
+  const isChat = (page === "chat" || page === "zoe") && zoeChatOpen;
   const chatHistory = useV2Page(isChat ? (session.capabilities?.zoeChat===true?"zoe/chat/history":"zoe/history") : null,context);
   const area = isInbox ? "entrada" : isRadar ? "radar" : page === "zoe" ? "chat" : page;
   const radar = useV2Page(page === "dashboard" ? "radar" : null, context, revision);
   const connections = useV2Page(["diagnosticos","conexao"].includes(page) || (page === "whatsapps" && session.capabilities?.lines !== true) ? "connections" : null, context);
   const detailId = isInbox ? (page === "conversa" ? detail : threadId) : undefined;
-  const own = useLines(context,page === "dashboard" && sellerConnects(session)), mine = sellerConnects(session) ? own : null;
-  const onboarding = useOnboarding(page === "dashboard" && session.capabilities?.onboarding === true,context);
+  const home = page === "dashboard" || page === "visao";
+  const own = useLines(context,home && sellerConnects(session)), mine = sellerConnects(session) ? own : null;
+  const onboarding = useOnboarding(home && session.capabilities?.onboarding === true,context);
   const isManager = session.workspace.role === "manager";
   const refresh = () => setRevision(x => x + 1);
   let content;
@@ -204,11 +211,14 @@ function Pages({session, onSession, route, dark, changeTheme, context, account, 
     content = page === "resultados" ? <ConnectedDashboard radar={radar} context={context} session={session} gains /> :
       <><AccountNotice account={account.data} manager={isManager} /><SetupPending onboarding={onboarding} account={account.data} session={session} lines={mine}><OverviewWithLines context={context} radar={radar} session={session} /></SetupPending></>;
   else if (isRadar) content = <ConnectedRadar key={page} context={context} session={session} title={title} />;
+  else if (chatSoon) content = <EmptyState icon={Sparkles} size="page" title="Chat da Zoe em breve"
+    description="Logo você vai poder perguntar à Zoe sobre suas conversas e resultados." action={<ButtonLink href="#visao" variant="secondary">Ver a Visão geral</ButtonLink>} />;
   else if (isChat) content = <ConnectedZoe route={route} session={session} context={context} history={chatHistory} />;
   else if (isInbox) {const Inbox=session.capabilities?.commercialViews===true?CommercialInbox:ConnectedInbox;content = <Inbox route={route} revision={revision} id={detailId}
     validId={uuid.test(detailId || "")} context={context} session={session} refresh={refresh}
     initialOpportunityId={page==="conversa"&&threadId==="pedido"&&uuid.test(section||"")?section:undefined}
     evidence={section === "evidencia" ? evidence : undefined} />;}
+  else if (page === "visao") content = <><AccountNotice account={account.data} manager={isManager} /><SetupPending onboarding={onboarding} account={account.data} session={session} lines={mine}><ZoeVisao context={context} /></SetupPending></>;
   else if (page === "tarefas") content = <ConnectedReturns context={context} />;
   else if (page === "conexao") content = <ConnectedConnectors connections={connections} manager={session.workspace.role === "manager"} session={session} context={context} />;
   else if (page === "whatsapps" && uuid.test(detail || "")) content = <LineSheet id={detail} context={context} session={session} />;
@@ -235,6 +245,9 @@ function Pages({session, onSession, route, dark, changeTheme, context, account, 
   else if (page === "plano") content = <ConnectedCredits session={session} context={context} />;
   else content = <DetailPage title={title}><DetailText>Esta área ainda não está disponível.</DetailText>
     <ButtonLink href="#entrada">Abrir conversas</ButtonLink></DetailPage>;
+  // Resultados com o visual da Visão geral (o dono, 21/12); as visões comerciais de parceiro ficam como estão.
+  if (resultsPages.has(page) && session.capabilities?.commercialViews !== true)
+    content = <div className={zoeTokens.zoe + " " + zoeSkin.skin}>{content}</div>;
   return <SalesFrame route={routePath} area={area} title={title} live={{session, logout:signOut}} threads={{}}
     chatHistory={isChat && <ZoeHistory history={chatHistory} route={route} />}
     dark={dark} changeTheme={changeTheme} ask={() => jump("chat")}>
@@ -251,7 +264,7 @@ function OverviewWithLines({context, radar, session}) {
   // Before the first reading there is nothing to measure: the page says how to start, as it always did.
   if (!summary.data) return <ReadState read={summary} />;
   if (summary.data.conversations === 0) return <ConnectedDashboard radar={radar} context={context} session={session} gains={false} />;
-  return <DetailPage title="Visão geral" icon={ChartColumn}>{hasCutPoint(session) && <CutPointCard context={context} />}<OverviewDashboard context={context} lines={(lines.data?.items ?? []).filter(x => x.status !== "archived").map(x => ({id:x.id, name:x.name || "WhatsApp"}))} /></DetailPage>;
+  return <DetailPage title="Resumo" icon={ChartColumn}>{hasCutPoint(session) && <CutPointCard context={context} />}<OverviewDashboard context={context} lines={(lines.data?.items ?? []).filter(x => x.status !== "archived").map(x => ({id:x.id, name:x.name || "WhatsApp"}))} /></DetailPage>;
 }
 function CustomerSales() {
   const [epoch, setEpoch] = useState(0);

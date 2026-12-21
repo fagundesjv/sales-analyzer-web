@@ -1,0 +1,501 @@
+/* The numbers of "Visão geral": valor em risco as the hero, four cards with their colour, the temperature ribbon. Tokens only. */
+
+.band {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(0, 1fr));
+  grid-template-rows: auto auto;
+  gap: var(--zoe-gap);
+}
+
+/*
+ * Each cell is one quiet design-system button that is a whole card: its icon and name on the first line, the figure
+ * under them, and a short line below where there is room.
+ */
+.band .cell[data-density] {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  justify-content: stretch;
+  justify-items: start;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-card);
+  background: var(--ds-surface);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ds-text) 3%, transparent);
+  color: var(--ds-text);
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: left;
+  white-space: normal;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.band .cell[data-density]:hover {
+  border-color: color-mix(in srgb, var(--ds-text) 16%, transparent);
+  background: var(--ds-raised);
+}
+
+/* The open metric: the card lights its own edge, in its colour. */
+.band .cell[data-density][aria-expanded="true"] {
+  border-color: var(--line);
+  background: var(--ds-raised);
+}
+
+.band .cell {
+  --line: var(--ds-text);
+}
+
+.cell[data-meter="risco"] { --line: var(--ds-danger); }
+.cell[data-meter="resposta"] { --line: var(--ds-info); }
+.cell[data-meter="esperando"] { --line: var(--ds-warning); }
+.cell[data-meter="quentes"] { --line: var(--radar-hot); }
+.cell[data-meter="favoritos"] { --line: var(--zoe-sale); }
+
+/* The soft light of the money at risk, in its corner: only while there is money at risk. */
+.band .hero[data-density] {
+  grid-row: 1 / 3;
+  gap: 8px;
+  padding: 14px 16px;
+}
+
+.band .hero[data-density]:has(.heroFigure[data-tone="danger"]) {
+  background: radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--ds-danger) 9%, transparent), transparent 62%), var(--ds-surface);
+}
+
+.band .hero[data-density]:has(.heroFigure[data-tone="danger"]):hover {
+  background: radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--ds-danger) 9%, transparent), transparent 62%), var(--ds-raised);
+}
+
+.band .strip[data-density] {
+  grid-column: 2 / 6;
+  grid-row: 2;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 14px;
+  min-height: 40px;
+  padding: 8px 14px;
+}
+
+.tile { display: inline-flex; grid-column: 1; }
+
+.label {
+  grid-column: 2;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ds-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The beacon of who waits sits in the card's corner, so it never takes room from the card's name. */
+.band .cell .label > i[data-pulse] { position: absolute; top: 14px; right: 14px; margin: 0; }
+
+.short { display: none; }
+
+.tiny { display: none; }
+
+.heroFigure,
+.figure {
+  grid-column: 1 / -1;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.heroFigure {
+  font-size: 28px;
+  letter-spacing: -0.8px;
+  line-height: 1.15;
+}
+
+.heroFigure[data-tone="danger"] { color: var(--ds-danger); }
+/* Brand green is Zoe's and the primary action's: a healthy zero is plain text. */
+.heroFigure[data-tone="success"] { color: var(--ds-text); }
+
+.figure {
+  font-size: 20px;
+  letter-spacing: -0.4px;
+  line-height: 1.15;
+}
+
+.figure small {
+  color: var(--ds-muted);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.figure[data-late="true"] { color: var(--ds-warning); }
+.figure[data-tone="hot"] { color: var(--radar-hot); }
+
+.band[data-stale="true"] .heroFigure,
+.band[data-stale="true"] .figure { color: var(--ds-muted); }
+
+/* A reading that is not live (late, paused, or the one before while a long one runs): every colour of the band goes muted, so nothing reads as now. */
+.band[data-stale="true"] .count,
+.band[data-stale="true"] .causes b,
+.band[data-stale="true"] .sales,
+.band[data-stale="true"] .late,
+.band[data-stale="true"] .wait,
+.band[data-stale="true"] .legend span { color: var(--ds-muted); }
+
+.band[data-stale="true"] .stack i,
+.band[data-stale="true"] .causes span::before,
+.band[data-stale="true"] .mean,
+.band[data-stale="true"] .dots i,
+.band[data-stale="true"] .temperatureBar i { background: color-mix(in srgb, var(--ds-muted) 45%, transparent); }
+
+/* Nor does it pulse: its alert is the last known queue, muted as every other figure (outweighs zoe-alert.module.css). */
+.band[data-stale="true"] .cell[data-alert] .figure { color: var(--ds-muted); }
+
+.band[data-stale="true"] [data-pulse] { display: none; }
+
+.heroSide {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.count { color: var(--ds-muted); font-size: 12px; }
+
+.stack {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+}
+
+.stack i {
+  border-radius: 3px;
+  background: var(--ds-danger);
+  transform-origin: left;
+  animation: grow 0.9s var(--ease) backwards;
+}
+
+@keyframes grow {
+  from { transform: scaleX(0); }
+}
+
+/* Every cause with its whole value: a value in reais is never cut by an ellipsis; a cause that does not fit goes under. */
+.causes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  max-width: 100%;
+  color: var(--ds-muted);
+  font-size: 12px;
+}
+
+.causes span { white-space: nowrap; }
+
+.causes span::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--ds-danger);
+  opacity: var(--o, 1);
+}
+
+.causes b { color: var(--ds-text); font-weight: 500; }
+
+/* The line under a figure: whole, on two lines when the card is narrow, broken only between its parts (zoe-meters.tsx). */
+.line {
+  grid-column: 1 / -1;
+  max-width: 100%;
+  color: var(--ds-muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.line > span,
+.line .wait { display: inline-block; max-width: 100%; }
+
+.sales > span { white-space: nowrap; }
+
+.late,
+.wait[data-late="true"] { color: var(--ds-warning); }
+
+/* The lane's scale (zoe-model.ts TRACK_STOPS) with the 30 min tick and the mean. */
+.track {
+  grid-column: 1 / -1;
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ds-text) 8%, transparent);
+}
+
+.tick {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 25%;
+  width: 1px;
+  background: color-mix(in srgb, var(--ds-warning) 70%, transparent);
+}
+
+.mean {
+  position: absolute;
+  top: -2px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: var(--ds-text);
+}
+
+.mean[data-late="true"] { background: var(--ds-warning); }
+
+.dots {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  max-height: 15px;
+  overflow: hidden;
+}
+
+.dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ds-text) 18%, transparent);
+}
+
+.dots i[data-late="true"] { background: var(--ds-warning); }
+
+.dots i[data-hot="true"] { background: var(--radar-hot); }
+
+.dots em {
+  color: var(--ds-muted);
+  font-size: 11px;
+  font-style: normal;
+}
+
+.stripLine {
+  color: var(--ds-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.temperatureBar {
+  display: flex;
+  gap: 2px;
+  width: 100%;
+  height: 6px;
+}
+
+.temperatureBar i { border-radius: 3px; background: var(--ring); }
+
+.legend {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ds-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.legend span::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ring);
+}
+
+/* Before the first reading (ZoeMetersWaiting): the cells are not buttons, and each says it is being calculated. */
+.band[data-waiting="true"] .cell[data-density]:hover {
+  border-color: var(--ds-line);
+  background: var(--ds-surface);
+}
+
+.calculating,
+.calculatingHero {
+  grid-column: 1 / -1;
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  background: linear-gradient(90deg, var(--ds-muted) 0%, var(--ds-muted) 35%, color-mix(in srgb, var(--ds-green) 20%, var(--ds-text)) 50%, var(--ds-muted) 65%, var(--ds-muted) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: shimmer 2.4s linear infinite;
+}
+
+.calculating { font-size: 15px; line-height: 1.6; }
+
+.calculatingHero { font-size: 20px; letter-spacing: -0.2px; line-height: 1.3; }
+
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -150% 0; }
+}
+
+.band[data-waiting="true"] .temperatureBar {
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ds-text) 8%, transparent);
+}
+
+/* The hero's sentence is whole, never cut by an ellipsis. */
+.band[data-waiting="true"] .hero .line { white-space: normal; }
+
+/*
+ * The band answers the board's width (its query container, zoe.module.css), not the window's: the portal's sidebar, the
+ * Workspace's rail or a TV leave it different room at the same window width.
+ * Up to 1399 px of board a card names the first response in its short form.
+ */
+@container (max-width: 1399px) {
+  .long { display: none; }
+
+  .short { display: inline; }
+}
+
+/* 760–1099 px of board: the hero on its own row, the four cards in one row. */
+@container (max-width: 1099px) {
+  .band { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  .band .hero[data-density] {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.3fr);
+    align-items: center;
+    column-gap: 8px;
+  }
+
+  .hero .heroFigure,
+  .hero .calculatingHero { grid-column: 1 / 3; }
+
+  .hero .heroSide { grid-column: 3; grid-row: 1 / 3; }
+
+  /* V2: sem as causas do risco, a contagem fica sob o valor. */
+  .hero .heroSide:not(:has(.stack)) { grid-column: 1 / -1; grid-row: auto; }
+
+  /* Before the first reading: "Calculando…" under the label as the figure would be, the sentence beside them. */
+  .band[data-waiting="true"] .hero .line { grid-column: 3; grid-row: 1 / 3; }
+
+  .band .strip[data-density] { grid-column: 1 / -1; grid-row: auto; }
+}
+
+/* ── Under 760 px of board (tablets, phones): the hero, a 2 × 2 grid, the ribbon. The picture stands beside name and figure. ── */
+@container (max-width: 759px) {
+  .band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .band .cell[data-density] {
+    column-gap: 8px;
+    row-gap: 0;
+    padding: 8px 10px;
+  }
+
+  .band .cell[data-density]:not(.hero):not(.strip) .tile { grid-row: 1 / span 2; }
+
+  .band .cell[data-density]:not(.hero):not(.strip) .figure,
+  .band .cell[data-density]:not(.hero):not(.strip) .calculating { grid-column: 2; }
+
+  /* Pouco texto: on a phone a card is its name and its figure; its sentence opens with it. */
+  .band .cell[data-density]:not(.hero):not(.strip) .line,
+  .band .cell[data-density]:not(.hero):not(.strip) .track,
+  .band .cell[data-density]:not(.hero):not(.strip) .dots { display: none; }
+
+  .band .hero[data-density] {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    padding: 12px 14px;
+  }
+
+  .hero .heroFigure,
+  .hero .calculatingHero,
+  .hero .heroSide { grid-column: 1 / -1; grid-row: auto; }
+
+  .band[data-waiting="true"] .hero .line { grid-column: 1 / -1; grid-row: auto; }
+
+  .heroFigure { font-size: 24px; }
+
+  .figure { font-size: 15px; }
+
+  .long { display: none; }
+
+  .short { display: inline; }
+
+  .full { display: none; }
+
+  .tiny { display: inline; }
+
+  /* The first response names itself in its shortest form too: a phone's half card has no room for more. */
+  .tiny ~ .short,
+  .short:has(~ .tiny) { display: none; }
+
+  .band .strip[data-density] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 6px;
+    padding: 10px 12px;
+  }
+
+  .legend { flex-wrap: wrap; }
+}
+
+/* A metric view open on a phone: one row of chips, scrolling inside itself. */
+.band[data-compact="true"] {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.band[data-compact="true"]::-webkit-scrollbar { display: none; }
+
+.band[data-compact="true"] .cell[data-density] {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 118px;
+  padding: 8px 12px;
+  scroll-snap-align: start;
+}
+
+.band[data-compact="true"] .label { font-size: 11px; }
+
+.band[data-compact="true"] .heroFigure,
+.band[data-compact="true"] .figure { font-size: 15px; letter-spacing: 0; }
+
+.band[data-compact="true"] .tile { display: none; }
+
+.band[data-compact="true"] .label,
+.band[data-compact="true"] .heroFigure,
+.band[data-compact="true"] .cell[data-density]:not(.hero):not(.strip) .figure { grid-column: 1 / -1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .band *,
+  .band *::before,
+  .band *::after { animation: none !important; transition: none !important; }
+
+  .band .cell[data-density] { transition: none; }
+}
+
+/* A phone: the same card padding as the rest of the product. */
+@media (max-width: 640px) {
+  .band .hero[data-density] { padding: 12px; }
+}

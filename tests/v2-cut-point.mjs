@@ -104,7 +104,7 @@ try {
   // Provisional, empty, a seller, and the key off.
   {const t = await open(web,{as:"corte-prov"}), {page} = t;await page.goto(web.origin + "/#dashboard");const card = page.getByRole("region",{name:"Ponto de corte"});await card.waitFor();
     assert.match(await card.innerText(),/provisório · 12 conversas/);assert.match(await card.innerText(),/Das 12 conversas que pararam sem venda antes da Zoe:/);await t.close();}
-  {const t = await open(web,{as:"corte-vazio"}), {page} = t;await page.goto(web.origin + "/#dashboard");await page.getByRole("region",{name:"Para agir agora"}).waitFor();await page.waitForTimeout(500);assert.equal(await page.getByRole("region",{name:"Ponto de corte"}).count(),0,"corte nulo: o card não aparece");await t.close();}
+  {const t = await open(web,{as:"corte-vazio"}), {page} = t;await page.goto(web.origin + "/#dashboard");await page.getByRole("article",{name:"Vendas no período"}).waitFor();await page.waitForTimeout(500);assert.equal(await page.getByRole("region",{name:"Ponto de corte"}).count(),0,"corte nulo: o card não aparece");await t.close();}
   {const t = await open(web,{as:"corte-vendedor"}), {page} = t;await page.goto(web.origin + "/#dashboard");const card = page.getByRole("region",{name:"Ponto de corte"});await card.waitFor();
     assert.deepEqual(await card.locator("dt").allInnerTexts(),["duração média de uma conversa sem venda","das conversas sem venda foram abandonadas","1 venda recuperada depois do corte","0 vendas fechadas antes do corte"],"o vendedor só vê as vendas dele");
     assert.deepEqual(await card.locator("dd").allInnerTexts(),["8 h","42%","R$ 625","R$ 0"]);await page.goto(web.origin + "/#entrada");await row(page,"Marina Costa").waitFor();assert.equal(await page.locator("[data-pace-mark]").count(),2);await t.close();}
@@ -112,7 +112,7 @@ try {
     await page.goto(web.origin + "/#entrada");await row(page,"Marina Costa").waitFor();
     assert.equal(await page.locator("[data-pace-mark]").count(),0);assert.equal(await page.getByRole("button",{name:"Passou do tempo"}).count(),0,"sem a chave, sem filtro");
     await row(page,"Marina Costa").click();await thread(page).waitFor();assert.equal(await page.locator("[data-cutoff],[data-pace-cut]").count(),0,"sem a chave, a conversa é só as mensagens");
-    await page.goto(web.origin + "/#dashboard");await page.getByRole("region",{name:"Para agir agora"}).waitFor();assert.equal(await page.getByRole("region",{name:"Ponto de corte"}).count(),0);
+    await page.goto(web.origin + "/#dashboard");await page.getByRole("article",{name:"Vendas no período"}).waitFor();assert.equal(await page.getByRole("region",{name:"Ponto de corte"}).count(),0);
     assert.equal(calls.some(call => /cut-point|passedStorePace/.test(call)),false,"sem a chave, nada do corte é pedido: " + calls.join(" "));await t.close();}
   // Whose the sale is: after the cut, the assistant's; before it, the team's.
   for (const [as, title] of [["corte-ganho","Ganho com a Zoe"],["corte-ganho-equipe","Ganho da equipe"]]) {

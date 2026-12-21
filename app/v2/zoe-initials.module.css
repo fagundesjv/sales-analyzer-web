@@ -1,0 +1,18 @@
+/* The V1 lane's face (zoe-visao-lane.module.css .avatar): initials, and a ring only when the temperature is known. */
+.face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  box-shadow: 0 0 0 1.5px var(--ring, transparent);
+  color: color-mix(in srgb, var(--ink) 82%, transparent);
+  font: 600 11px/1 var(--font);
+  letter-spacing: 0.3px;
+}
+
+.face[data-temperature="quente"] { --ring: var(--radar-hot, var(--orange-dot)); }
+.face[data-temperature="morno"] { --ring: var(--zoe-warm, var(--amber-dot)); }
+.face[data-temperature="frio"] { --ring: var(--ds-info, var(--blue-dot)); }

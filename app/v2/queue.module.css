@@ -1,5 +1,12 @@
 /* One line per conversation: who, what it is about, where it stands, how much. */
 .row.row { grid-template-columns: 36px minmax(0, 1fr) auto auto 14px; gap: 12px; }
+/* The hover lights the whole line with room around the arrow (owner 21/12: it touched the edge). The line keeps the
+   card's left edge: the margin gives back what the padding takes. */
+.row.row { margin-inline: -12px; padding-inline: 12px; }
+@media (hover: hover) {
+  .row.row:hover { border-top-color: transparent; border-radius: 10px; }
+  .row.row:hover + .row { border-top-color: transparent; }
+}
 .state { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
 .mark { display: grid; font-style: normal; }
 @media (max-width: 700px) {

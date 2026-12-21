@@ -1,6 +1,6 @@
 "use client";
 import {useEffect, useState} from "react";
-import {Avatar, Badge, Button, ButtonLink, SearchField} from "@content-ventures/design-system/v3";
+import {Badge, Button, ButtonLink, SearchField} from "@content-ventures/design-system/v3";
 import {ArrowUpRight, ChartColumn, MessageCircle, Radar, ScanText, SearchX, TrendingUp, Trophy} from "lucide-react";
 import {money} from "../../lib/operation";
 import {canCreateWhatsApp,isWhatsAppLine} from "../../lib/v2-capabilities";
@@ -19,6 +19,8 @@ import {RadarEmpty, useRadarEmpty} from "./radar-empty";
 import {CursorNav, ReadState} from "./read-state";
 import {CutPointCard, PaceMark, hasCutPoint, passedInUrl, rememberPassed} from "./cut-point";
 import {TemperaturePill} from "./analysis-card";
+import {rowTemperature} from "../../lib/analysis-rules.mjs";
+import {ZoeInitials} from "./zoe-initials";
 import r from "../radar.module.css";
 import a from "./radar-action.module.css";
 import {ActionList, urgencyOrder} from "./radar-action";
@@ -31,7 +33,7 @@ function Queue({items, title = "Fila de recuperação", pageCount = false, empty
   return <section className={r.queue} aria-label={title}><header className={r.cardHead}><h2>{title}</h2>
     <small>{items.length} {items.length === 1 ? "conversa" : "conversas"}{pageCount && " nesta página"}</small></header>
     {items.slice(0, limit).map(item => <a key={item.id} className={r.queueRow + " " + q.row} href={inboxHref(item.id)}>
-      <span className={r.face}><Avatar name={contactName(item)} decorative /></span>
+      <span className={r.face}><ZoeInitials name={contactName(item)} temperature={rowTemperature(item)} /></span>
       <span className={r.person}><strong>{contactName(item)}</strong><small>{item.summary}{item.pendingRevision && " · Atualização em andamento"}</small><PaceMark cutoff={item.paceCutoff} /></span>
       <span className={q.state}>{item.outcome ? <Badge tone={item.outcome.status === "won" ? "green" : "gray"} dot>{outcomes[item.outcome.status]}</Badge> :
         <Badge tone={item.priority === "high" ? "amber" : "gray"} dot>{item.priority === "high" ? "Alta prioridade" : "Em análise"}</Badge>}<TemperaturePill item={item} /></span>

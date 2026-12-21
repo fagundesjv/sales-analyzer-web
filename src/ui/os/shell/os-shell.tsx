@@ -143,6 +143,7 @@ function AreaLink({ area, active }: { area: RailArea; active: boolean }) {
       <span className={styles.areaLabel} aria-hidden="true">
         {area.label}
       </span>
+      {area.soon ? <span className={styles.soonTag} aria-hidden="true">Em breve</span> : null}
       {area.waiting && !area.soon ? <span className={styles.dot} aria-hidden="true" /> : null}
     </IconLink>
   );

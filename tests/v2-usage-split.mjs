@@ -18,10 +18,10 @@ async function scenario(width,role){
   });
   try{
     await page.goto(fixture.origin+"/#performance");
-    const daily=page.locator("details").filter({hasText:role==="manager"?"Atividade diária da equipe":"Atividade por dia"});
-    await daily.locator("summary").click();
+    const daily=page.getByRole("article",{name:role==="manager"?"Dia a dia da equipe":"Seu dia a dia"});
+    await daily.getByRole("button",{name:/^15\/12\/2026/}).click();
     await daily.getByText("15/12/2026").waitFor();
-    assert.match(await daily.innerText(),role==="manager"?/2 h de uso · 30 min no Foco/:/1 h de uso · 15 min no Foco/);
+    assert.match(await daily.locator("dl").innerText(),role==="manager"?/Uso\s*2 h\s*No Foco\s*30 min/:/Uso\s*1 h\s*No Foco\s*15 min/);
     const wins=page.getByRole("heading",{name:role==="manager"?"Ganhos registrados pela equipe":"Meus ganhos registrados",exact:true});
     await wins.waitFor();assert.equal(reads,0);
     if(role==="manager"){
