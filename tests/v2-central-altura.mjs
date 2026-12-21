@@ -50,13 +50,14 @@ try {
   for (const [mode, n] of Object.entries(few)) {
     const ctx = await browser.newContext({locale:"pt-BR", reducedMotion:"reduce"}), first = await ctx.newPage();
     await first.goto(preview.origin + "/abrir/adm/dono");await first.getByRole("list", {name:"Fila"}).getByRole("button").first().waitFor();
-    const id = await first.evaluate(async () => {const d = await (await fetch("/api/admin/desk")).json();return (d.items.find(x => x.account.numbers) ?? d.items[0]).account.id;});await first.close();
+    // The summary of every client too: each asks for a different number of things, and three or five must still fill their card.
+    const [id, ...others] = await first.evaluate(async () => {const d = await (await fetch("/api/admin/desk")).json(), main = (d.items.find(x => x.account.numbers) ?? d.items[0]).account.id;return [main, ...d.items.map(x => x.account.id).filter(x => x !== main)];});await first.close();
     await ctx.route("**/api/admin/**", async route => {
       const url = route.request().url();if (route.request().method() !== "GET" || /admin\/(session|preview)/.test(url)) return route.continue();
       const answer = await route.fetch({maxRetries:3});let body;try {body = JSON.parse(longer(await answer.text()));} catch {return route.fulfill({response:answer});}
       await route.fulfill({response:answer, json:n === null ? body : cut(body, n)});
     });
-    const queue = sizes.flatMap(size => [...screens, ...(n === 0 ? [] : tabs.map(t => ["Ficha: " + (t || "resumo"), "contas/" + id + (t ? "/" + t : "")]))].map(screen => [size, ...screen]));
+    const queue = sizes.flatMap(size => [...screens, ...(n === 0 ? [] : [...tabs.map(t => ["Ficha: " + (t || "resumo"), "contas/" + id + (t ? "/" + t : "")]), ...others.map((x, i) => ["Resumo do cliente " + (i + 2), "contas/" + x])])].map(screen => [size, ...screen]));
     await Promise.all(Array.from({length:4}, async () => {
       const p = await ctx.newPage();p.setDefaultTimeout(15000);const errors = [];p.on("pageerror", e => errors.push(e.message));
       for (let next; (next = queue.shift());) {

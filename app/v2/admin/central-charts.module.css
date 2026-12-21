@@ -105,6 +105,13 @@ a.tile:hover { border-color: var(--line-strong); }
 :is(.tile, .rank a, .segments a, .segments button, .ring a, .ring button, .tile h3 a):focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: 2px; }
 
 @media (max-width: 1559px) { .tiles[data-even][data-columns="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Three by three, and the last row always reaches the edge: two left share it, one alone takes it whole. */
+@media (min-width: 1181px) {
+  .tiles[data-even][data-columns="3"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tiles[data-even][data-columns="3"] > * { grid-column: span 2; }
+  .tiles[data-even][data-columns="3"] > :nth-child(3n+1):nth-last-child(2), .tiles[data-even][data-columns="3"] > :nth-child(3n+2):last-child { grid-column: span 3; }
+  .tiles[data-even][data-columns="3"] > :nth-child(3n+1):last-child { grid-column: 1 / -1; }
+}
 .tiles[data-columns="1"] { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 1180px) { .tiles.tiles.tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tiles > [data-wide], .tiles > [data-wide]:first-child ~ :last-child:nth-child(even), .tiles[data-columns="3"] > :last-child:nth-child(odd):not([data-wide]) { grid-column: 1 / -1; } }
 @media (max-width: 560px) {

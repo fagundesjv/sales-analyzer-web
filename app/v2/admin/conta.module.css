@@ -27,9 +27,9 @@
 .hero.hero[data-fill] > section { flex: 1 0 auto; margin: 0; }
 /* The waves take most of what is left: they are what one looks at first. */
 .hero.hero[data-fill] { flex-grow: 3; }
-/* What it asks, in one card: a cell each, with its one button. */
-.asks { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 1px; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-2xl); background: var(--line-soft); box-shadow: var(--shadow-xs); list-style: none; }
-.asks li { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 56px; padding: 8px 12px 8px 16px; background: var(--paper); color: var(--ink); font: var(--t-small); }
+/* What it asks, in one card: a cell each, with its one button. The cells of the last row grow to the edge, so three or five never leave a hole. */
+.asks { display: flex; flex-wrap: wrap; gap: 1px; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-2xl); background: var(--line-soft); box-shadow: var(--shadow-xs); list-style: none; }
+.asks li { display: flex; flex: 1 1 270px; align-items: center; gap: 10px; min-width: 0; min-height: 56px; padding: 8px 12px 8px 16px; background: var(--paper); color: var(--ink); font: var(--t-small); }
 .asks p { display: grid; flex: 1; min-width: 0; margin: 0; }
 .asks b { font: 600 14px/19px var(--font); }
 .asks small { color: var(--muted); font: var(--t-caption); white-space: nowrap; }
