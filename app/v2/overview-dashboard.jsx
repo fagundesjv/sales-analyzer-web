@@ -8,6 +8,7 @@ import {Trophy} from "lucide-react";
 import {useV2Read} from "../../lib/v2-client";
 import {ReadState} from "./read-state";
 import {useFill} from "./use-fill";
+import {byWeek} from "../../lib/day-groups.mjs";
 import {DayBars, Funnel, Ring, Spark} from "./overview-charts";
 import css from "./overview.module.css";
 
@@ -32,6 +33,7 @@ function Body({data, days}) {
   const root = useRef(null);
   useFill(root);
   const {cards, funnel, team} = data, total = funnel[0].value, sales = funnel[3].value;
+  const rhythmTitle = byWeek(data.rhythm.length) ? "Semana a semana" : "Dia a dia";
   const best = data.rhythm.reduce((top, d) => d.sales > (top?.sales ?? 0) ? d : top, null);
   const maxProduct = Math.max(1, ...data.products.map(p => p.conversations));
   const variedProducts = data.products.length > 1 && Math.min(...data.products.slice(0, 8).map(p => p.conversations)) < maxProduct;
@@ -50,7 +52,7 @@ function Body({data, days}) {
     </section>
 
     <section className={css.mid}>
-      <article className={css.panel} aria-label="Dia a dia"><header className={css.panelHead}><h2>Dia a dia</h2>
+      <article className={css.panel} aria-label={rhythmTitle}><header className={css.panelHead}><h2>{rhythmTitle}</h2>
         <span className={css.legend}><i data-kind="conversations" />Conversas<i data-kind="sales" />Vendas</span></header>
         <DayBars points={data.rhythm} /></article>
       <article className={css.panel} aria-label="Trabalho da equipe"><header className={css.panelHead}><h2>Trabalho da equipe</h2><span className={css.muted}>{n(team.handled)} de {n(team.total)}</span></header>

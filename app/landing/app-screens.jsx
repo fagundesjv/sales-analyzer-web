@@ -5,14 +5,12 @@ import {shot} from "./shots";
 import s from "./landing.module.css";
 
 // Real screens of the official interface (claude/adm-motor, 03/12), captured from the local preview with example data.
-// The conversation comes first: it is the heart of the product (owner, 30/11). The menu is Conversas, Retornos and Resultados.
+// The conversation comes first: it is the heart of the product (owner, 30/11).
 const screens = [
   {value:"conversa", label:"Conversas", text:"A conversa do WhatsApp com o que fazer agora, o que a Zoe entendeu e a sugestão de resposta pronta para usar.",
     alt:"Conversa do WhatsApp com O que fazer agora, O que a Zoe entendeu e a Sugestão da Zoe"},
   {value:"resultados", label:"Resultados", text:"Quem está esperando resposta agora, o ponto de corte da loja e o caminho do interesse à venda.",
     alt:"Resultados com o ponto de corte, os clientes esperando resposta e o funil do interesse à venda"},
-  {value:"retornos-tela", label:"Retornos", text:"A agenda de quem pediu para falar depois: atrasados, de hoje e concluídos.",
-    alt:"Agenda de retornos com datas, clientes e os botões Reagendar e Concluir"},
 ];
 // No rotation: the conversation stays in view until the person picks another screen.
 export function AppScreens() {

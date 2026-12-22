@@ -1,9 +1,9 @@
 "use client";
 import {Fragment, useEffect, useRef, useState} from "react";
 import {Alert, Avatar, Button, ButtonLink, SearchField} from "@content-ventures/design-system/v3";
-import {ArrowLeft, CalendarClock, CheckCheck, ChevronRight, CircleMinus, MessageCircle, ScanText, SearchX, Star, Trophy} from "lucide-react";
+import {ArrowLeft, CheckCheck, ChevronRight, CircleMinus, MessageCircle, ScanText, SearchX, Star, Trophy} from "lucide-react";
 import {IconAction} from "../../src/ui/os/icon-action";
-import {FocusBar, ScheduleReturn} from "./seller-work";
+import {FocusBar} from "./seller-work";
 import {ResponsiveDialog} from "../../src/ui/os/responsive-dialog";
 import {EmptyState, FirstAccess} from "../../src/ui/os/empty-state";
 import {inboxHref} from "../../lib/inbox";
@@ -112,8 +112,6 @@ function Thread({item, line, context, session, refresh, focus, evidence, initial
     }
   }, [item.id, evidence]);
   const favorite = useV2Action(context);
-  const [schedule,setSchedule] = useState(false);
-  const [scheduled,setScheduled] = useState(false);
   const [modal, setModal] = useState(null);
   // The suggested message of the analysis goes to the composer as a draft; the counter makes the same text count again when it is asked twice.
   const [suggestion,setSuggestion] = useState(null);
@@ -135,13 +133,10 @@ function Thread({item, line, context, session, refresh, focus, evidence, initial
         aria-label={item.favorite ? "Remover dos favoritos" : "Favoritar conversa"} aria-pressed={item.favorite}
         onClick={() => favorite.run("conversations/" + item.id + "/favorite","PUT",{favorite:!item.favorite},() => refresh())}>
         <Star size={16} fill={item.favorite ? "currentColor" : "none"} /></IconAction>
-      {!commercialEngine && <IconAction className={css.headTool} aria-label="Agendar retorno" onClick={() => setSchedule(true)}><CalendarClock size={16} /></IconAction>}
       {!opportunities && <Button size="sm" variant={outcome ? "secondary" : "primary"} aria-label={outcome ? "Alterar registro" : "Registrar venda"} onClick={() => setModal({item,confirming:false})}><Trophy size={14} aria-hidden="true" /><span className={view.buttonWord}>{outcome ? "Alterar registro" : "Registrar venda"}</span></Button>}</div>
     </header>
     {focus && <div className={view.threadFocus}>{focus}</div>}
     {favorite.error && <p role="alert">{favorite.error}</p>}
-    {scheduled && <p role="status">Retorno agendado. <a href="#tarefas">Ver agenda</a></p>}
-    {schedule && <ScheduleReturn item={item} context={context} close={ok => {setSchedule(false);if (ok) setScheduled(true);}} />}
     <div className={view.switch}><button type="button" aria-pressed={pane === "chat"} onClick={() => setPane("chat")}>Conversa</button><button type="button" aria-pressed={pane === "reading"} onClick={() => setPane("reading")}>O que fazer</button></div>
     <div className={view.body} data-view={pane}><div className={view.chat}>
     <ConversationHistory logRef={log}>

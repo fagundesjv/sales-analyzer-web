@@ -25,7 +25,6 @@ import {ReadOnlyTeamDirectory} from "../team-directory";
 import {ConnectedDashboard, ConnectedRadar} from "./work-queue";
 import {ConnectedConnectors} from "./connectors";
 import {ConnectedChannels} from "./channels";
-import {ConnectedReturns} from "./seller-work";
 import {ConnectedInbox} from "./inbox";
 import {ConnectedZoe, ZoeHistory} from "./zoe";
 import {BudgetUsage,MonthlySales} from "./budget-usage";
@@ -73,7 +72,7 @@ import {CommercialSales} from "./commercial-sales";
 const StaffApp = dynamic(() => import("./admin/staff-app").then(m => m.StaffApp), {ssr:false});
 const titles = Object.fromEntries(settingsSections.map(x => [x.id, x.title]));
 Object.assign(titles, {ajuda:"Ajuda e tour",perfil:"Meu perfil",performance:"Performance", dashboard:"Resultados", radar:"Radar", oportunidades:"Negociações",
-  visao:"Visão geral", entrada:"Conversas", conversa:"Conversa", tarefas:"Retornos", chat:"Chat da Zoe", zoe:"Chat da Zoe",
+  visao:"Visão geral", entrada:"Conversas", conversa:"Conversa", chat:"Chat da Zoe", zoe:"Chat da Zoe",
   resultados:"Ganhos", diagnosticos:"Configuração da Zoe", crm:"Pipeline comercial", alertas:"Alertas","raio-x":"Raio-X comercial",tv:"TV da operação"});
 const jump = where => { window.location.hash = where; };
 const resultsPages = new Set(["dashboard","resultados","oportunidades","performance"]);
@@ -219,7 +218,6 @@ function Pages({session, onSession, route, dark, changeTheme, context, account, 
     initialOpportunityId={page==="conversa"&&threadId==="pedido"&&uuid.test(section||"")?section:undefined}
     evidence={section === "evidencia" ? evidence : undefined} />;}
   else if (page === "visao") content = <><AccountNotice account={account.data} manager={isManager} /><SetupPending onboarding={onboarding} account={account.data} session={session} lines={mine}><ZoeVisao context={context} /></SetupPending></>;
-  else if (page === "tarefas") content = <ConnectedReturns context={context} />;
   else if (page === "conexao") content = <ConnectedConnectors connections={connections} manager={session.workspace.role === "manager"} session={session} context={context} />;
   else if (page === "whatsapps" && uuid.test(detail || "")) content = <LineSheet id={detail} context={context} session={session} />;
   else if (page === "whatsapps" && session.capabilities?.lines === true) content = <ConnectedLines key={page} session={session} context={context} />;
@@ -276,8 +274,9 @@ function CustomerSales() {
   useEffect(() => {
     function changeRoute() {
       const hash = window.location.hash.slice(1);
-      // The Radar became the "Precisam de você" filter of Conversas: old links land there.
-      if (/^radar(?:[?/]|$)/.test(hash)) {window.location.replace("#entrada");return;}
+      // The Radar became the "Precisam de você" filter of Conversas, and the hand-made agenda of Retornos was removed
+      // (owner, 22/12): old links land in Conversas.
+      if (/^(?:radar|tarefas)(?:[?/]|$)/.test(hash)) {window.location.replace("#entrada");return;}
       setRoute(hash || "entrada");
     }
     function resync() {setSession(undefined); setEpoch(v => v + 1);}
@@ -297,8 +296,8 @@ function CustomerSales() {
     if (initial.data) setSession(initial.data);
     else if (initial.error?.status === 401) setSession(null);
   }, [initial.data, initial.error, session]);
-  return <ThemeV3 className={skin.brand} mode={dark ? "dark" : "light"}>
-    <ThemeV3 className={skin.mono + " sales-surface"}>
+  return <ThemeV3 className={skin.brand + " " + skin.leaf} mode={dark ? "dark" : "light"}>
+    <ThemeV3 className={skin.mono + " " + skin.leaf + " sales-surface"}>
       {route === "central-ia" ? <CentralAi /> : signingUp && session !== undefined ? <SignUp session={session} onCreated={() => {
           announceSessionChange();window.location.replace("/#configurar");
         }} /> : route === "convite" && session !== undefined ? <AcceptInvitation session={session} key={session?.user.id || "guest"}

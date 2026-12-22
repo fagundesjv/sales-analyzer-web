@@ -1,7 +1,7 @@
 "use client";
 import {useEffect, useState} from "react";
-import {Button, ButtonLink, Input, PageHeader} from "@content-ventures/design-system/v3";
-import {ArrowUpRight, KanbanSquare, MessageCircle, SearchX} from "lucide-react";
+import {Button, Input, PageHeader} from "@content-ventures/design-system/v3";
+import {ArrowUpRight, KanbanSquare, SearchX} from "lucide-react";
 import {ResponsiveDialog} from "../../src/ui/os/responsive-dialog";
 import {EmptyState, FirstAccess} from "../../src/ui/os/empty-state";
 import {useV2Action, useV2Page, useV2Read} from "../../lib/v2-client";
@@ -174,7 +174,7 @@ export function ConnectedPipeline({session,context}) {
     {editor}</>;
   if (!board.confirmed) return <><ReadState read={board} />{editor}</>;
   return <div className={boardStyle.desk} data-stable-phone-tabs>
-    <PageHeader title="Pipeline comercial" actions={<ButtonLink href="#tarefas" icon={MessageCircle}>Retornos agendados</ButtonLink>} />
+    <PageHeader title="Pipeline comercial" />
       <div className={pageStyle.toolbar}>
         <label>Funil<select aria-label="Funil" value={id} onChange={event => {setSelected(event.target.value);setNotice("");}}>
           {!directory.items.some(item => item.id===id) && <option value={id}>{board.data?.name ?? "Funil selecionado"}</option>}

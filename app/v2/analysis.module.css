@@ -36,7 +36,7 @@
 .quick { display: contents; }
 .quick > span { color: var(--muted); font: var(--t-caption); }
 .quick button { height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font: var(--t-caption); cursor: pointer; }
-.quick button:hover { border-color: var(--ink); }
+.quick button:hover { border-color: var(--line-hover); background: var(--paper-hover); }
 @container reply-dock (max-width: 560px) {
   .dockLayout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .dockActions { flex-direction: row; flex-wrap: wrap; align-items: center; }

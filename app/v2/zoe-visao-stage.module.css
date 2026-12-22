@@ -142,7 +142,7 @@
   width: var(--card-width);
   height: var(--card-height);
   padding: 0 11px;
-  border: 1px solid color-mix(in srgb, var(--ds-text) 7%, transparent);
+  border: 1px solid var(--ds-edge-soft);
   border-radius: 13px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--ds-text) 4.5%, transparent), color-mix(in srgb, var(--ds-text) 1.2%, transparent)), var(--ds-canvas);
   opacity: 0.42;
@@ -153,7 +153,7 @@
 .card[data-lane="0"] { top: calc(27% - var(--card-height) / 2); }
 .card[data-lane="1"] { top: calc(73% - var(--card-height) / 2); }
 
-.card[data-read="true"] { opacity: 1; border-color: color-mix(in srgb, var(--ds-text) 12%, transparent); }
+.card[data-read="true"] { opacity: 1; border-color: var(--ds-edge); }
 
 .card.hit {
   border-color: color-mix(in srgb, var(--ds-green) 60%, transparent);
@@ -249,7 +249,7 @@
   align-items: center;
   height: 17px;
   padding: 0 6px;
-  border: 1px solid color-mix(in srgb, var(--ds-text) 12%, transparent);
+  border: 1px solid var(--ds-edge);
   border-radius: 5px;
   font-size: 11px;
 }

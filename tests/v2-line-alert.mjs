@@ -23,7 +23,7 @@ async function run(width,role){
   await page.route(/^https?:/,r=>new URL(r.request().url()).origin===fixture.origin?r.continue():r.abort());
   try{
     const link=page.getByRole("link",{name:"Ver linha Centro",exact:true});
-    for(const path of ["#tarefas","#equipe","#whatsapps"]){
+    for(const path of ["#empresa","#equipe","#whatsapps"]){
       await page.goto(fixture.origin+"/"+path);await link.waitFor();
       assert.equal(await page.getByText(/desconectou do WhatsApp/).count(),role==="manager"?2:1);
       assert.equal(await page.getByRole("link",{name:"Ver linha Norte"}).count(),role==="manager"?1:0);
@@ -35,7 +35,7 @@ async function run(width,role){
     own.state="connected";await page.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
     await page.waitForFunction(()=>!document.body.innerText.includes("Centro desconectou"));
     assert.equal(await link.count(),0);
-    revoked=true;await page.goto(fixture.origin+"/#tarefas");await page.getByText(/desconectou do WhatsApp/).first().waitFor({state:"detached"});
+    revoked=true;await page.goto(fixture.origin+"/#empresa");await page.getByText(/desconectou do WhatsApp/).first().waitFor({state:"detached"});
     assert.deepEqual(errors,[]);console.log({width,role,scoped:true,deepLink:true,recovered:true});
   }catch(error){console.error(errors,(await page.locator("body").innerText()).slice(0,400));throw error;}
   finally{await page.close();await fixture.close();}

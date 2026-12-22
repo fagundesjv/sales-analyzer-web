@@ -23,24 +23,24 @@
   background: var(--panel);
 }
 :global([data-color-scheme="dark"]) .inbox {
-  --accent: #f4f4f4;
-  --glow: #ebebeb;
-  --glow-ink: #101010;
-  --hint: #d9d9d9;
+  --accent: #b7e78e;
+  --glow: #b7e78e;
+  --glow-ink: #192912;
+  --hint: #b9dc9c;
   --well: var(--paper-sunken);
   --panel: var(--canvas);
-  --raised: #141414;
-  --selected: #202020;
-  --selection-line: #414141;
+  --raised: #12180e;
+  --selected: #1b2713;
+  --selection-line: #3c5a2a;
+  --row-hover: #141b10;
+  --row-here: #16200f;
+  --row-here-line: #55793c;
   --whatsapp: #a0d4a5;
   --instagram: #e3adc9;
   --email: #b2c8f1;
   --ink: #f2f2f2;
   --text: #d4d4d4;
   --muted: #aaa;
-  --line: #303030;
-  --line-soft: #252525;
-  --line-hover: #575757;
 }
 .inbox * {
   box-sizing: border-box;
@@ -773,7 +773,7 @@
 }
 @media (hover: hover) {
   .row:hover:not([aria-current]) {
-    background: var(--panel);
+    background: var(--row-hover, var(--panel));
     border-color: var(--line-soft);
   }
   .filters a:hover,
@@ -1138,8 +1138,8 @@
   white-space: nowrap;
 }
 .row[aria-current] {
-  background: var(--panel);
-  border-color: var(--line-hover);
+  background: var(--row-here, var(--panel));
+  border-color: var(--row-here-line, var(--line-hover));
   box-shadow: var(--shadow-sm);
 }
 .headTool,
@@ -1428,7 +1428,7 @@
 .valueSheet progress {
   width: 100%;
   height: 5px;
-  accent-color: var(--ink);
+  accent-color: var(--tick, var(--ink));
 }
 .followList {
   list-style: none;
@@ -1822,9 +1822,9 @@
   border-radius: 13px;
 }
 :global([data-color-scheme="dark"]) .queueFocusSlot {
-  --focus-wash: #222;
-  --focus-edge: #383838;
-  background: linear-gradient(110deg, var(--focus-wash), #111 85%);
+  --focus-wash: #1f2f15;
+  --focus-edge: #3c5a2a;
+  background: linear-gradient(110deg, var(--focus-wash), #0c110a 85%);
 }
 .startFocus {
   width: 100%; display: flex; align-items: center; gap: 10px; min-height: 65px; padding: 8px 10px;
@@ -1860,10 +1860,10 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   margin-left: auto; flex: none; border-radius: var(--r-md, 8px); padding: 9px 16px; min-height: 36px;
   color: var(--cta-ink, #151515); background: var(--cta, #b7e78e); border: 1px solid var(--cta, #b7e78e);
-  font: 600 14px/1 var(--font); transition: opacity 140ms ease, transform 140ms ease;
+  font: 600 14px/1 var(--font); transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
 }
 /* Starting the round is the action of the list: a filled button, never a hint. */
-.startFocus:hover .startPlay, .startFocus:focus-visible .startPlay { opacity: .88; }
+.startFocus:is(:hover, :focus-visible):not(:disabled) .startPlay { background: var(--cta-hover, #a5dc74); border-color: var(--cta-hover, #a5dc74); }
 .startFocus:active .startPlay { transform: scale(.98); }
 .startFocus:disabled .startPlay { opacity: .4; }
 @media (min-width: 701px) {

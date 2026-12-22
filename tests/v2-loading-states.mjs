@@ -56,7 +56,6 @@ async function scenario(role,width) {
   };
   try {
     for (const [hash,endpoint,preview,selector] of [
-      ["tarefas","returns","returns",'button'],
       ["oportunidades","radar","deals",'input[placeholder="Buscar contato ou sinal…"]'],
       ["alertas","alerts","alerts",'select[aria-label="Tipo de alerta"]'],
       ["dashboard","summary","dashboard",'[aria-label="Operação comercial"]'],
@@ -89,7 +88,7 @@ async function scenario(role,width) {
       try {
         await page.goto(web.origin+"/#"+hash);
         await primary.reached;
-        if (evidence && (hash==="tarefas" || hash==="radar")) {
+        if (evidence && hash==="radar") {
           const loader=page.getByRole("status",{name:"Carregando dados"});
           if (await loader.count()) await page.waitForFunction(()=>{
             const mark=document.querySelector('[aria-label="Carregando dados"] > [aria-hidden]');

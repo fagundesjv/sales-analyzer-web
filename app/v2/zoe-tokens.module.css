@@ -1,15 +1,21 @@
 /*
  * As cores e medidas do design system da V1 que a Visão geral da Zoe usa (o dono, 21/12: o design system novo não serve
- * para esta tela). Escuro como na V1; o claro usa os valores claros da mesma V1. Valem só dentro de quem leva a classe
+ * para esta tela). Escuro como na V1, com superfícies e linhas
+ * no verde da marca em vez de cinza (o dono, 22/12); o claro usa os valores claros da mesma V1. Valem só dentro de quem leva a classe
  * .zoe: a Visão geral e, com a pele de zoe-skin.module.css, as abas de Resultados.
  */
 .zoe {
-  --ds-canvas: #050505;
-  --ds-surface: #0f0f0f;
-  --ds-raised: #171717;
+  --ds-canvas: #050704;
+  --ds-surface: #0c110a;
+  --ds-raised: #161f11;
   --ds-text: #f2f2f2;
   --ds-muted: #919191;
-  --ds-line: rgb(255 255 255 / 7%);
+  --ds-line: rgb(151 214 108 / 15%);
+  /* A box inside a card, its softer and its lit edge, and a line under the pointer. */
+  --ds-edge-soft: rgb(151 214 108 / 13%);
+  --ds-edge: rgb(151 214 108 / 24%);
+  --ds-edge-hover: rgb(151 214 108 / 46%);
+  --ds-hover: rgb(151 214 108 / 9%);
   --ds-green: #76e34b;
   --ds-success: #76e34b;
   --ds-warning: #f0c77a;
@@ -18,7 +24,7 @@
   --radar-hot: #ffa96b;
   --zoe-warm: #e6e07a;
   --zoe-sale: #7fd8c6;
-  --ds-bubble-in: #242626;
+  --ds-bubble-in: #1f281a;
   --ds-bubble-meta: rgb(255 255 255 / 60%);
   --ds-radius-card: 14px;
   --ds-space-1: 4px;
@@ -36,6 +42,10 @@
   --ds-text: #0a0a0a;
   --ds-muted: #595959;
   --ds-line: #e2e2e2;
+  --ds-edge-soft: color-mix(in srgb, var(--ds-text) 7%, transparent);
+  --ds-edge: color-mix(in srgb, var(--ds-text) 12%, transparent);
+  --ds-edge-hover: color-mix(in srgb, var(--ds-text) 16%, transparent);
+  --ds-hover: color-mix(in srgb, var(--ds-text) 2.5%, transparent);
   --ds-green: #246512;
   --ds-success: #285f16;
   --ds-warning: #805000;

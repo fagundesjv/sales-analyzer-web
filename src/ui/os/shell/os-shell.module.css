@@ -225,6 +225,10 @@
   transition: transform var(--dur-1) var(--ease-out);
 }
 
+.mark:hover {
+  background: var(--mark-hover, #b7e78e);
+}
+
 .mark:active {
   transform: scale(var(--press-scale));
 }
@@ -283,8 +287,8 @@
 }
 
 .area[aria-current] {
-  border-color: var(--line-strong);
-  background: var(--paper);
+  border-color: var(--here-line, var(--line-strong));
+  background: var(--here, var(--paper));
   color: var(--ink);
   box-shadow: var(--shadow-xs);
 }
@@ -717,7 +721,7 @@
   }
   .shell[data-app] .phoneTabs > :is(a, button):active svg { transform: scale(.88); }
   .shell[data-app] .phoneTabs > [aria-current] { color: var(--ink); font-weight: 600; }
-  .shell[data-app] .phoneTabs > [aria-current] svg { stroke-width: 2.2; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+  .shell[data-app] .phoneTabs > [aria-current] svg { stroke-width: 2.2; background: var(--chosen, color-mix(in srgb, var(--ink) 12%, transparent)); }
   .shell[data-app] .phoneTabs > :is(a, button):focus-visible { outline: 2px solid var(--focus-color); outline-offset: -4px; }
   .shell[data-app] .phoneBack {
     display: inline-flex; align-items: center; gap: 0; min-height: 44px; padding: 0 6px 0 0; border: 0; background: none;

@@ -22,13 +22,13 @@ const some = value => Number.isSafeInteger(value) && value > 0;
 const plural = (value, one, many) => integers.format(value) + " " + (value === 1 ? one : many);
 const initials = name => (name ?? "").trim().split(/\s+/).filter(Boolean).slice(0,1).map(word => [...word][0].toLocaleUpperCase("pt-BR")).join("");
 const palette = [["#ffd36e","#ffb27a"],["#8db4ff","#b9a2ff"],["#c4a8ff","#ffb3d1"],["#ff9fb0","#ffc59f"]];
-const features = ["Leitura das conversas","Radar de quem espera","Vendas em R$","Retornos da equipe"];
+const features = ["Leitura das conversas","Radar de quem espera","Vendas em R$","Performance da equipe"];
 
 /** Why the account stopped and what each person is told, only as its dates and states prove. */
 function wordsOf(account, quantity) {
   const state = account.state;
   if (state === "needs_manager") return {small:true,pill:"Acesso pausado",tone:"amber",title:"O acesso está pausado",
-    sub:"O gestor da empresa precisa regularizar a conta. Suas conversas e seus retornos estão guardados.",action:"Verificar de novo",again:true};
+    sub:"O gestor da empresa precisa regularizar a conta. Suas conversas e vendas estão guardadas.",action:"Verificar de novo",again:true};
   if (state === "suspended") return {small:true,pill:"Conta suspensa",tone:"amber",title:"A conta está suspensa",sub:"Nada foi apagado.",action:"Verificar de novo",again:true,support:true};
   if (state === "canceled") return {pill:"Conta cancelada",tone:"amber",title:"A conta está cancelada",sub:"O que a Zoe encontrou está guardado. Nada foi apagado.",action:"Reativar a conta"};
   if (past(account.paidThrough)) {

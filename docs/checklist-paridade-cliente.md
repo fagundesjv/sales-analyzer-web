@@ -16,7 +16,7 @@ Ramos: web `claude/conversas-onda1` (~/v2-unificacao/onda1-web), backend `claude
 - Quais chaves estão ligadas em produção (`prod.env` é privado; não consegui ler).
 
 ## 1. Conversas (o coração)
-- [~] Entra direto em Conversas, primeira conversa aberta, menu Conversas · Retornos · Resultados.
+- [~] Entra direto em Conversas, primeira conversa aberta, menu Visão geral · Conversas · Resultados.
 - [~] Lateral na ordem da ação (o que fazer agora, resposta sugerida, o que a Zoe entendeu, detalhes).
 - [~] Registrar venda, Começar e Usar na resposta como botões verdes.
 - [~] Datas por dia, telefone no lugar de "Contato sem nome", envio indisponível com instrução.

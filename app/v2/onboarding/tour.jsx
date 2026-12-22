@@ -26,7 +26,7 @@ export const startTour = (context, step = 0) => write(context,step);
 const steps = [{id:"radar",label:"Conversas"},{id:"conversa",label:"Conversa"},{id:"ganho",label:"Ganho"}];
 const texts = [
   ["Escolha quem retomar","As conversas com venda em risco ficam aqui. Abra a primeira."],
-  ["Leia o que travou a venda","Agende um retorno ou registre o desfecho."],
+  ["Leia o que travou a venda","Veja o que fazer agora e registre o desfecho."],
   ["Registre o ganho","Fechou? Use Desfecho e informe o valor. A venda entra em Ganhos depois que o gestor confirma."],
 ];
 

@@ -76,5 +76,5 @@
 .radar i:nth-child(3) { height: 36%; }
 .radar b { position: absolute; width: 2cqw; height: 2cqw; left: 54%; top: 28%; background: var(--detail); }
 :global([data-color-scheme="dark"]) .preview {
-  --card: #151515; --hairline: #242424; --silhouette: #333; --detail: #888;
+  --card: var(--preview-card, #151515); --hairline: var(--preview-line, #242424); --silhouette: var(--preview-silhouette, #333); --detail: #888;
 }

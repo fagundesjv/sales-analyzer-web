@@ -4,8 +4,10 @@
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .periods { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .periods button { height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: var(--t-small); cursor: pointer; white-space: nowrap; }
-.periods button[aria-pressed="true"] { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent); }
+.periods button:hover:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); }
+.periods button[aria-pressed="true"] { background: var(--chosen, var(--paper)); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent); }
 .lineSelect { height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: var(--t-small); }
+.lineSelect:hover { border-color: var(--line-hover); background: var(--paper-hover); }
 .muted { margin: 0; color: var(--muted); font: 400 12px/1.4 var(--font); }
 .empty { margin: 8px 0 0; color: var(--muted); font: var(--t-body); }
 .panel, .card, .win { border: 1px solid var(--line-soft); border-radius: var(--ds-radius-card, 14px); background: var(--paper);
@@ -13,7 +15,7 @@
 .panel { display: grid; grid-template-rows: auto minmax(0, 1fr); align-content: start; gap: 12px; min-width: 0; padding: 14px 16px; }
 .panelHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .panelHead h2 { margin: 0; color: var(--ink); font: var(--t-title-3); }
-.icon { --tone: color-mix(in srgb, var(--ink) 72%, var(--paper)); display: inline-grid; place-items: center; width: 28px; height: 28px; border: 1px solid color-mix(in srgb, var(--ink) 13%, var(--paper)); border-radius: 8px;
+.icon { --tone: color-mix(in srgb, var(--ink) 72%, var(--paper)); display: inline-grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--ds-edge, color-mix(in srgb, var(--ink) 13%, var(--paper))); border-radius: 8px;
   background: color-mix(in srgb, var(--ink) 8%, var(--paper)); color: var(--tone); flex: none; }
 .icon[data-tone="green"] { --tone: var(--ds-green); }
 .icon[data-tone="red"] { --tone: var(--ds-danger); }
@@ -70,13 +72,13 @@
 .legend i[data-kind="sales"], .pair i[data-kind="sales"] { background: var(--ds-green); }
 .days { display: flex; min-height: 180px; margin: 0; }
 .dayPlot { display: flex; flex: 1; align-items: stretch; gap: 6px; min-width: 0; }
-.dayPlot[data-dense] { gap: 2px; }
-.day { display: grid; grid-template-rows: minmax(0, 1fr) 18px; flex: 1; min-width: 0; }
+.day { display: grid; grid-template: minmax(0, 1fr) 18px / minmax(0, 1fr); flex: 1 1 0; min-width: 0; }
 .pair { display: flex; align-items: flex-end; justify-content: center; gap: 3px; min-height: 0; border-bottom: 1px solid var(--line-soft); }
 .pair i { width: min(16px, 42%); min-height: 2px; border-radius: 4px 4px 1px 1px; }
+.dayPlot[data-weekly] .pair i { width: min(24px, 42%); }
 .pair i[data-kind="sales"] { min-height: 0; box-shadow: 0 0 10px color-mix(in srgb, var(--ds-green) 45%, transparent); }
 .pair i[data-kind="sales"][data-zero] { box-shadow: none; }
-.dayLabel { padding-top: 4px; overflow: visible; color: var(--muted); font: var(--t-caption); text-align: center; white-space: nowrap; }
+.dayLabel { justify-self: center; padding-top: 4px; overflow: visible; color: var(--muted); font: var(--t-caption); text-align: center; white-space: nowrap; }
 
 /* The team's work: a ring in the sale's green. */
 .ringWrap { display: grid; place-content: center; justify-items: center; gap: 8px; padding: 8px 0; text-align: center; }
@@ -114,6 +116,8 @@
   .stepLabel { left: 4px; bottom: 6px; padding: 3px 6px; font-size: 11px; }
   .winFigure { font-size: 44px; }
   .dayPlot { gap: 2px; }
+  .pair { gap: 1px; }
+  .dayLabel[data-tick="minor"] { visibility: hidden; }
   .rate { min-width: 0; }
   .rate .bar { display: none; }
 }

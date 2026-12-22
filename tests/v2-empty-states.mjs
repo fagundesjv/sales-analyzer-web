@@ -58,8 +58,6 @@ async function scenario(role,width) {
     const query=new URL(req.url,"http://localhost").searchParams;
     if (path==="radar" && state.radar && !query.has("q") && [null,"open"].includes(query.get("outcome")))
       return json(res,200,{items:[{id:wonId,title:"Negociação em aberto",summary:"Pedido de orçamento",priority:"high"}],nextCursor:null});
-    if (path==="returns" && state.taskStatus===query.get("status") && !query.has("throughDate"))
-      return json(res,200,{items:[{id:wonId,conversationId:wonId,title:"Retorno existente",dueDate:"2027-01-10",status:state.taskStatus}],nextCursor:null});
     if (path==="alerts" && state.alert && !query.has("kind") && !query.has("read"))
       return json(res,200,{items:[{id:wonId,title:"Alerta existente",kind:"risk",raisedAt:"2026-11-20T12:00:00Z"}],nextCursor:null});
     if (path==="catalog/items" && state.catalog && query.get("kind")==="product" && !query.has("q") && !query.has("status"))
@@ -243,15 +241,15 @@ async function scenario(role,width) {
     assert.equal(await page.locator('[data-preview="inbox"]').count(),0);
     await page.getByRole("button",{name:"Mostrar todas"}).click();
     await page.getByRole("link",{name:/Marina Costa/}).waitFor();
-    await open("dashboard","Ninguém esperando resposta agora",false);
-    await page.getByRole("link",{name:"Abrir conversas"}).first().click();
+    // The Resumo shows results only (owner, 21/12); who waits is in the Visão geral and in Conversas.
+    await open("dashboard","Do interesse à venda",false);
+    await page.goto(web.origin+"/#entrada");
     await page.getByRole("link",{name:/Marina Costa/}).waitFor();
     state.conversations=[];
     await page.goto(web.origin+"/#conversa/invalid");
     await page.getByText("Conversa inválida.",{exact:false}).waitFor();
     assert.equal(await page.getByText("Sua linha está pronta para a primeira análise",{exact:true}).count(),0);
     state.line=null;state.sample=null;
-    await open("tarefas","Agenda livre");
     await open("catalogo","Seu catálogo começa aqui");
     assert.equal(await page.getByPlaceholder("Buscar item…").count(),0);
     if(role==="manager") {
@@ -298,7 +296,7 @@ async function scenario(role,width) {
     if(role==="manager") {
       await open("equipe","Sua equipe começa aqui");
       await page.getByRole("button",{name:/Convidar/}).first().click();
-      await page.getByRole("dialog").waitFor();
+      await page.getByRole("dialog",{name:"Convidar vendedor",exact:true}).waitFor();
     } else {
       await open("equipe","Equipe disponível para gestores");
       await open("uso","Uso disponível para gestores");
@@ -326,21 +324,9 @@ async function scenario(role,width) {
     await clickLink(role==="manager" ? "Gerenciar WhatsApps" : "Ver meus WhatsApps");
     await page.locator('[data-preview="channels"]').waitFor();
 
-    await open("tarefas","Agenda livre",false);
-    assert.equal(await button("Até hoje").count(),0);
-    await clickLink("Abrir conversas");
-    await visible("Toda conversa começa com uma conexão");
-    state.taskStatus="completed";
-    await open("tarefas","Nenhum retorno em aberto",false);
-    await button("Ver concluídos").click();
-    await page.getByRole("link",{name:"Retorno existente"}).waitFor();
-    state.taskStatus="open";
-    await button("Até hoje").click();
-    await visible("Tudo em dia por hoje");
-    await button("Ver todos em aberto").click();
-    await page.getByRole("link",{name:"Retorno existente"}).waitFor();
-    await button("Concluídos").click();
-    await visible("Nenhum retorno concluído");
+    // The hand-made agenda was removed (owner, 22/12): it is in no menu and an old link lands in Conversas.
+    await page.goto(web.origin+"/#tarefas");await page.waitForURL("**/#entrada");
+    assert.equal(await page.getByRole("link",{name:"Retornos",exact:true}).count(),0);
     await open("alertas","Receba alertas da sua operação",false);
     assert.equal(await page.getByLabel("Tipo de alerta").count(),0);
     state.alert=true;
@@ -357,7 +343,7 @@ async function scenario(role,width) {
     await page.locator('[data-preview="services"]').waitFor();
     if(role==="manager"){
       await button("Adicionar serviço").click();
-      await page.getByRole("dialog").waitFor();
+      await page.getByRole("dialog").and(page.locator("dialog")).first().waitFor();
     } else assert.equal(await button("Adicionar serviço").count(),0);
     state.wins=false;
     await open("resultados","Ganhos aparecerão aqui");

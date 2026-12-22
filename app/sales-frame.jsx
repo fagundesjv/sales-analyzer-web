@@ -59,7 +59,6 @@ const sections = [
   // A Visão geral da Zoe, com o visual da V1 (o dono, 21/12): o retrato do que espera resposta agora.
   item("visao", "Visão geral", Radar),
   item("entrada", "Conversas", MessageCircle),
-  item("tarefas", "Retornos", CalendarCheck),
   item("dashboard", "Resultados", ChartColumn),
 ];
 // While the chat is closed (owner 21/12, it spends on AI) the rail shows it with an "Em breve" tag and its page says so.
@@ -68,7 +67,6 @@ const assistant = { ...item("chat", "Chat da Zoe", Sparkles), soon: !zoeChatOpen
 const phoneZoe = { ...assistant, label: "Zoe" };
 const settings = {...item("conexao", "Ajustes", Settings2), href:"#empresa"};
 const families = {
-  tarefas: [item("tarefas", "Agenda", CalendarCheck)],
   // Uso lives in Ajustes › Uso e cobrança: a tab here that leads away from the Dashboard confuses.
   dashboard: [
     item("dashboard", "Resumo", ChartColumn),
@@ -215,7 +213,8 @@ export function SalesFrame({
   const links = [
     ...new Map(
       [
-        ...operations,
+        // The hand-made agenda of Retornos left the portal (owner, 22/12); only the old demo still has it.
+        ...(live ? operations.filter((x) => x.id !== "tarefas") : operations),
         ...sections,
         assistant,
         item("oportunidades", "Negociações", Layers),
@@ -447,7 +446,7 @@ export function SalesFrame({
         scopes={[
           { id: "screens", label: "Áreas" },
           { id: "cases", label: "Conversas" },
-          { id: "tasks", label: "Retornos" },
+          ...(live ? [] : [{ id: "tasks", label: "Retornos" }]),
         ]}
         items={found}
         typed={live || !zoeChatOpen ? undefined : (text) => ({

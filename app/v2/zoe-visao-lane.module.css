@@ -154,7 +154,7 @@
   transition: background 0.4s, border-color 0.4s, box-shadow 0.4s;
 }
 
-.row:hover { background: color-mix(in srgb, var(--ds-text) 2.5%, transparent); }
+.row:hover { background: var(--ds-hover); }
 
 .row:focus-visible { outline: 2px solid color-mix(in srgb, var(--ds-green) 70%, transparent); outline-offset: 2px; }
 

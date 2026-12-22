@@ -36,12 +36,13 @@
   font: var(--t-small);
 }
 
-.pill:hover {
+.pill:hover:not([aria-pressed="true"]) {
+  background: var(--pill-hover, none);
   color: var(--ink);
 }
 
 .pill[aria-pressed="true"] {
-  background: var(--g-100);
+  background: var(--chosen, var(--g-100));
   font-weight: 500;
   color: var(--ink);
 }

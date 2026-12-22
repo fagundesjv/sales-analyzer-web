@@ -32,9 +32,11 @@
   .buttonWord { display: none; }
   /* A round that is not running stays in the list; inside a conversation only a running round shows, in one slim line. */
   .threadFocus > * > button { display: none; }
+  /* With its button hidden the box is empty: its two edges met as one thick line under the head. */
+  .threadFocus > :not(:has(section)) { border: 0; }
   .threadFocus section { min-height: 0; padding-block: 6px; border-radius: 0; border-inline: 0; }
   /* Conversa · O que fazer: a native segmented control. */
   .switch { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin: 8px 12px 4px; padding: 2px; border-radius: 10px; background: var(--well, var(--paper-sunken)); }
   .switch button { min-height: 30px; padding: 0 10px; border: 0; border-radius: 8px; font: 500 13px/1 var(--font); color: var(--muted); touch-action: manipulation; }
-  .switch button[aria-pressed="true"] { background: var(--paper); color: var(--ink); border: 0; box-shadow: 0 0 0 .5px var(--line-strong, var(--line)), 0 1px 3px rgb(0 0 0 / .12); }
+  .switch button[aria-pressed="true"] { background: var(--chosen, var(--paper)); color: var(--ink); border: 0; box-shadow: 0 0 0 .5px var(--line-strong, var(--line)), 0 1px 3px rgb(0 0 0 / .12); }
 }

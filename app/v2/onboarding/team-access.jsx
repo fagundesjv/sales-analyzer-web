@@ -76,12 +76,12 @@ export function RemoveDialog({person, lines, context, close, refresh}) {
   const action = useV2Action(context);
   const name = first(person.name);
   if (receipt) return <ResponsiveDialog open size="sm" title={name + " saiu da equipe"} onClose={close} footer={<Button variant="primary" onClick={close}>Concluir</Button>}>
-    <div className={a.dialog}><p>O acesso acabou. Conversas, vendas e retornos ficam com você.</p>
+    <div className={a.dialog}><p>O acesso acabou. As conversas e vendas ficam com você.</p>
       {receipt.lines.length > 0 && <ul className={a.pending}>{receipt.lines.map(line => <li key={line.connectionId}><span>{line.name}: {outcome[line.state] || outcome.pending}.</span></li>)}</ul>}</div>
   </ResponsiveDialog>;
   return <ResponsiveDialog open size="sm" title={"Remover " + person.name} dismissible={!action.pending} onClose={close}
     footer={<Button variant="danger" loading={action.pending} onClick={() => action.run("team/" + person.id + "/removal","POST",keep.size ? {keepConnected:[...keep]} : {},value => {setReceipt(value);refresh();})}>Remover da equipe</Button>}>
-    <div className={a.dialog}><p>{name} perde o acesso agora. Conversas, vendas e retornos ficam com você.</p>
+    <div className={a.dialog}><p>{name} perde o acesso agora. As conversas e vendas ficam com você.</p>
       {own.map(line => <div key={line.connectionId} className={a.own}><strong>{line.name}</strong><Checkbox label="Este WhatsApp é da empresa: manter conectado" checked={keep.has(line.connectionId)} disabled={action.pending} onChange={event => setKeep(old => {
         const next = new Set(old);
         if (event.target.checked) next.add(line.connectionId);else next.delete(line.connectionId);

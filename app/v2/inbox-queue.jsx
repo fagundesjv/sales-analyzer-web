@@ -27,7 +27,7 @@ export function QueueAction({conversationId,context,refresh,revision}) {
     <div><Button variant="secondary" size="sm" icon={closed?RotateCcw:CheckCheck} loading={action.pending} onClick={toggle}>
       {closed?"Reabrir atendimento":"Concluir atendimento"}
     </Button></div>
-    <small>Altera apenas a fila. Vendas e retornos agendados ficam como estão.</small>
+    <small>Altera apenas a fila. As vendas ficam como estão.</small>
     {action.error && <p role="alert">{action.error}</p>}
   </section>;
 }

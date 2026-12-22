@@ -34,7 +34,6 @@ function ManagerOverview({management,params}){
         {key:"line",header:"WhatsApp",render:r=>r.lineName}
       ]}/></div>:<DetailText>Nenhum retorno pendente para hoje.</DetailText>}
       {today.total>today.items.length&&<DetailText>Mostrando os primeiros {today.items.length} retornos de {today.total}.</DetailText>}
-      <ButtonLink variant="ghost" size="sm" href="#tarefas">Abrir agenda</ButtonLink>
     </DetailSection>
     <DetailSection title="Equipe por responsável da linha" meta="Conversas observadas no período">
       {people.length?<div className={css.table}><DataTable label="Atendimento da equipe" rows={people} rowKey={r=>r.ownerId} columns={[

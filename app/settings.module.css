@@ -16,7 +16,7 @@
 .group > span { padding:0 9px 4px; font: var(--t-caption); color: var(--muted); }
 .group a, .switchButton { display:flex; align-items:center; gap:9px; min-height:36px; padding:5px 9px; border-radius: var(--r-md); text-decoration:none; color:var(--text); font: var(--t-small-strong); }
 .group a svg {flex:none; color:var(--muted);}
-.group a[aria-current] { color:var(--ink); background:var(--paper); box-shadow:inset 0 0 0 1px var(--line),0 1px 2px var(--line-soft); }
+.group a[aria-current], .group a[aria-current]:hover { color:var(--ink); background:var(--here, var(--paper)); box-shadow:inset 0 0 0 1px var(--here-line, var(--line)),0 1px 2px var(--line-soft); }
 .group a[aria-current] svg { color:inherit; }
 .group a:hover, .switchButton:hover { background:var(--paper-hover); color:var(--ink); }
 .group a:focus-visible, .switchButton:focus-visible { outline:2px solid var(--focus-color); outline-offset:-2px; }

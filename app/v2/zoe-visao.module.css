@@ -74,7 +74,7 @@
 
 .screen .btn { color: var(--ds-muted); font-size: 12px; font-weight: 500; }
 .screen .btn:hover:not(:disabled) { color: var(--ds-text); background: var(--ds-raised); }
-.screen .btn[data-tone="secondary"] { border-color: color-mix(in srgb, var(--ds-text) 16%, transparent); color: var(--ds-text); }
+.screen .btn[data-tone="secondary"] { border-color: var(--ds-edge-hover); color: var(--ds-text); }
 .screen .btn:disabled { opacity: 0.45; cursor: default; }
 .screen .btn:focus-visible { outline: 2px solid var(--ds-green); outline-offset: 2px; }
 .btn[data-icon] { width: 32px; padding: 0; }
@@ -109,7 +109,7 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  border: 1px solid color-mix(in srgb, var(--ds-text) 13%, var(--ds-surface));
+  border: 1px solid var(--ds-edge);
   border-radius: 8px;
   background: color-mix(in srgb, var(--ds-text) 8%, var(--ds-surface));
   color: var(--tone);

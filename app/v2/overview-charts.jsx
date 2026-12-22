@@ -3,6 +3,7 @@
 // "Do interesse à venda"), the days as pairs of bars (conversations and sales) and a ring. Plain SVG and boxes over the
 // Zoe tokens (zoe-skin), light and dark.
 import {useId} from "react";
+import {groupDays, rangeWords, shortDay, tickOf} from "../../lib/day-groups.mjs";
 
 // A gradient id safe inside url(#…): React's ids carry colons or guillemets.
 const useGradientId = () => "g" + useId().replace(/[^\w-]/g, "");
@@ -39,15 +40,16 @@ export function Funnel({steps}) {
   })}</div>;
 }
 
-/** The days of the period: conversations in grey and sales in Zoe's green, side by side, over a shared scale. */
+/** The days of the period, by week on long ones: conversations in grey and sales in Zoe's green, side by side, on one scale. */
 export function DayBars({points}) {
-  const max = Math.max(1, ...points.map(p => p.conversations)), step = Math.max(1, Math.ceil(points.length / 8));
-  const label = day => day.slice(8, 10) + "/" + day.slice(5, 7);
-  return <figure className={css.days} role="img" aria-label={"Conversas e vendas por dia, até " + max + " conversas num dia"}>
-    <div className={css.dayPlot} data-dense={points.length > 31 || undefined}>{points.map((p, i) => <span key={p.day} className={css.day} style={{"--i":i}}>
+  const drawn = groupDays(points).map(group => ({day:group[0].day, last:group.at(-1).day, conversations:group.reduce((n, p) => n + p.conversations, 0), sales:group.reduce((n, p) => n + p.sales, 0)}));
+  const max = Math.max(1, ...drawn.map(p => p.conversations)), weekly = drawn.length < points.length;
+  return <figure className={css.days} role="img" aria-label={weekly ? "Conversas e vendas por semana, até " + max + " conversas numa semana" : "Conversas e vendas por dia, até " + max + " conversas num dia"}>
+    <div className={css.dayPlot} data-weekly={weekly || undefined}>{drawn.map((p, i) => <span key={p.day} className={css.day} style={{"--i":i}}
+      title={rangeWords(p.day, p.last) + ": " + p.conversations + (p.conversations === 1 ? " conversa, " : " conversas, ") + p.sales + (p.sales === 1 ? " venda" : " vendas")}>
       <span className={css.pair}><i data-kind="conversations" style={{height:(p.conversations / max) * 100 + "%"}} />
         <i data-kind="sales" data-zero={!p.sales || undefined} style={{height:(p.sales / max) * 100 + "%"}} /></span>
-      <span className={css.dayLabel}>{i % step === 0 || i === points.length - 1 ? label(p.day) : ""}</span></span>)}</div>
+      <span className={css.dayLabel} data-tick={tickOf(i, drawn.length) ?? undefined}>{tickOf(i, drawn.length) ? shortDay(p.day) : ""}</span></span>)}</div>
   </figure>;
 }
 

@@ -14,7 +14,7 @@
     flex: none; width: auto; min-width: max-content; max-width: none; min-height: 44px; padding: 0 14px !important; display: inline-flex; align-items: center; white-space: nowrap; scroll-snap-align: start; border-radius: 999px;
     border: .5px solid var(--line); font: 500 13px/1.2 var(--font); touch-action: manipulation;
   }
-  .sales-context-nav a[aria-current] { border-color: transparent; background: var(--ink); color: var(--paper); }
+  .sales-context-nav a[aria-current] { border-color: transparent; background: var(--chosen-fill, var(--ink)); color: var(--chosen-ink, var(--paper)); }
   /* A strip that scrolls sideways fades at the edge, so it shows there is more. */
   .sales-context-nav { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
   /* Lists in Ajustes read as native rows: no column heads, the whole row opens the item. */

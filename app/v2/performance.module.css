@@ -9,15 +9,17 @@
 
 /* The days: each one a button; the picked one is lit and its numbers come below. */
 .plot { display: flex; align-items: stretch; gap: 4px; height: 200px; }
-.col { display: grid; grid-template-rows: minmax(0, 1fr) 18px; flex: 1; min-width: 0; padding: 6px 2px 0; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; transition: background .15s; }
-.col:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.col { display: grid; grid-template: minmax(0, 1fr) 18px / minmax(0, 1fr); flex: 1 1 0; min-width: 0; padding: 6px 0 5px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; transition: background .15s; }
+.col:hover:not([aria-pressed="true"]) { background: var(--ds-hover, color-mix(in srgb, var(--ink) 4%, transparent)); }
 .col[aria-pressed="true"] { background: color-mix(in srgb, var(--ds-green, #46a83a) 8%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-green, #46a83a) 30%, transparent); }
 .col:focus-visible { outline: 2px solid var(--ds-green, #46a83a); outline-offset: 1px; }
 .bars { display: flex; align-items: flex-end; justify-content: center; gap: 3px; min-height: 0; height: 100%; }
 .bar { width: min(14px, 40%); min-height: 2px; border-radius: 4px 4px 1px 1px; }
+.plot[data-weekly] .bar { width: min(22px, 40%); }
 .bar[data-kind="focus"] { box-shadow: 0 0 10px color-mix(in srgb, var(--ds-green, #46a83a) 45%, transparent); }
 .bar[data-zero] { min-height: 0; box-shadow: none; }
-.label { padding-top: 4px; color: var(--muted); font: var(--t-caption); text-align: center; white-space: nowrap; }
+/* A date may be wider than its column: it hangs over both sides and never stretches it. */
+.label { justify-self: center; padding-top: 4px; color: var(--muted); font: var(--t-caption); text-align: center; white-space: nowrap; }
 .col[aria-pressed="true"] .label { color: var(--ink); font-weight: 600; }
 
 /* The picked day's numbers, and each person's: a label over a figure. */
@@ -40,7 +42,7 @@
 .who > span > small { color: var(--muted); font: var(--t-small); }
 .figures { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .mini { display: flex; align-items: stretch; gap: 2px; height: 44px; }
-.mini .bars { flex: 1; gap: 2px; }
+.mini .bars { flex: 1 1 0; gap: min(2px, 12%); min-width: 0; }
 .mini .bar { width: min(8px, 42%); border-radius: 2px 2px 1px 1px; }
 .sales { display: flex; justify-content: flex-end; min-width: 0; }
 
@@ -65,6 +67,8 @@
 }
 @media (max-width: 640px) {
   .plot { gap: 2px; height: 170px; }
+  .plot .bars { gap: 1px; }
+  .label[data-tick="minor"] { visibility: hidden; }
   .picked { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .picked div:first-child { grid-column: 1 / -1; }
   .person { grid-template-columns: minmax(0, 1fr); }

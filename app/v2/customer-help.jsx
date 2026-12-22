@@ -5,7 +5,7 @@ import {DetailPage,DetailSection,DetailText} from "../../src/ui/os/detail";
 import {startTour} from "./onboarding/tour";
 
 const common=[
-  ["Como retomar um atendimento?", "Em Conversas, abra o contato e confira o histórico antes de escolher a próxima ação. Para lembrar de voltar, agende um retorno e consulte a agenda em Retornos.", "Ver retornos","tarefas"],
+  ["Como retomar um atendimento?", "Em Conversas, abra o contato e confira o histórico antes de escolher a próxima ação. Nos filtros, Follow-ups para hoje mostra quem a Zoe sugere retomar.", "Ver conversas","entrada"],
   ["Por que um WhatsApp está desconectado?", "Abra a linha sinalizada e confira o estado da conexão. Se o aparelho estiver desconectado, use a opção de reconexão disponível para seu acesso ou peça ajuda ao gestor.", "Ver WhatsApps","whatsapps"],
   ["Onde vejo uma venda registrada?", "Em Ganhos, confira o pedido e o valor. A venda registrada e a confirmada aparecem em momentos diferentes. A confirmação cabe ao gestor.", "Ver ganhos","resultados"],
 ];

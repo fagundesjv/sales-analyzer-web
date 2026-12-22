@@ -264,6 +264,10 @@
   cursor: pointer;
 }
 
+.avatar:hover {
+  box-shadow: 0 0 0 2px var(--avatar-hover, transparent);
+}
+
 .item:focus-visible,
 .new:focus-visible,
 .switch:focus-visible,

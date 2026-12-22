@@ -38,7 +38,7 @@
 }
 
 .band .cell[data-density]:hover {
-  border-color: color-mix(in srgb, var(--ds-text) 16%, transparent);
+  border-color: var(--ds-edge-hover);
   background: var(--ds-raised);
 }
 

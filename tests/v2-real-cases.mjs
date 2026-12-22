@@ -380,7 +380,7 @@ await group("sample",async () => {
   for (const who of ["gestora","vendedora"]) await test("nenhum identificador cru nas telas de " + who,async () => {
     const t = await open(), {page} = t, found = [];await enter(t,people[who].email,people[who].senha);
     const first = (await ok(page,"GET","conversations?limit=3")).items[0];assert.match(first.title,/@/,"na API real o título é o identificador");
-    for (const hash of ["#dashboard","#radar","#entrada","#entrada/todos/" + first.id,"#tarefas","#resultados","#diagnosticos","#zoe","#alertas","#equipe","#whatsapps","#uso","#funil","#pipeline","#configurar/resultado"]) {
+    for (const hash of ["#dashboard","#radar","#entrada","#entrada/todos/" + first.id,"#resultados","#diagnosticos","#zoe","#alertas","#equipe","#whatsapps","#uso","#funil","#pipeline","#configurar/resultado"]) {
       await go(page,hash);if (/@(?:lid|s\.whatsapp\.net|c\.us|g\.us)\b/.test(await page.evaluate(() => document.body.innerText + [...document.querySelectorAll("[aria-label],[title],[placeholder]")].map(x => x.getAttribute("aria-label") + x.title + x.placeholder).join(" ")))) found.push(hash.replace(first.id,"{id}"));
     }
     assert.deepEqual(found,[]);await t.close();

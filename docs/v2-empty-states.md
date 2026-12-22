@@ -10,7 +10,7 @@ A lista de rotas vem de `Workspace` e `IntegratedSales` em `app/v2/integrated-sa
 | `#resultados` | Miniatura de ganhos e ação para abrir Radar. | Ganho pendente ou confirmado aparece com valor e situação. Página posterior vazia oferece voltar. |
 | `#entrada` | O painel inteiro orienta sobre conexão, atribuição, pareamento ou diagnóstico conforme papel e estado da linha. Uma fonte sintética é identificada como exemplo. | Com conversas, volta a caixa com favoritos e Foco da Zoe. Busca vazia permite mostrar todas. |
 | `#conversa/:id`, `#entrada/todos/:id` e `/evidencia/:trecho` | Na conversa existente sem mensagens, a indicação é compacta e as ações de atendimento continuam acessíveis. | ID inválido ou conversa indisponível oferece volta à lista. Um trecho que saiu da leitura tem aviso próprio. |
-| `#tarefas` | Se as listas de abertos e concluídos estiverem vazias, mostra apenas a agenda ilustrada e a ação de abrir Conversas. Se existirem concluídos, mantém o acesso a eles. | Até hoje e Concluídos têm textos próprios. Até hoje oferece mostrar todos em aberto. |
+| `#tarefas` | A agenda manual de Retornos foi removida em 22/12/2026. | O endereço antigo abre Conversas. |
 | `#crm` | Gestor pode criar o primeiro funil. Vendedor recebe orientação de configuração pelo gestor. | Um funil existente sem padrão aparece pelo primeiro item disponível. Etapas vazias são compactas. Um responsável sem cartões recebe uma ação para mostrar toda a equipe. |
 | `#alertas` | Antes da análise, orienta sobre o WhatsApp ou o diagnóstico. Com conversas analisadas, o gestor pode revisar as regras e o vendedor pode abrir Conversas. | Limpar filtros recupera a lista. Regras de alerta ficam disponíveis ao gestor. |
 | `#diagnosticos`, `#diagnosticos/:id` | Sem linha, a página de primeiro acesso explica a ação de conexão para o perfil. Sem histórico em uma linha, orienta a primeira leitura no formulário. | Leitura em andamento, erro, leitura parcial, resultado zero e leitura indisponível têm estados próprios. Páginas posteriores de conexões ou histórico oferecem retorno. |
@@ -30,7 +30,7 @@ A lista de rotas vem de `Workspace` e `IntegratedSales` em `app/v2/integrated-sa
 
 `tests/v2-empty-states.mjs` serve o pacote compilado com sessões e respostas locais. Exercita gestor e vendedor em 1440 e 390 px, cliques nos destinos, paginação, ausência de permissão, erro com recuperação e retorno a telas preenchidas. `tests/v2-whatsapp-gate.mjs` verifica as permissões efetivas para criação e QR de linhas existentes. As capturas podem ser geradas com `SA_EVIDENCE_DIR`.
 
-As capturas de 1440 × 900 e 390 × 844 permitem comparar Radar, Conversas e Retornos. O teste também cobre a presença exclusiva de retornos concluídos, o catálogo preenchido e a busca sem correspondência.
+As capturas de 1440 × 900 e 390 × 844 permitem comparar Radar e Conversas. O teste também cobre o catálogo preenchido e a busca sem correspondência.
 
 Os erros de carregamento usam o estado de leitura e oferecem nova tentativa. Falta de permissão do perfil e resposta de recurso inexistente têm orientações próprias. Os detalhes técnicos de integração ficam fora das mensagens de produto.
 
