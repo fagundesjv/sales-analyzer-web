@@ -193,7 +193,7 @@
 }
 
 .search:hover {
-  background: var(--g-100);
+  background: var(--leaf-ground, var(--g-100));
   color: var(--ink);
 }
 
@@ -282,7 +282,7 @@
 }
 
 .area:hover {
-  background: var(--g-150);
+  background: var(--leaf-ground, var(--g-150));
   color: var(--ink);
 }
 

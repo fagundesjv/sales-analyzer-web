@@ -11,7 +11,7 @@
 .plot { display: flex; align-items: stretch; gap: 4px; height: 200px; }
 .col { display: grid; grid-template: minmax(0, 1fr) 18px / minmax(0, 1fr); flex: 1 1 0; min-width: 0; padding: 6px 0 5px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; transition: background .15s; }
 .col:hover:not([aria-pressed="true"]) { background: var(--ds-hover, color-mix(in srgb, var(--ink) 4%, transparent)); }
-.col[aria-pressed="true"] { background: color-mix(in srgb, var(--ds-green, #46a83a) 8%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-green, #46a83a) 30%, transparent); }
+.col[aria-pressed="true"] { background: var(--ds-here, color-mix(in srgb, #46a83a 8%, transparent)); box-shadow: inset 0 0 0 1px var(--ds-here-line, color-mix(in srgb, #46a83a 30%, transparent)); }
 .col:focus-visible { outline: 2px solid var(--ds-green, #46a83a); outline-offset: 1px; }
 .bars { display: flex; align-items: flex-end; justify-content: center; gap: 3px; min-height: 0; height: 100%; }
 .bar { width: min(14px, 40%); min-height: 2px; border-radius: 4px 4px 1px 1px; }

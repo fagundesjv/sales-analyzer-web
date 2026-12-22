@@ -407,7 +407,7 @@
   width: max-content;
   max-width: 190px;
   padding: 4px 8px;
-  border: 1px solid color-mix(in srgb, var(--ds-green) 18%, transparent);
+  border: 1px solid var(--ds-here-line);
   border-radius: 8px;
   /* Opaque: the cards that enter the belt pass under Zoe's readout, never through it. */
   background: var(--ds-canvas);

@@ -46,7 +46,7 @@
   margin-bottom: var(--s-2);
 }
 .fields input {
-  accent-color: var(--tick, var(--ink));
+  accent-color: var(--ink);
 }
 .action {
   overflow-wrap: anywhere;

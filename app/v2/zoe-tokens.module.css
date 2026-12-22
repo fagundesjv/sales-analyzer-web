@@ -1,21 +1,26 @@
 /*
  * As cores e medidas do design system da V1 que a Visão geral da Zoe usa (o dono, 21/12: o design system novo não serve
- * para esta tela). Escuro como na V1, com superfícies e linhas
- * no verde da marca em vez de cinza (o dono, 22/12); o claro usa os valores claros da mesma V1. Valem só dentro de quem leva a classe
+ * para esta tela). Escuro como na V1, em tons de preto; o claro usa os valores claros da mesma V1. Valem só dentro de quem leva a classe
  * .zoe: a Visão geral e, com a pele de zoe-skin.module.css, as abas de Resultados.
  */
 .zoe {
-  --ds-canvas: #050704;
-  --ds-surface: #0c110a;
-  --ds-raised: #161f11;
+  --ds-canvas: #050505;
+  --ds-surface: #0f0f0f;
+  --ds-raised: #171717;
   --ds-text: #f2f2f2;
   --ds-muted: #919191;
-  --ds-line: rgb(151 214 108 / 15%);
+  --ds-line: rgb(255 255 255 / 7%);
   /* A box inside a card, its softer and its lit edge, and a line under the pointer. */
-  --ds-edge-soft: rgb(151 214 108 / 13%);
-  --ds-edge: rgb(151 214 108 / 24%);
-  --ds-edge-hover: rgb(151 214 108 / 46%);
-  --ds-hover: rgb(151 214 108 / 9%);
+  --ds-edge-soft: rgb(255 255 255 / 7%);
+  --ds-edge: rgb(255 255 255 / 11%);
+  --ds-edge-hover: rgb(255 255 255 / 15%);
+  --ds-hover: rgb(255 255 255 / 4%);
+  /* What is chosen: a step lighter in the dark, where green is kept for the pointer; the Zoe's green in the light. */
+  --ds-here: rgb(255 255 255 / 5%);
+  --ds-here-line: rgb(255 255 255 / 14%);
+  --ds-here-mark: #3a3a3a;
+  --ds-here-mark-ink: #f2f2f2;
+  --ds-here-label: #f2f2f2;
   --ds-green: #76e34b;
   --ds-success: #76e34b;
   --ds-warning: #f0c77a;
@@ -24,7 +29,7 @@
   --radar-hot: #ffa96b;
   --zoe-warm: #e6e07a;
   --zoe-sale: #7fd8c6;
-  --ds-bubble-in: #1f281a;
+  --ds-bubble-in: #232323;
   --ds-bubble-meta: rgb(255 255 255 / 60%);
   --ds-radius-card: 14px;
   --ds-space-1: 4px;
@@ -46,6 +51,11 @@
   --ds-edge: color-mix(in srgb, var(--ds-text) 12%, transparent);
   --ds-edge-hover: color-mix(in srgb, var(--ds-text) 16%, transparent);
   --ds-hover: color-mix(in srgb, var(--ds-text) 2.5%, transparent);
+  --ds-here: color-mix(in srgb, var(--ds-green) 6%, transparent);
+  --ds-here-line: color-mix(in srgb, var(--ds-green) 24%, transparent);
+  --ds-here-mark: var(--ds-green);
+  --ds-here-mark-ink: var(--ds-canvas);
+  --ds-here-label: var(--ds-green);
   --ds-green: #246512;
   --ds-success: #285f16;
   --ds-warning: #805000;

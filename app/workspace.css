@@ -386,7 +386,7 @@ dialog :where(form, fieldset, label, p) { min-width: 0; overflow-wrap: anywhere;
   .sales-surface :where(.check-row, .fold summary, .sales-insights summary, .sales-insights a),
   dialog .check-row { align-content: center; min-height: 44px; box-sizing: border-box; }
   .sales-surface .check-row, dialog .check-row { align-items: center; }
-  .sales-surface .check-row input, dialog .check-row input { accent-color: var(--tick, var(--ink)); }
+  .sales-surface .check-row input, dialog .check-row input { accent-color: var(--ink); }
   .sales-surface .op-form > button, dialog .op-form :is(button[data-variant], a[data-variant]),
   .sales-surface .flow > button, .zoe-attach { min-height: 44px; }
 }

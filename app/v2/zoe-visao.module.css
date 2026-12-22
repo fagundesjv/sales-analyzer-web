@@ -73,7 +73,7 @@
 }
 
 .screen .btn { color: var(--ds-muted); font-size: 12px; font-weight: 500; }
-.screen .btn:hover:not(:disabled) { color: var(--ds-text); background: var(--ds-raised); }
+.screen .btn:hover:not(:disabled) { color: var(--ds-text); background: var(--leaf-ground, var(--ds-raised)); }
 .screen .btn[data-tone="secondary"] { border-color: var(--ds-edge-hover); color: var(--ds-text); }
 .screen .btn:disabled { opacity: 0.45; cursor: default; }
 .screen .btn:focus-visible { outline: 2px solid var(--ds-green); outline-offset: 2px; }

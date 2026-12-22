@@ -57,10 +57,3 @@
   --r-xl: var(--ds-radius-card);
   --r-2xl: var(--ds-radius-card);
 }
-
-/* No escuro as linhas são verdes, como no resto do portal (o dono, 22/12). */
-:global([data-color-scheme="dark"]) .skin {
-  --line: rgb(151 214 108 / 17%);
-  --line-strong: rgb(151 214 108 / 26%);
-  --line-hover: var(--ds-edge-hover);
-}

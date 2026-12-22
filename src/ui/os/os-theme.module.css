@@ -295,70 +295,51 @@
 .mono :is(button, a)[data-variant], .mono :is(button, a)[data-shape="pill"] { --btn-radius: var(--r-md); }
 
 /*
- * The dark look of the client portal, in the green of the brand (owner, 22/12: the grey of the lines did not fit). The neutral
- * dark above lays white over black, so every line and ground is a pure grey; here the same steps are laid in the leaf green
- * instead. Text stays neutral, so it reads the same. Only the client portal wears this class: the team console and the public
- * pages keep the neutral look. What Conversas and the Zoe's screens draw by themselves follows the same green in
- * customer-inbox.module.css and zoe-tokens.module.css. It lives here and not in a file of its own because one more stylesheet
- * makes the bundler reorder the others, and rules of the same weight swapped places on the phone.
+ * The dark look of the client portal: black and steps of black at rest, green only under the pointer (the owner, 22/12: grey
+ * lines did not fit, and green on everything was worse). Only the client portal wears this class: the team console and the
+ * public pages keep their look. What Conversas and the Zoe's screens draw by themselves is in customer-inbox.module.css and
+ * zoe-tokens.module.css. It lives here and not in a file of its own because one more stylesheet makes the bundler reorder the
+ * others, and rules of the same weight swapped places on the phone.
  */
 .leaf.leaf.leaf[data-color-scheme="dark"] {
-  /* The two tones laid over the night, which stays pure black: `leaf` for lines and what is chosen, `mist`, paler, for grounds. */
-  --leaf: #97d66c;
-  --mist: #a9dc88;
-
-  --g-50: color-mix(in srgb, var(--mist) 4%, var(--night));
-  /* The design system lays 25 under the pointer in 26 pieces (quiet button, line of a table, card, step): below a card it made
-     them darker on hover, so here it sits above one. */
-  --g-25: color-mix(in srgb, var(--mist) 11%, var(--night));
-  --g-0: color-mix(in srgb, var(--mist) 7%, var(--night));
-  --g-75: color-mix(in srgb, var(--mist) 13%, var(--night));
-  --g-100: color-mix(in srgb, var(--mist) 15%, var(--night));
-  --g-150: color-mix(in srgb, var(--mist) 17%, var(--night));
-  --g-200: color-mix(in srgb, var(--mist) 22%, var(--night));
-  --g-300: color-mix(in srgb, var(--mist) 32%, var(--night));
-  --b-25: color-mix(in srgb, var(--leaf) 9%, var(--night));
-  --b-50: color-mix(in srgb, var(--leaf) 11%, var(--night));
-  --paper-hover: color-mix(in srgb, var(--mist) 11%, var(--night));
-  --paper-pressed: color-mix(in srgb, var(--mist) 15%, var(--night));
-
-  --line-soft: color-mix(in srgb, var(--leaf) 15%, var(--night));
-  --line: color-mix(in srgb, var(--leaf) 19%, var(--night));
-  --line-strong: color-mix(in srgb, var(--leaf) 28%, var(--night));
-  --line-hover: color-mix(in srgb, var(--leaf) 48%, var(--night));
-
-  /* What is chosen, and where the keyboard is. */
-  --select-line: color-mix(in srgb, var(--leaf) 72%, var(--night));
-  --choice-hover-line: var(--line-hover);
-  --focus-color: #b7e78e;
-  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--leaf) 24%, transparent);
-  --ring-field: 0 0 0 3px color-mix(in srgb, var(--leaf) 18%, transparent);
-  --chosen: color-mix(in srgb, var(--leaf) 22%, var(--night));
-  --chosen-fill: #b7e78e;
-  --chosen-ink: #151515;
-  --tick: #b7e78e;
-  accent-color: var(--tick);
+  /* At rest everything is black and steps of black, from the ramp above. */
+  accent-color: var(--ink);
+  --chosen: color-mix(in srgb, var(--g-950) 13%, var(--night));
+  --chosen-fill: color-mix(in srgb, var(--g-950) 17%, var(--night));
+  --chosen-ink: var(--ink);
+  --here: color-mix(in srgb, var(--g-950) 8%, var(--night));
+  --here-line: var(--line-strong);
   --positive: #8fdc9f;
   --negative: #f0949c;
-  --preview-card: color-mix(in srgb, var(--mist) 9%, var(--night));
-  --preview-line: var(--line);
-  --preview-silhouette: var(--g-200);
-  --here: color-mix(in srgb, var(--leaf) 15%, var(--night));
-  --here-line: color-mix(in srgb, var(--leaf) 36%, var(--night));
 }
 
-/* What floats over the page sits a step higher, as above. */
-.leaf.leaf.leaf[data-color-scheme="dark"]
-  :global(:is([role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"], [role="tooltip"], dialog)) {
-  --paper: color-mix(in srgb, var(--mist) 8.5%, var(--night));
-  --paper-hover: color-mix(in srgb, var(--mist) 14%, var(--night));
-  --g-50: color-mix(in srgb, var(--mist) 6%, var(--night));
-  --g-25: color-mix(in srgb, var(--mist) 14%, var(--night));
-  --g-75: color-mix(in srgb, var(--mist) 15%, var(--night));
-  --g-100: color-mix(in srgb, var(--mist) 17%, var(--night));
-  --line-soft: color-mix(in srgb, var(--leaf) 19%, var(--night));
-  --line: color-mix(in srgb, var(--leaf) 24%, var(--night));
-  --line-strong: color-mix(in srgb, var(--leaf) 32%, var(--night));
+/*
+ * Green answers the pointer and nothing else (the owner, 22/12): the tokens a hover reads turn green on the very piece under
+ * it. The same tokens also draw quiet things at rest, so they are never green for the whole page. Touch keeps its last hover
+ * after a tap, so it stays out.
+ */
+@media (hover: hover) {
+  .leaf.leaf.leaf[data-color-scheme="dark"]
+    :global(
+      :is(
+        a[href], button, summary, label, select, input, textarea, tr, [data-interactive],
+        [role="button"], [role="option"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"],
+        [role="tab"], [role="radio"], [role="checkbox"], [role="switch"], [role="combobox"]
+      ):hover:not(:disabled, [aria-disabled="true"])
+    ) {
+    --leaf-ground: color-mix(in srgb, #7fe04f 11%, var(--night));
+    --leaf-line: color-mix(in srgb, #97d66c 55%, var(--night));
+    --g-25: var(--leaf-ground);
+    --paper-hover: var(--leaf-ground);
+    --paper-pressed: color-mix(in srgb, #7fe04f 16%, var(--night));
+    --pill-hover: var(--leaf-ground);
+    --row-hover: var(--leaf-ground);
+    --line-hover: var(--leaf-line);
+    --choice-hover-line: var(--leaf-line);
+    --avatar-hover: var(--leaf-line);
+    --ds-hover: var(--leaf-ground);
+    --ds-edge-hover: var(--leaf-line);
+  }
 }
 
 /* Both looks: pieces shared with the team console that had no hover of their own here. */

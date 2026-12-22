@@ -154,15 +154,12 @@
   transition: background 0.4s, border-color 0.4s, box-shadow 0.4s;
 }
 
-.row:hover { background: var(--ds-hover); }
+.row:hover { border-color: var(--leaf-line, transparent); background: var(--ds-hover); }
 
 .row:focus-visible { outline: 2px solid color-mix(in srgb, var(--ds-green) 70%, transparent); outline-offset: 2px; }
 
-/* The row Zoe is on: green glass. */
-.row[data-current="true"] {
-  border-color: color-mix(in srgb, var(--ds-green) 24%, transparent);
-  background: color-mix(in srgb, var(--ds-green) 6%, transparent);
-}
+/* The row Zoe is on. */
+.row[data-current="true"] { border-color: var(--ds-here-line); background: var(--ds-here); }
 
 .row::after,
 .row::before {
@@ -222,8 +219,8 @@
 }
 
 .row[data-current="true"] .avatar {
-  background: var(--ds-green);
-  color: var(--ds-canvas);
+  background: var(--ds-here-mark);
+  color: var(--ds-here-mark-ink);
   box-shadow: 0 0 0 2px var(--ds-surface), 0 0 0 3.5px var(--ring, transparent);
 }
 
@@ -370,7 +367,7 @@
   position: absolute;
   left: -14px;
   width: 12px;
-  border: 1px solid color-mix(in srgb, var(--ds-green) 38%, transparent);
+  border: 1px solid var(--ds-here-line);
   border-right: 0;
   border-radius: 8px 0 0 8px;
   pointer-events: none;

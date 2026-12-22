@@ -13,7 +13,7 @@
 }
 
 .label[data-tone="zoe"] {
-  color: var(--ds-green);
+  color: var(--ds-here-label);
 }
 
 .why,
@@ -53,9 +53,9 @@
 .draft {
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--ds-green) 24%, transparent);
+  border: 1px solid var(--ds-here-line);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--ds-green) 5.5%, transparent);
+  background: var(--ds-here);
   font-size: 12px;
   line-height: 1.55;
   /* The whole message as written: its line breaks kept, a long word never widens the column. */

@@ -27,6 +27,7 @@
 .dockIdentity { display: flex; align-items: center; gap: 8px; }
 .dockIdentity img { flex: none; }
 .dockLabel { margin: 0; font: 600 13px/1.3 var(--font); }
+:global([data-color-scheme="dark"]) .dockCard { border-color: var(--line-strong); background: var(--g-0); }
 .dockCard p { margin: 8px 0 0; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .dockCard > small { display: block; margin-top: 6px; }
 .dockActions { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-width: 0; }

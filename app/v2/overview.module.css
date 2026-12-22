@@ -4,7 +4,7 @@
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .periods { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .periods button { height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: var(--t-small); cursor: pointer; white-space: nowrap; }
-.periods button:hover:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); }
+.periods button:hover:not([aria-pressed="true"]) { background: var(--leaf-ground, color-mix(in srgb, var(--ink) 5%, transparent)); color: var(--ink); }
 .periods button[aria-pressed="true"] { background: var(--chosen, var(--paper)); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent); }
 .lineSelect { height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: var(--t-small); }
 .lineSelect:hover { border-color: var(--line-hover); background: var(--paper-hover); }
@@ -40,6 +40,7 @@
 .win[data-won] { border-color: color-mix(in srgb, var(--ds-green) 28%, var(--line-soft));
   background: radial-gradient(110% 90% at 0% 0%, color-mix(in srgb, var(--ds-green) 13%, transparent), transparent 60%), var(--paper); }
 .winFigure { margin-top: 6px; font: 600 56px/1 var(--font); letter-spacing: -2px; font-variant-numeric: tabular-nums; }
+:global([data-color-scheme="dark"]) .win[data-won] { border-color: var(--line-soft); background: var(--paper); }
 .win[data-won] .winFigure { color: var(--ds-green); text-shadow: 0 0 28px color-mix(in srgb, var(--ds-green) 35%, transparent); }
 .winLine { margin: 0; color: var(--text); font: 400 13px/1.4 var(--font); }
 .winLine b { color: var(--ink); font-weight: 600; }

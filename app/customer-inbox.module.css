@@ -23,18 +23,17 @@
   background: var(--panel);
 }
 :global([data-color-scheme="dark"]) .inbox {
-  --accent: #b7e78e;
-  --glow: #b7e78e;
-  --glow-ink: #192912;
-  --hint: #b9dc9c;
+  --accent: #f4f4f4;
+  --glow: #ebebeb;
+  --glow-ink: #101010;
+  --hint: #d9d9d9;
   --well: var(--paper-sunken);
   --panel: var(--canvas);
-  --raised: #12180e;
-  --selected: #1b2713;
-  --selection-line: #3c5a2a;
-  --row-hover: #141b10;
-  --row-here: #16200f;
-  --row-here-line: #55793c;
+  --raised: #121212;
+  --selected: #1a1a1a;
+  --selection-line: #2b2b2b;
+  --row-here: #161616;
+  --row-here-line: #2e2e2e;
   --whatsapp: #a0d4a5;
   --instagram: #e3adc9;
   --email: #b2c8f1;
@@ -774,7 +773,7 @@
 @media (hover: hover) {
   .row:hover:not([aria-current]) {
     background: var(--row-hover, var(--panel));
-    border-color: var(--line-soft);
+    border-color: var(--leaf-line, var(--line-soft));
   }
   .filters a:hover,
   .resultCount button:hover,
@@ -1428,7 +1427,7 @@
 .valueSheet progress {
   width: 100%;
   height: 5px;
-  accent-color: var(--tick, var(--ink));
+  accent-color: var(--ink);
 }
 .followList {
   list-style: none;
@@ -1822,9 +1821,9 @@
   border-radius: 13px;
 }
 :global([data-color-scheme="dark"]) .queueFocusSlot {
-  --focus-wash: #1f2f15;
-  --focus-edge: #3c5a2a;
-  background: linear-gradient(110deg, var(--focus-wash), #0c110a 85%);
+  --focus-wash: #1b1b1b;
+  --focus-edge: #282828;
+  background: linear-gradient(110deg, var(--focus-wash), #0e0e0e 85%);
 }
 .startFocus {
   width: 100%; display: flex; align-items: center; gap: 10px; min-height: 65px; padding: 8px 10px;
