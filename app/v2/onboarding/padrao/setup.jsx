@@ -59,7 +59,7 @@ function Layout({flow, children, actions, scene, inline, quiet, line}) {
   const back = flow.before(flow.open);
   return <div className={s.page}>
     <div className={s.panel}>
-      <header className={s.head}><a className={s.brand} href="#dashboard" aria-label={flow.name + ", ir para o Dashboard"}><Mark /><b>{flow.name}</b></a>
+      <header className={s.head}><a className={s.brand} href="#visao" aria-label={flow.name + ", ir para a Visão geral"}><Mark /><b>{flow.name}</b></a>
         {save && <span className={s.saved} data-status={save.status}><SaveIndicator status={save.status} label={save.label} /></span>}
         <span className={s.outTop}><LinkButton tone="text" size="md" disabled={flow.leaving} onClick={flow.later}>{flow.out}</LinkButton></span></header>
       {steps.length > 1 && <p className={s.where}><span>{index + 1} de {steps.length}, {steps[index]?.label}</span>{back && <LinkButton tone="text" size="md" onClick={back}>Voltar</LinkButton>}</p>}
@@ -230,7 +230,7 @@ function ResultStep({flow, go}) {
       <Title className={s.resultTitle} lead={result.kind === "none" ? result.note : result.sub}>{result.title}</Title>
       {result.kind !== "none" && <ReadState read={result.radar}>{() => <ResultContacts rows={result.rows} />}</ReadState>}
     </div>
-    <footer className={s.resultFoot}><LinkButton tone="text" size="md" onClick={() => go("dashboard")}>Agora não</LinkButton>
+    <footer className={s.resultFoot}><LinkButton tone="text" size="md" onClick={() => go("visao")}>Agora não</LinkButton>
       <Button variant="primary" size="lg" disabled={result.waiting} onClick={result.kind === "read" ? () => go("entrada") : result.open}>{result.action}</Button></footer></main>
     <aside className={s.resultScene} aria-label="O que a Zoe encontrou"><ResultWindow result={result} /></aside></div>;
 }

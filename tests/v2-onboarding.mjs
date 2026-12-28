@@ -425,7 +425,7 @@ try{
   // The day shown is the last whole one, as the API wrote it, and the seller sees it and nothing else of the plan.
   {const t=await open(web,{as:"pend-vendedor"});await t.page.goto(web.origin+"/#dashboard");const day=(await t.page.evaluate(async()=>{const s=await (await fetch("/api/v2/session")).json();return (await (await fetch("/api/v2/account",{headers:{"X-V2-Context":s.user.id+"/"+s.workspace.id}})).json()).trialLastDay;}));
     await t.page.getByText("Teste até "+day.slice(8)+"/"+day.slice(5,7),{exact:true}).waitFor();assert.equal(await t.page.getByText(/plano|Continuar com/).count(),0,"Vendedor não vê plano");assert.equal(await t.page.getByText(/^Faltam? \d/).count(),0);
-    await t.page.goto(web.origin+"/#configurar");await t.page.waitForURL(/#dashboard$/);await t.close();}
+    await t.page.goto(web.origin+"/#configurar");await t.page.waitForURL(/#visao$/);await t.close();}
   // The week and the tree follow what is filled, and the example never contradicts it.
   {const t=await open(web,{as:"hor"}),{page}=t;await page.goto(web.origin+"/#configurar");await page.getByRole("group",{name:"Dias de atendimento"}).waitFor();assert.equal(await page.getByText(/demora|a espera começa/).count(),0,"Sem conta na API, sem o exemplo");await t.close();}
   {const t=await open(web,{as:"emp-zoe"}),{page}=t;await page.goto(web.origin+"/#configurar");await page.getByText("A Zoe usa isso para entender as conversas.").waitFor();await page.getByText("Com o ramo eu sei o que é produto de vocês quando aparecer na conversa.").waitFor();assert.equal(await page.getByText(/ramo e o Instagram/).count(),0);await t.close();}

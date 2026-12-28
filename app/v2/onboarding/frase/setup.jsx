@@ -147,7 +147,7 @@ function ResultStep({flow, go}) {
   const result = useResult({setup:flow.setup,context:flow.context,go,startTour});
   const name = flow.name, {kind,found,read} = result;
   const base = {...frameOf(flow),phase:"green",calm:true,steps:undefined,save:undefined,title:result.title,corner:<>{kind !== "read" && read !== null && <span>{integers.format(read)} {read === 1 ? "conversa lida" : "conversas lidas"}</span>}
-    <LinkButton tone="inherit" size="md" onClick={() => go("dashboard")}>Agora não</LinkButton></>};
+    <LinkButton tone="inherit" size="md" onClick={() => go("visao")}>Agora não</LinkButton></>};
   if (kind === "none") return <Screen {...base} actions={<Button variant="primary" size="lg" onClick={result.open}>{result.action}</Button>}><span>{result.title}</span><span className={s.rest}>{result.note}</span></Screen>;
   const row = result.rows[0], big = result.total ? exactReais(result.total) : kind === "count" ? integers.format(found) : "";
   const stopped = found === 1 ? "conversa parada" : "conversas paradas";

@@ -1,7 +1,7 @@
 // The rules of the Zoe's Visão geral (the V1's zoe-band, zoe-copy and zoe-model), over what /v1/overview says.
 import assert from "node:assert/strict";
 import test from "node:test";
-import {STAGE_CARDS, bandCopy, initials, laneOrder, nextPick, ringOf, screenAlert, stageLanes, stageResult, trackFraction, urgentLine, waitLabel} from "../lib/zoe-overview.mjs";
+import {overviewCards, bandCopy, initials, laneOrder, nextPick, ringOf, screenAlert, stageLanes, stageResult, trackFraction, urgentLine, waitLabel} from "../lib/zoe-overview.mjs";
 
 const row = (id, waitMinutes, temperature = "morno", connectionId = "a", valueCents = null) => ({id, title:"Contato " + id, waitMinutes, temperature, connectionId, valueCents});
 const sp = value => typeof value === "string" ? value.replace(/\u00a0/g, " ") : value;
@@ -36,7 +36,33 @@ test("two WhatsApps in the queue make two lanes; one or three make one", () => {
   const two = stageLanes([row("1", 5), row("2", 5, "morno", "b"), row("3", 5)], names);
   assert.deepEqual(two.map(x => [x.name, x.cards.map(c => c.id)]), [["Loja", ["1", "3"]], ["Online", ["2"]]]);
   assert.equal(stageLanes([row("1", 5), row("2", 5, "morno", "b"), row("3", 5, "morno", "c")], names).length, 1);
-  assert.equal(stageLanes(Array.from({length:12}, (_, i) => row(String(i), i)))[0].cards.length, STAGE_CARDS);
+  assert.equal(stageLanes(Array.from({length:12}, (_, i) => row(String(i), i)))[0].cards.length, 12);
+});
+test("the belt follows the conversation cursor beyond the overview sample, keeping each card once",async () => {
+  const seen = [], request = async path => {
+    seen.push(path);
+    return seen.length === 1 ? {items:Array.from({length:100},(_,id)=>({id,title:"Pessoa "+id})),nextCursor:"a"} :
+      {items:[{id:99},{id:100,displayName:"Pessoa final",waitingSince:new Date().toISOString(),outcome:{status:"won"}},
+        {id:101,waitingSince:new Date().toISOString()}],nextCursor:null};
+  };
+  const cards = await overviewCards(request,new AbortController().signal);
+  assert.deepEqual(seen,["conversations?limit=100","conversations?limit=100&cursor=a"]);
+  assert.equal(cards.length,102);
+  assert.equal(cards[100].title,"Pessoa final");
+  assert.equal(stageResult(cards[100]).tag,"Venda ganha");
+  assert.equal(stageResult(cards[0]).tag,"Lida");
+  assert.equal(stageResult(cards[101]).tag,"esperando");
+  assert.equal(cards.filter(card => card.waitMinutes != null).length,1);
+});
+test("stop requesting cards on navigation or if a cursor repeats",async () => {
+  const controller = new AbortController();
+  let calls = 0;
+  const cycle = async () => {calls++;return {items:[],nextCursor:"same"};};
+  await assert.rejects(overviewCards(cycle,controller.signal),/repetida/);
+  assert.equal(calls,2);
+  controller.abort();
+  await assert.rejects(overviewCards(cycle,controller.signal),{name:"AbortError"});
+  assert.equal(calls,2);
 });
 test("a card turns into its value, or 'esperando' without one, and its wait", () => {
   assert.deepEqual({...stageResult(row("1", 45, "quente", "a", 389000)), value:sp(stageResult(row("1", 45, "quente", "a", 389000)).value)}, {tag:null, value:"R$ 3.890", tone:"plain", wait:"45 min", late:true});

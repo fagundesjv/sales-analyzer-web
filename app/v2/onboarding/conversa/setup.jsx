@@ -155,7 +155,7 @@ function ReadingStep({flow, go, useForm}) {
 function ResultStep({flow, go, useForm}) {
   const result = useResult({setup:flow.setup,context:flow.context,go,startTour});
   const first = flow.session.user.name.split(" ")[0], {kind,found,rows} = result;
-  const leave = <LinkButton tone="text" size="md" onClick={() => go("dashboard")}>Agora não</LinkButton>;
+  const leave = <LinkButton tone="text" size="md" onClick={() => go("visao")}>Agora não</LinkButton>;
   const base = {...frameOf(flow,useForm),title:result.title,corner:leave,foot:leave};
   const done = <Say>Terminei, {first}.{result.read !== null && <> Li {integers.format(result.read)} {result.read === 1 ? "conversa" : "conversas"}.</>}</Say>;
   if (kind === "none") return <Chat {...base} messages={<>{done}<Say>{result.title}. {result.note}</Say></>} choices={<Choices label="Próximo passo"><Choice onClick={result.open}>{result.action}</Choice></Choices>} />;

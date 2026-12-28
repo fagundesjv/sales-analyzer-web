@@ -42,7 +42,7 @@ export default function LandingPage() {
             <a href="#demonstracao">Radar da Zoe</a><a href="#plataforma">Como funciona</a><a href="#assinatura">Preço</a>
           </nav>
           <div className={s.headerActions}>
-            <a className={s.enter} href="/#dashboard">Abrir o app</a>
+            <a className={s.enter} href="/">Abrir o app</a>
             <a className={s.solid} href="#assinatura">Assinar</a>
           </div>
         </div>
@@ -103,7 +103,7 @@ export default function LandingPage() {
       <footer className={s.footer}>
         <div className={s.wrapper + " " + s.footerRow}>
           <a href="#inicio" className={s.brand} aria-label="Sales Analyzer, voltar ao início"><img src="/assets/logo-horizontal-on-light.svg" width="152" height="31" alt="" /></a>
-          <nav aria-label="Navegação de rodapé"><a href="#demonstracao">Radar da Zoe</a><a href="#assinatura">Preço</a><a href="/#dashboard">Abrir o app</a></nav>
+          <nav aria-label="Navegação de rodapé"><a href="#demonstracao">Radar da Zoe</a><a href="#assinatura">Preço</a><a href="/">Abrir o app</a></nav>
         </div>
       </footer>
     </div>
