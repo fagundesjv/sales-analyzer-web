@@ -18,12 +18,13 @@ const steps = [
 ];
 const wrap = (n,size) => (n % size + size) % size;
 
-function Count({progress,done,total}) {
-  if (!progress && !(done && Number.isSafeInteger(total))) return <Zoe size={152} />;
-  return <strong data-long={done && total >= 1000 || undefined}>{done ? total.toLocaleString("pt-BR") : <>{progress.percent}<small>%</small></>}</strong>;
+function Count({percent,total}) {
+  if (percent !== null) return <strong>{percent}<small>%</small></strong>;
+  if (!Number.isSafeInteger(total)) return <Zoe size={152} />;
+  return <strong data-long={total >= 1000 || undefined}>{total.toLocaleString("pt-BR")}</strong>;
 }
 
-function Wheel({entries,phase,progress,done,caption,preview,total}) {
+function Wheel({entries,phase,progress,percent,done,caption,preview,total}) {
   const [picked,setPicked] = useState(null);
   const track = useRef(null), touch = useRef(null);
   const compact = useMedia("(max-width: 959px)");
@@ -73,7 +74,7 @@ function Wheel({entries,phase,progress,done,caption,preview,total}) {
     <div className={s.graph}>
       <ReadingField target={target} selection={current.id} />
       <div className={s.core} aria-hidden="true">
-        <Count progress={progress} done={done} total={total} />
+        <Count percent={percent} total={total} />
         {caption && <span>{caption}</span>}
       </div>
       <div className={s.track} ref={track} role="group" aria-label={label} tabIndex={-1} onKeyDown={onKeyDown}
@@ -116,7 +117,7 @@ function Wheel({entries,phase,progress,done,caption,preview,total}) {
   </section>;
 }
 
-export function ReadingWheel({reading,context}) {
+export function ReadingWheel({reading,context,percent}) {
   const {kind,progress,line,trail,total} = reading;
   const done = kind === "completed";
   const phase = done ? 2 : trail?.find(item => item.state === "current")?.id === "reading" ? 1 : 0;
@@ -124,10 +125,10 @@ export function ReadingWheel({reading,context}) {
   const list = useV2Read(path,context,[kind,progress?.read].join(":"),path);
   const rows = (list.data ?? list.previousData)?.items ?? [];
   const preview = rows.length > 0;
-  const caption = done && total != null ? (total === 1 ? "conversa lida" : "conversas lidas") : progress ? "da leitura" : "";
+  const caption = percent !== null ? "da leitura" : done && total != null ? (total === 1 ? "conversa lida" : "conversas lidas") : "";
   return <div className={scene.scan}>
     <Wheel key={preview ? "contacts" : phase} entries={preview ? rows : steps}
-      phase={phase} progress={progress} total={total} done={done} caption={caption} preview={preview} />
+      phase={phase} progress={progress} percent={percent} total={total} done={done} caption={caption} preview={preview} />
     {list.error && <LinkButton onClick={list.retry}>Tentar carregar os resumos de novo</LinkButton>}
   </div>;
 }

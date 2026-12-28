@@ -25,6 +25,7 @@ import {startTour} from "../tour";
 import {DevicesFull, InternalNumbers, Mark, Rich, Title, WeekEditor} from "../shared";
 import {CompanyCard, QrCard, QrScene, ResultWindow, Tree, WeekGrid} from "./scene";
 import {ReadingWheel} from "./reading-wheel";
+import {useReadingPercent} from "./reading-percent";
 import {ResultExcerpt} from "./result-excerpt";
 import s from "./setup.module.css";
 
@@ -188,15 +189,19 @@ function Meanwhile({flow, reading}) {
 }
 function ReadingStep({flow, go}) {
   const reading = useReading({setup:flow.setup,context:flow.context,go,leave:flow.later});
+  return <ReadingPanel key={[reading.line,reading.diagnostic].join(":")} flow={flow} go={go} reading={reading} />;
+}
+function ReadingPanel({flow, go, reading}) {
   const act = action => action.leave ? flow.later() : action.href ? go(action.href) : reading.ask(action.ask);
   const {action,progress} = reading;
+  const percent = useReadingPercent(progress,reading.kind === "completed");
   const busy = ["running","queued"].includes(reading.kind);
-  const wheel = (busy || reading.kind === "completed") && <ReadingWheel key={[reading.line,reading.diagnostic].join(":")} reading={reading} context={flow.context} />;
+  const wheel = (busy || reading.kind === "completed") && <ReadingWheel reading={reading} percent={percent} context={flow.context} />;
   return <Layout flow={flow} line={reading.said} quiet={!wheel} scene={wheel || <CardOf flow={flow} line={reading.said} />} inline={wheel}
     actions={action && <Button variant="primary" size="lg" loading={!!reading.pending} onClick={() => act(action)}>{action.label}</Button>}>
     <Title className={s.title} lead={reading.text}>{reading.title}</Title>
     <ReadingLines items={flow.data.firstReadings} />
-    {progress && <div className={s.progress}><p role="status"><b>{progress.label}</b><span>{progress.percent}%</span></p><Meter label="Progresso da leitura" value={progress.read} max={progress.total} /></div>}
+    {progress && <div className={s.progress}><p><b role="status">{progress.label}</b><span aria-hidden="true">{percent}%</span></p><Meter label="Progresso da leitura" value={percent} /></div>}
     {reading.note && <p className={s.small}>{reading.note}</p>}
     {reading.support && <SupportPlace />}
     {reading.choices.length > 0 && <RowGroup label="O que fazer agora" columns={1}>{reading.choices.map(({id,...row}) => <TileRow key={id} icon={choiceIcons[id]} {...row} onOpen={() => reading.ask(id)} end={<ChevronRight size={16} aria-hidden="true" />} />)}</RowGroup>}

@@ -12,7 +12,7 @@ const summary = "A cliente pediu um orçamento para entregar os móveis antes da
 async function check(width,height,scenario,exercise) {
   const mobile = width <= 600;
   const context = await browser.newContext({viewport:{width,height},locale:"pt-BR",hasTouch:mobile,isMobile:mobile,
-    reducedMotion:width===1440?"no-preference":"reduce"});
+    reducedMotion:width===1440 || width===390?"no-preference":"reduce"});
   const account = web.open(scenario);
   await context.addCookies([{name:"sa2_session",value:account.token,domain:host,path:"/api/v2",httpOnly:true,sameSite:"Strict"}]);
   const page = await context.newPage();
@@ -65,9 +65,27 @@ async function reading({account,page,button,snapshot,mobile}) {
   assert.equal(await percent.evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(0, 0, 0, 0)");
   await page.mouse.move(0,0);
   await snapshot("leitura");
+  // The first summaries replace the stage list mid-count. Both percentages keep the same clock.
+  const meter = page.getByRole("progressbar",{name:"Progresso da leitura"});
+  const samples = await meter.evaluateHandle(bar => {
+    const values = [];
+    const record = () => {
+      const panel = bar.parentElement.parentElement.querySelector("p span").textContent;
+      const wheel = [...document.querySelectorAll("small")].find(el=>el.textContent==="%").parentElement.textContent;
+      values.push([panel,wheel,bar.getAttribute("aria-valuenow")]);
+    };
+    record();
+    new MutationObserver(record).observe(bar,{attributeFilter:["aria-valuenow"]});
+    return values;
+  });
   released = true;
   account.reading = {stage:"reading",read:12,total:24};
   await page.getByText("Pediu o orçamento e ficou sem resposta").waitFor();
+  await page.getByText("50%",{exact:true}).first().waitFor();
+  const reduced = await page.evaluate(()=>matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const expected = reduced ? [45,50] : [45,46,47,48,49,50];
+  assert.deepEqual(await samples.jsonValue(),expected.map(n=>[n+"%",n+"%",String(n)]));
+  await samples.dispose();
   await button("Próxima conversa").click();
   await page.getByText("Perguntou sobre a entrega e o prazo").waitFor();
   await button("Bianca Rocha").click();
@@ -83,6 +101,8 @@ async function reading({account,page,button,snapshot,mobile}) {
   account.reading = {stage:"radar",report:{conversations:24,interested:20,open:19,recoverable:11}};
   await button("Ver o resultado").waitFor();
   await finalList;
+  if (!reduced) await page.getByText("100%",{exact:true}).waitFor();
+  await page.getByText("24",{exact:true}).waitFor();
   await page.getByText("Perguntou sobre a entrega e o prazo").waitFor();
   assert.ok(queries.length>=3 && queries.every(id=>id===account.lines[0].id));
   await page.mouse.move(0,0);
@@ -145,7 +165,7 @@ async function result({page,button,snapshot}) {
 try {
   for(const [w,h] of [[1440,860],[390,844],[320,650],[1024,680]]) await check(w,h,"res-contagem",result);
   for(const [w,h] of [[1366,768],[320,650]]) await check(w,h,"lei-sem-total",batch);
-  for(const [w,h] of [[1440,860],[390,844]]) await check(w,h,"lei-historico",reading);
+  for(const [w,h] of [[1440,860],[390,844],[375,812]]) await check(w,h,"lei-historico",reading);
 } catch (error) {
   console.error(error);
   process.exitCode = 1;
