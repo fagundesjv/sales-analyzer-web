@@ -52,6 +52,20 @@ test("the rule of the hours is the one of the API", () => {
   for (const [start,end] of [["08:00","08:00"],["","18:00"],["25:00","26:00"],["24:00","02:00"]]) {
     assert.equal(daySpan({open:true,start,end}),null);assert.ok(openStretches(week(() => ({open:true,start,end}))).every(stretches => stretches.length === 0),start + " " + end);}
 });
+test("a second shift entered as a break points to that day's interval", () => {
+  const draft = suggestedHours();
+  const day = draft.days[1];
+  const issue = () => profileIssue("hours",hoursData(draft),true);
+  Object.assign(day,{start:"09:00",end:"12:00",pause:true,pauseStart:"14:00",pauseEnd:"18:00"});
+  const problem = issue();
+  assert.equal(problem.field,"ter");
+  assert.equal(problem.pause,true);
+  assert.match(problem.message,/intervalo de terça.*dentro do expediente/);
+  Object.assign(day,{end:"18:00",pauseStart:"12:00",pauseEnd:"14:00"});
+  assert.equal(issue(),null);
+  day.start="";
+  assert.ok(!issue().pause);
+});
 test("what the person picks has a place in the list of the API", () => {
   const ids = ["varejo","moda","alimentacao","saude","beleza","automotivo","imoveis","construcao","educacao","servicos","tecnologia","outro"];
   assert.equal(new Set(segments.map(item => item.value)).size,segments.length);
