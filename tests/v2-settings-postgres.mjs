@@ -127,7 +127,7 @@ try{
         assert.equal(profile.contact.phone,"(11) 91234-5678");assert.equal(profile.version,version+1);
         await button("Configurar expediente").click();
         await page.getByLabel("Fuso horário",{exact:true}).click();await page.getByRole("option",{name:"Manaus",exact:true}).click();
-        const opening=page.getByRole("group",{name:"Segunda",exact:true}).getByLabel("Abertura",{exact:true});
+        const opening=page.getByRole("group",{name:"Segunda",exact:true}).getByLabel("Início do expediente",{exact:true});
         await opening.fill("08:15");await opening.press("Tab");
         // Both sections leave in one click, in two versioned writes.
         await page.getByLabel("Instagram",{exact:true}).fill("@loja.ensaio");

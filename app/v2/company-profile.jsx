@@ -73,11 +73,13 @@ function TextField({section, name, label, type, value, change, issue}) {
   </Field>;
 }
 
-function Times({day, from, to, names, update, invalid}) {
+const workTimes = [["start","Início do expediente"],["end","Fim do expediente"]];
+const breakTimes = [["pauseStart","Início do intervalo"],["pauseEnd","Fim do intervalo"]];
+function Times({day, fields, update, invalid}) {
   return <div className={css.times}>
-    <TimeField size="sm" label={names[0]} value={day[from]} invalid={invalid} onChange={value => update({[from]:value})} />
-    <span aria-hidden="true">às</span>
-    <TimeField size="sm" label={names[1]} value={day[to]} invalid={invalid} onChange={value => update({[to]:value})} />
+    {fields.map(([key,label]) => <Field key={key} label={label}>
+      {({id}) => <TimeField id={id} size="sm" value={day[key]} invalid={invalid} onChange={value => update({[key]:value})} />}
+    </Field>)}
   </div>;
 }
 
@@ -85,29 +87,33 @@ const hourText = time => time ? time.replace(/^0/, "").replace(":00", "h").repla
 const daySummary = day => !day.open ? "Fechado" : isWholeDay(day) ? "Dia todo" :
   hourText(day.start) + " às " + hourText(day.end) + (day.pause ? ", intervalo " + hourText(day.pauseStart) + " às " + hourText(day.pauseEnd) : "");
 function Week({value, change, issue, night, compact}) {
-  const update = (index,patch) => change("days",value.map((day,i) => i === index ? {...day,...patch} : day));
   // One day at a time (owner, 01/12/2026: changing only Saturday opened every day): each day is a line with its hours and "Editar".
   const [editing,setEditing] = useState(() => issue ? dayKeys.indexOf(issue.field) : -1);
   return <div className={css.week}>{value.map((day,i) => {
     const invalid = issue?.field === dayKeys[i];
+    const update = patch => {
+      // Keep a day opened by validation visible when the first correction clears the issue.
+      if (compact) setEditing(i);
+      change("days",value.map((current,index) => index === i ? {...current,...patch} : current));
+    };
     if (compact && editing !== i && !invalid) return <div key={dayKeys[i]} role="group" aria-label={weekdays[i]} className={css.dayLine}>
       <strong>{weekdays[i]}</strong><span>{daySummary(day)}</span>
       <Button size="sm" variant="ghost" aria-label={"Editar " + weekdays[i]} onClick={() => setEditing(i)}>Editar</Button></div>;
-    return <div key={dayKeys[i]} role="group" aria-label={weekdays[i]} className={css.day}>
-      <Switch id={fieldId("hours",dayKeys[i])} size="sm" label={weekdays[i]} checked={day.open}
-        onCheckedChange={open => update(i,{open,start:day.start || "08:00",end:day.end || "18:00"})} />
+    return <div key={dayKeys[i]} role="group" aria-label={weekdays[i]} className={css.day} data-compact={compact || undefined}>
+      <div className={css.dayHead}>
+        <Switch id={fieldId("hours",dayKeys[i])} size="sm" label={weekdays[i]} checked={day.open}
+          onCheckedChange={open => update({open,start:day.start || "08:00",end:day.end || "18:00"})} />
+        {day.open && night && <Checkbox label="24 horas" checked={isWholeDay(day)} onChange={event => update(event.target.checked ? wholeDay : {start:"08:00",end:"18:00"})} />}
+      </div>
       {day.open ? <>
-        {isWholeDay(day) ? <span className={css.closed}>Dia todo</span> : <Times day={day} from="start" to="end" names={["Abertura","Fechamento"]} invalid={invalid}
-          update={patch => update(i,patch)} />}
-        <div className={css.pause}>
-          {night && <Checkbox label="24 horas" checked={isWholeDay(day)} onChange={event => update(i,event.target.checked ? wholeDay : {start:"08:00",end:"18:00"})} />}
-          {!isWholeDay(day) && <Checkbox label="Intervalo" checked={day.pause} onChange={event => update(i,{pause:event.target.checked,
-            pauseStart:day.pauseStart || "12:00",pauseEnd:day.pauseEnd || "13:00"})} />}
-          {day.pause && <Times day={day} from="pauseStart" to="pauseEnd" names={["Início do intervalo","Fim do intervalo"]}
-            invalid={invalid} update={patch => update(i,patch)} />}
-        </div>
+        {isWholeDay(day) ? <span className={css.closed}>Dia todo</span> : <>
+          <Times day={day} fields={workTimes} invalid={invalid && !issue.pause} update={update} />
+          <Checkbox label="Incluir intervalo" checked={day.pause} onChange={event => update({pause:event.target.checked,
+            pauseStart:day.pauseStart || "12:00",pauseEnd:day.pauseEnd || "13:00"})} />
+        </>}
+        {day.pause && <Times day={day} fields={breakTimes} invalid={invalid && issue.pause} update={update} />}
       </> : <span className={css.closed}>Fechado</span>}
-      {compact && <Button size="sm" variant="secondary" onClick={() => setEditing(-1)}>Pronto</Button>}
+      {compact && <Button className={css.done} size="sm" variant="secondary" onClick={() => setEditing(-1)}>Pronto</Button>}
     </div>;
   })}</div>;
 }

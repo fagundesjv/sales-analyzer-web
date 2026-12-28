@@ -8,13 +8,13 @@
 .hours { display: grid; gap: var(--s-4); }
 .week { display: grid; }
 .day {
-  display: grid; grid-template-columns: 132px auto minmax(0, 1fr); align-items: center; gap: var(--s-2) var(--s-5);
-  min-height: 52px; padding: var(--s-2) 0;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: var(--s-3);
+  min-height: 52px; padding: var(--s-3) 0;
 }
 .day + .day { border-top: 1px solid var(--line-soft); }
-.times { display: flex; align-items: center; gap: var(--s-2); color: var(--muted); font: var(--t-small); }
-.times > :not(span) { flex: 0 1 104px; min-width: 84px; }
-.pause { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-4); min-width: 0; }
+.dayHead { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-2); }
+.times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: var(--s-3); }
+.done { justify-self: end; }
 .closed { margin: 0; color: var(--muted); font: var(--t-body); }
 .zone { max-width: 260px; }
 .unset { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-3); }
@@ -23,13 +23,8 @@
 .dock { position: sticky; z-index: 5; bottom: var(--s-3); display: grid; gap: var(--s-2); min-width: 0; }
 .dock > * { border-radius: var(--r-lg); background: var(--paper); box-shadow: var(--shadow-lg); }
 .dock [data-position] { min-height: 56px; padding: 10px var(--s-4); border: 1px solid var(--line); }
-/* Narrow: the day and its break share a line, the hours come under each. */
-@container company (max-width: 760px) {
-  .day { grid-template-columns: minmax(0, 1fr) auto; padding: var(--s-3) 0; }
-  .day > .times, .pause > .times { grid-column: 1 / -1; }
-  .pause { display: contents; }
-  .day > .times { order: 2; }
-  .pause > .times { order: 3; }
+@container company (min-width: 840px) {
+  .day:not([data-compact]) { grid-template-columns: 132px minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--s-4); }
 }
 @container company (max-width: 560px) {
   .fields { gap: var(--s-4) var(--s-3); }
@@ -37,8 +32,6 @@
   .fields > :is(.number, .uf) { grid-column: span 2; }
   .fields > :is(.extra, .city) { grid-column: span 4; }
   .zone { max-width: none; }
-  .times > :not(span) { flex: 1 1 0; }
-  .times { width: 100%; }
   .fields :is(input, textarea) { font-size: 16px; }
   .fields :is([data-size], button), .zone button, .times :is([data-size], input) { min-height: 44px; }
   .times input { font-size: 16px; }
