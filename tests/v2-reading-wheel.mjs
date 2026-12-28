@@ -210,14 +210,24 @@ async function result({page,button,snapshot}) {
   await open.click();
   await page.waitForURL(web.origin+"/"+href);
 }
-async function reconnect({account,page,button,snapshot}) {
+async function reconnect({account,page,button,snapshot,mobile}) {
   const line = account.lines[0];
-  const asks = [];
+  const asks = [], codes = [];
   page.on("request",req=>{
     if (req.method()==="POST" && req.url().endsWith("/api/v2/diagnostics")) asks.push(req.postDataJSON());
+    if (req.method()==="POST" && req.url().endsWith("/lines/"+line.id+"/code")) codes.push(line.id);
   });
   account.reading = {stage:"radar",report:{conversations:8}};
   await page.goto(web.origin+"/#configurar/whatsapp");
+  await button("Gerar código").click();
+  if (mobile) {
+    await page.getByRole("heading",{name:"O código precisa estar em outra tela"}).waitFor();
+    assert.deepEqual(codes,[]);
+    await button("O WhatsApp está em outro celular, mostrar o código aqui").click();
+  }
+  await page.getByRole("img",{name:"QR Code para conectar o WhatsApp"}).waitFor();
+  assert.deepEqual(codes,[line.id]);
+  line.status="connected";line.first=true;account.version++;
   await button("Iniciar nova leitura").waitFor();
   await snapshot("reconectado");
   await button("Ver última leitura").click();
@@ -240,7 +250,7 @@ async function reconnect({account,page,button,snapshot}) {
   assert.deepEqual(asks,[{connectionId:line.id},{connectionId:line.id}]);
 }
 try {
-  for(const [w,h] of [[1440,860],[390,844]]) await check(w,h,"wa-conectado",reconnect);
+  for(const [w,h] of [[1440,860],[390,844]]) await check(w,h,"wa-saiu",reconnect);
   for(const [w,h] of [[1440,860],[390,844],[320,650],[1024,680]]) await check(w,h,"res-contagem",result);
   for(const [w,h] of [[1366,768],[320,650]]) await check(w,h,"lei-sem-total",batch);
   for(const [w,h] of [[1440,860],[390,844],[375,812]]) await check(w,h,"lei-historico",reading);
