@@ -6,6 +6,7 @@ import {contactName} from "../../../../lib/contact-name.mjs";
 import {useV2Read} from "../../../../lib/v2-client";
 import {useMedia} from "../../../../lib/onboarding-view";
 import {ReadingField} from "./reading-field";
+import {ResultExcerpt} from "./result-excerpt";
 import scene from "./scene.module.css";
 import s from "./reading-wheel.module.css";
 
@@ -163,7 +164,7 @@ function Wheel({rows,phase,progress,percent,done,caption,total}) {
       onPointerLeave={() => setHovered(false)}>
       <div key={current.id} className={s.excerpt} tabIndex={0} onFocus={pause} onTouchStart={pause}>
         <b>{preview ? contactName(current) : current.title + " · " + state}</b>
-        <p>{summary}</p>
+        {preview ? <div className={s.preview}><ResultExcerpt text={summary} contact={contactName(current)} onExpand={pause} /></div> : <p>{summary}</p>}
       </div>
     </div>
   </section>;

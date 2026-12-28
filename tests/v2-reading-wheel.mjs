@@ -157,6 +157,10 @@ async function batch({account,page,button,snapshot}) {
   await page.getByText("Resumo de Hugo").waitFor();
   await button("Alice").click();
   await page.getByText(/Aguarda o prazo/).waitFor();
+  await button("Ver resumo de Alice").click();
+  await page.getByRole("dialog").getByText(/Aguarda o prazo/).waitFor();
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({state:"detached"});
   await button("Bento").click();
   await page.getByText("Resumo de Bento").waitFor();
   await page.mouse.move(0,0);
@@ -178,6 +182,10 @@ async function result({page,button,snapshot}) {
   await cta.waitFor();
   await more.waitFor();
   await button("Ver resumo de Marina Costa").waitFor();
+  const contacts = page.getByRole("list",{name:"Por onde começar"});
+  assert.equal(await contacts.getByRole("button").count(),3);
+  assert.doesNotMatch(await contacts.innerText(),/A cliente pediu|Ver resumo$/m);
+  assert.equal(await page.getByText(message,{exact:true}).evaluate(el=>el.clientHeight <= 2 * parseFloat(getComputedStyle(el).lineHeight) + 1),true);
   await snapshot("resultado");
   const height=page.viewportSize().height;
   for(const item of [cta,more,page.locator("aside dd").last()]){
@@ -191,8 +199,48 @@ async function result({page,button,snapshot}) {
   await page.getByRole("dialog").waitFor({state:"detached"});
   await button("Ver resumo de Marina Costa").click();
   await page.getByRole("dialog").getByText(/Aguarda o prazo/).waitFor();
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({state:"detached"});
+  await button("Ver resumo de Rafael Nunes").click();
+  const dialog = page.getByRole("dialog",{name:"Rafael Nunes"});
+  const open = dialog.getByRole("link",{name:"Abrir conversa"});
+  const href = await open.getAttribute("href");
+  assert.match(href,/^#entrada\/todos\/[a-f0-9-]+$/);
+  await page.unrouteAll({behavior:"wait"});
+  await open.click();
+  await page.waitForURL(web.origin+"/"+href);
+}
+async function reconnect({account,page,button,snapshot}) {
+  const line = account.lines[0];
+  const asks = [];
+  page.on("request",req=>{
+    if (req.method()==="POST" && req.url().endsWith("/api/v2/diagnostics")) asks.push(req.postDataJSON());
+  });
+  account.reading = {stage:"radar",report:{conversations:8}};
+  await page.goto(web.origin+"/#configurar/whatsapp");
+  await button("Iniciar nova leitura").waitFor();
+  await snapshot("reconectado");
+  await button("Ver última leitura").click();
+  await button("Ver o resultado").waitFor();
+  await page.getByText("8",{exact:true}).waitFor();
+  assert.ok(await page.locator("canvas").isVisible());
+  assert.deepEqual(asks,[]);
+  await page.goto(web.origin+"/#configurar/whatsapp");
+  await button("Iniciar nova leitura").click();
+  await page.getByRole("heading",{name:"A leitura já vai começar"}).waitFor();
+  assert.ok(await page.locator("canvas").isVisible());
+  assert.equal(await button("Ver o resultado").count(),0);
+  assert.deepEqual(asks,[{connectionId:line.id}]);
+  account.started=Date.now()-9000;
+  await page.getByRole("progressbar",{name:"Progresso da leitura"}).waitFor();
+  account.started=Date.now()-48000;
+  await button("Ver o resultado").waitFor();
+  await button("Atualizar leitura").click();
+  await page.getByRole("heading",{name:"A leitura já vai começar"}).waitFor();
+  assert.deepEqual(asks,[{connectionId:line.id},{connectionId:line.id}]);
 }
 try {
+  for(const [w,h] of [[1440,860],[390,844]]) await check(w,h,"wa-conectado",reconnect);
   for(const [w,h] of [[1440,860],[390,844],[320,650],[1024,680]]) await check(w,h,"res-contagem",result);
   for(const [w,h] of [[1366,768],[320,650]]) await check(w,h,"lei-sem-total",batch);
   for(const [w,h] of [[1440,860],[390,844],[375,812]]) await check(w,h,"lei-historico",reading);
