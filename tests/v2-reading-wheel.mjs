@@ -60,6 +60,9 @@ async function reading({account,page,button,snapshot,mobile}) {
   await firstList;
   await page.getByText(/Faltam 13 conversas/).waitFor();
   assert.equal(await page.locator("canvas").first().isVisible(),true);
+  const percent = page.getByText("%",{exact:true});
+  assert.equal(await percent.evaluate(el=>getComputedStyle(el).userSelect),"none","O percentual da roda não recebe o fundo de seleção");
+  assert.equal(await percent.evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(0, 0, 0, 0)");
   await page.mouse.move(0,0);
   await snapshot("leitura");
   released = true;
