@@ -31,7 +31,7 @@ export function useReadingPercent(progress, done) {
     function advance(step) {
       show(from + step);
       if (step === steps) {
-        if (done) timer = setTimeout(settle,350);
+        if (done) timer = setTimeout(settle,720);
         return;
       }
       const next = start + (step + 1) * duration / steps;

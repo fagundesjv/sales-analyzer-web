@@ -48,10 +48,12 @@ async function reading({account,page,button,snapshot,mobile}) {
   await page.goto(web.origin+"/#configurar/leitura");
   await page.getByRole("heading",{name:"Recebendo as conversas do seu WhatsApp"}).waitFor();
   await button("Histórico").waitFor();
+  const field = await page.locator("canvas").elementHandle();
+  assert.equal(await page.getByRole("region",{name:"Etapas da leitura"}).locator("img").count(),0);
   assert.equal(await page.title(),"Primeira leitura · Sales Analyzer");
   assert.doesNotMatch(await page.locator("body").innerText(),/%|Lendo as conversas/);
   await snapshot("historico");
-  await button("Próxima etapa").click();
+  await button("Leitura").click();
   await page.getByText(/A Zoe lê as conversas e identifica/).waitFor();
   const firstList = page.waitForResponse(res=>res.url().includes("/api/v2/conversations?"));
   account.reading = {stage:"reading",read:11,total:24};
@@ -86,7 +88,10 @@ async function reading({account,page,button,snapshot,mobile}) {
   const expected = reduced ? [45,50] : [45,46,47,48,49,50];
   assert.deepEqual(await samples.jsonValue(),expected.map(n=>[n+"%",n+"%",String(n)]));
   await samples.dispose();
-  await button("Próxima conversa").click();
+  assert.ok(await field.evaluate(canvas=>canvas.isConnected),"A animação continua no mesmo canvas entre etapas e resumos");
+  assert.equal(await page.getByRole("button",{name:/rotação das conversas|Próxima conversa|Conversa anterior/}).count(),0);
+  assert.equal(await page.getByText(/^Resumo \d+ de \d+$/).count(),0);
+  await button("Rafael Nunes").click();
   await page.getByText("Perguntou sobre a entrega e o prazo").waitFor();
   await button("Bianca Rocha").click();
   await page.getByText("Comparou com outra loja").waitFor();
@@ -95,7 +100,7 @@ async function reading({account,page,button,snapshot,mobile}) {
   if (!mobile) {
     await button("Marina Costa").hover();
     await page.mouse.wheel(0,120);
-  } else await button("Próxima conversa").tap();
+  } else await button("Rafael Nunes").tap();
   await page.getByText("Perguntou sobre a entrega e o prazo").waitFor();
   const finalList = page.waitForResponse(res=>res.url().includes("/api/v2/conversations?"));
   account.reading = {stage:"radar",report:{conversations:24,interested:20,open:19,recoverable:11}};
@@ -111,6 +116,31 @@ async function reading({account,page,button,snapshot,mobile}) {
   await button("Ver o resultado").click();
   await page.getByRole("heading",{name:"Onze vendas ainda estão na mesa."}).waitFor();
 }
+async function rotate({account,page,button,snapshot}) {
+  const line = account.lines[0].id;
+  account.items = ["Alice","Bento","Clara"].map(title=>({id:crypto.randomUUID(),connectionId:line,title,summary:"Resumo de "+title}));
+  account.reading = {stage:"reading",read:1,total:12};
+  await page.goto(web.origin+"/#configurar/leitura");
+  await page.getByText("Resumo de Alice").waitFor();
+  const first = await button("Alice").boundingBox();
+  account.reading = {stage:"reading",read:2,total:12};
+  await page.getByText("2 de 12 conversas").waitFor();
+  await page.getByText("Resumo de Bento").waitFor({timeout:4400});
+  await button("Bento").click();
+  await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{}))));
+  assert.ok((await button("Alice").boundingBox()).y < first.y);
+  assert.equal(await button("Bento").getAttribute("aria-pressed"),"true");
+  assert.match(await button("Bento").getAttribute("aria-description"),/retomar/);
+  await page.mouse.move(0,0);
+  await snapshot("pausa");
+  account.reading = {stage:"radar",report:{conversations:12}};
+  await button("Ver o resultado").waitFor();
+  await page.getByText("12",{exact:true}).waitFor();
+  await page.getByText("Resumo de Bento").waitFor();
+  await button("Bento").click();
+  await page.getByText("Resumo de Clara").waitFor();
+  await page.getByText("Resumo de Alice").waitFor();
+}
 // The first import may publish all summaries together, with no intermediate count at all.
 async function batch({account,page,button,snapshot}) {
   account.scenario.only=0;
@@ -125,9 +155,9 @@ async function batch({account,page,button,snapshot}) {
   await button("Alice").waitFor();
   await button("Alice").press("End");
   await page.getByText("Resumo de Hugo").waitFor();
-  await button("Próxima conversa").click();
+  await button("Alice").click();
   await page.getByText(/Aguarda o prazo/).waitFor();
-  await button("Próxima conversa").click();
+  await button("Bento").click();
   await page.getByText("Resumo de Bento").waitFor();
   await page.mouse.move(0,0);
   await snapshot("roda");
@@ -166,6 +196,7 @@ try {
   for(const [w,h] of [[1440,860],[390,844],[320,650],[1024,680]]) await check(w,h,"res-contagem",result);
   for(const [w,h] of [[1366,768],[320,650]]) await check(w,h,"lei-sem-total",batch);
   for(const [w,h] of [[1440,860],[390,844],[375,812]]) await check(w,h,"lei-historico",reading);
+  await check(1440,860,"lei-historico",rotate);
 } catch (error) {
   console.error(error);
   process.exitCode = 1;

@@ -197,9 +197,10 @@ function ReadingPanel({flow, go, reading}) {
   const percent = useReadingPercent(progress,reading.kind === "completed");
   const busy = ["running","queued"].includes(reading.kind);
   const wheel = (busy || reading.kind === "completed") && <ReadingWheel reading={reading} percent={percent} context={flow.context} />;
-  return <Layout flow={flow} line={reading.said} quiet={!wheel} scene={wheel || <CardOf flow={flow} line={reading.said} />} inline={wheel}
+  return <Layout flow={flow} line={reading.said} quiet={!wheel} scene={wheel || <CardOf flow={flow} line={reading.said} />}
     actions={action && <Button variant="primary" size="lg" loading={!!reading.pending} onClick={() => act(action)}>{action.label}</Button>}>
-    <Title className={s.title} lead={reading.text}>{reading.title}</Title>
+    <Title className={wheel ? s.title+" "+s.readingTitle : s.title} lead={reading.text}>{reading.title}</Title>
+    {wheel && <InlineOnly>{wheel}</InlineOnly>}
     <ReadingLines items={flow.data.firstReadings} />
     {progress && <div className={s.progress}><p><b role="status">{progress.label}</b><span aria-hidden="true">{percent}%</span></p><Meter label="Progresso da leitura" value={percent} /></div>}
     {reading.note && <p className={s.small}>{reading.note}</p>}

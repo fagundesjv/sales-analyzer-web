@@ -121,6 +121,7 @@ main + .steps li { border-top: 1px solid var(--line); border-bottom: 0; }
   .steps, .foot { display: none; }
   .open { flex: 1; gap: 18px; padding: 2px 20px calc(120px + env(safe-area-inset-bottom)); }
   .title h1 { font: 600 23px/29px var(--font); }
+  .readingTitle { min-height: 110px; align-content: start; }
   .fields [data-size], .times [data-size] { min-height: 48px; }
   .open input { font-size: 16px; }
   .days.days [role="group"] > button { min-height: 44px; }

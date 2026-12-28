@@ -63,16 +63,14 @@ function stream(ctx,cloud,cx,cy,r,t,endX,endY,ink) {
   ctx.globalAlpha = 1;
 }
 
-export function ReadingField({target,selection}) {
+export function ReadingField({target}) {
   const canvas = useRef(null);
   const aim = useRef(target);
-  const kick = useRef(0);
   const redraw = useRef(null);
   useEffect(() => {
     aim.current = target;
-    kick.current = 1;
     redraw.current?.();
-  },[target,selection]);
+  },[target]);
 
   useEffect(() => {
     const el = canvas.current, ctx = el.getContext("2d");
@@ -86,14 +84,13 @@ export function ReadingField({target,selection}) {
       timer = 0;
       if (!visible || document.hidden || !el.width || !el.height) return;
       if (!media.matches) timer = requestAnimationFrame(draw);
-      if (now && now-prev < 1000/26) return;
+      if (now && now-prev < 1000/30-1) return;
       const dt = media.matches || !prev ? 0 : Math.min(.08,(now-prev)/1000);
       prev = now;
       time += dt*.67;
-      y = media.matches ? aim.current : y + (aim.current-y)*Math.min(1,dt*9);
-      kick.current = media.matches ? 0 : kick.current*Math.exp(-dt*4);
+      y = media.matches ? aim.current : y + (aim.current-y)*(1-Math.exp(-dt*4));
       const w = el.clientWidth, h = el.clientHeight;
-      const cx = w*.30, cy = h*.5, r = Math.min(w*.177,h*.31)*(1+.045*kick.current);
+      const cx = w*.30, cy = h*.5, r = Math.min(w*.177,h*.31);
       ctx.setTransform(el.width/w,0,0,el.height/h,0,0);
       ctx.clearRect(0,0,w,h);
       ctx.globalCompositeOperation = "lighter";
