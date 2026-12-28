@@ -48,6 +48,7 @@ async function reading({account,page,button,snapshot,mobile}) {
   await page.goto(web.origin+"/#configurar/leitura");
   await page.getByRole("heading",{name:"Recebendo as conversas do seu WhatsApp"}).waitFor();
   await button("Histórico").waitFor();
+  assert.equal(await page.title(),"Primeira leitura · Sales Analyzer");
   assert.doesNotMatch(await page.locator("body").innerText(),/%|Lendo as conversas/);
   await snapshot("historico");
   await button("Próxima etapa").click();
