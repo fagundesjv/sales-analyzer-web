@@ -1,6 +1,6 @@
 "use client";
 import {useState} from "react";
-import {Alert, Badge, Button, ButtonLink, Checkbox, ChoiceCard, ErrorSummary, Field, Input, LinkButton, Meter, SaveIndicator, Select, StepMarker, TimeField, ToggleGroup} from "@content-ventures/design-system/v3";
+import {Alert, Button, ButtonLink, Checkbox, ChoiceCard, ErrorSummary, Field, Input, LinkButton, Meter, SaveIndicator, Select, StepMarker, TimeField, ToggleGroup} from "@content-ventures/design-system/v3";
 import {Check, ChevronRight, Clock3, Copy, RefreshCw, Smartphone} from "lucide-react";
 import {RowGroup, TileRow} from "../../../../src/ui/os/rows";
 import {zoneLabel, zones} from "../../../../lib/company-profile.mjs";
@@ -8,7 +8,7 @@ import {codeRead, keptText} from "../../../../lib/onboarding";
 import {cnpjMask, segments, useCompany} from "../../../../lib/onboarding-company";
 import {useHours} from "../../../../lib/onboarding-hours";
 import {ReadingLines} from "../../reading-banner";
-import {useReading} from "../../../../lib/onboarding-reading";
+import {useReading, useReadingRequest} from "../../../../lib/onboarding-reading";
 import {useResult} from "../../../../lib/onboarding-result";
 import {segmentSaid} from "../../../../lib/onboarding-segments.mjs";
 import {useMedia} from "../../../../lib/onboarding-view";
@@ -17,13 +17,15 @@ import {numberText, qrSteps, readsOnly, reconnecting, useWhatsApp} from "../../.
 import {useV2Read} from "../../../../lib/v2-client";
 import {cadenceSaid, skipWords, windowSaid} from "../../../../lib/reading-settings.mjs";
 import {AnalysisScene, ReadingChoice} from "../../reading-settings";
-import {exactReais} from "../../work-queue";
 import {maskedInput} from "../../../operation-fields";
 import {SupportPlace} from "../account";
 import {ReadState} from "../../read-state";
 import {startTour} from "../tour";
-import {DevicesFull, InternalNumbers, Mark, Person, Rich, Title, WeekEditor} from "../shared";
-import {CompanyCard, QrCard, QrScene, ReadingList, ResultWindow, Tree, WeekGrid} from "./scene";
+import {DevicesFull, InternalNumbers, Mark, Rich, Title, WeekEditor} from "../shared";
+import {CompanyCard, QrCard, QrScene, ResultWindow, Tree, WeekGrid} from "./scene";
+import {ReadingWheel} from "./reading-wheel";
+import {useReadingPercent} from "./reading-percent";
+import {ResultContacts} from "./result-excerpt";
 import s from "./setup.module.css";
 
 const wideQuery = "(min-width: 960px)";
@@ -57,7 +59,7 @@ function Layout({flow, children, actions, scene, inline, quiet, line}) {
   const back = flow.before(flow.open);
   return <div className={s.page}>
     <div className={s.panel}>
-      <header className={s.head}><a className={s.brand} href="#dashboard" aria-label={flow.name + ", ir para o Dashboard"}><Mark /><b>{flow.name}</b></a>
+      <header className={s.head}><a className={s.brand} href="#visao" aria-label={flow.name + ", ir para a Visão geral"}><Mark /><b>{flow.name}</b></a>
         {save && <span className={s.saved} data-status={save.status}><SaveIndicator status={save.status} label={save.label} /></span>}
         <span className={s.outTop}><LinkButton tone="text" size="md" disabled={flow.leaving} onClick={flow.later}>{flow.out}</LinkButton></span></header>
       {steps.length > 1 && <p className={s.where}><span>{index + 1} de {steps.length}, {steps[index]?.label}</span>{back && <LinkButton tone="text" size="md" onClick={back}>Voltar</LinkButton>}</p>}
@@ -129,6 +131,7 @@ function CopyLink({link}) {
 }
 function WhatsAppStep({flow, go}) {
   const w = useWhatsApp({session:flow.session,context:flow.context,onConnected:flow.onConnected});
+  const request = useReadingRequest(flow.setup,flow.context,w.connectionId);
   const tree = useTree(flow), mode = w.mode;
   const number = w.pairing?.state === "connected" ? {name:w.number || w.lineName,text:"conectado"} : w.said && w.lineName ? {name:w.lineName,text:w.said.toLocaleLowerCase("pt-BR")} : w.data?.joined ? {name:w.data.joined.name,text:"você atende por ele"} : undefined;
   const treeScene = compact => <Tree {...tree} mode={w.seller ? (mode || w.data?.joined ? "own" : null) : !w.asks || w.view === "connected" ? mode || "shared" : mode} number={number} compact={compact} />;
@@ -150,8 +153,17 @@ function WhatsAppStep({flow, go}) {
     <Button variant="secondary" size="lg" disabled={w.pending} onClick={() => w.answer(false)}>É outro número</Button></>}>
     <Title className={s.title} lead={numberText}>É o mesmo número de antes?</Title>{w.error && <Alert tone="danger" role="alert" compact>{w.error}</Alert>}</Layout>;
   if (w.view === "connected") {
-    return <Layout {...quiet} inline={treeScene(true)} actions={<Button variant="primary" size="lg" onClick={() => go(w.seller ? "entrada" : "configurar/leitura")}>{w.seller ? "Abrir minhas conversas" : "Acompanhar a leitura"}</Button>}>
+    const readings = flow.data.firstReadings ?? [];
+    const previous = flow.manager && !w.checking && w.connectionId && readings.length === 1 &&
+      readings[0].connectionId === w.connectionId && readings[0].stage === "radar";
+    const follow = () => go(w.seller ? "entrada" : "configurar/leitura");
+    const update = async () => {if (await request.start("refresh")) follow();};
+    return <Layout {...quiet} inline={treeScene(true)} actions={previous ? <>
+      <Button variant="primary" size="lg" loading={!!request.pending} onClick={update}>Iniciar nova leitura</Button>
+      <LinkButton tone="text" size="md" disabled={!!request.pending} onClick={follow}>Ver última leitura</LinkButton></> :
+      <Button variant="primary" size="lg" onClick={follow}>{w.seller ? "Abrir minhas conversas" : "Acompanhar a leitura"}</Button>}>
       <Title className={s.title} lead={w.number || w.lineName}>WhatsApp conectado</Title>
+      {request.error && <Alert tone="danger" role="alert" compact>{request.error}</Alert>}
       {w.checking && <p className={s.small} role="status">Conferindo o número. A leitura começa em seguida.</p>}</Layout>;
   }
   if (w.view === "stopped") return <Layout {...quiet} actions={w.stop.action && <><Button variant="primary" size="lg" loading={w.pending} onClick={w.recover}>{w.stop.action}</Button>
@@ -186,16 +198,22 @@ function Meanwhile({flow, reading}) {
 }
 function ReadingStep({flow, go}) {
   const reading = useReading({setup:flow.setup,context:flow.context,go,leave:flow.later});
+  return <ReadingPanel key={[reading.line,reading.diagnostic].join(":")} flow={flow} go={go} reading={reading} />;
+}
+function ReadingPanel({flow, go, reading}) {
   const act = action => action.leave ? flow.later() : action.href ? go(action.href) : reading.ask(action.ask);
-  const {action,progress} = reading, name = flow.name;
+  const {action,progress} = reading;
+  const percent = useReadingPercent(progress,reading.kind === "completed");
   const busy = ["running","queued"].includes(reading.kind);
-  return <Layout flow={flow} line={reading.said} quiet={!reading.conversations.length && !busy} scene={reading.conversations.length || busy ? <ReadingList reading={reading} name={name} /> : <CardOf flow={flow} line={reading.said} />} inline={busy ? <ReadingList compact reading={reading} name={name} /> : null}
-    actions={action && <Button variant="primary" size="lg" loading={!!reading.pending} onClick={() => act(action)}>{action.label}</Button>}>
-    <Title className={s.title} lead={reading.text}>{reading.title}</Title>
+  const wheel = (busy || reading.kind === "completed") && <ReadingWheel reading={reading} percent={percent} context={flow.context} />;
+  return <Layout flow={flow} line={reading.said} quiet={!wheel} scene={wheel || <CardOf flow={flow} line={reading.said} />}
+    actions={action && <><Button variant="primary" size="lg" loading={!!reading.pending && reading.pending !== "refresh"} disabled={reading.pending === "refresh"} onClick={() => act(action)}>{action.label}</Button>
+      {reading.kind === "completed" && flow.manager && flow.data.firstReadings.length === 1 &&
+        <LinkButton tone="text" size="md" disabled={!!reading.pending} onClick={() => reading.ask("refresh")}>{reading.pending ? "Atualizando…" : "Atualizar leitura"}</LinkButton>}</>}>
+    <Title className={wheel ? s.title+" "+s.readingTitle : s.title} lead={reading.text}>{reading.title}</Title>
+    {wheel && <InlineOnly>{wheel}</InlineOnly>}
     <ReadingLines items={flow.data.firstReadings} />
-    {progress && <div className={s.progress}><p role="status"><b>{progress.label}</b><span>{progress.percent}%</span></p><Meter label="Progresso da leitura" value={progress.read} max={progress.total} /></div>}
-    {busy && !progress && <p className={s.small}><Badge tone="gray" dot>{reading.kind === "queued" ? "Na fila" : "Lendo as conversas"}</Badge></p>}
-    {busy && reading.trail.length > 1 && <p className={s.small}>Agora: <b>{reading.trail.find(item => item.state === "current")?.label}</b></p>}
+    {progress && <div className={s.progress}><p><b role="status">{progress.label}</b><span aria-hidden="true">{percent}%</span></p><Meter label="Progresso da leitura" value={percent} /></div>}
     {reading.note && <p className={s.small}>{reading.note}</p>}
     {reading.support && <SupportPlace />}
     {reading.choices.length > 0 && <RowGroup label="O que fazer agora" columns={1}>{reading.choices.map(({id,...row}) => <TileRow key={id} icon={choiceIcons[id]} {...row} onOpen={() => reading.ask(id)} end={<ChevronRight size={16} aria-hidden="true" />} />)}</RowGroup>}
@@ -210,10 +228,9 @@ function ResultStep({flow, go}) {
     <header className={s.head}><span className={s.brand}><Mark /><b>{flow.name}</b><small>leitura concluída</small></span></header>
     <div className={s.resultBody}>
       <Title className={s.resultTitle} lead={result.kind === "none" ? result.note : result.sub}>{result.title}</Title>
-      {result.kind !== "none" && <ReadState read={result.radar}>{() => result.rows.length > 0 && <ul className={s.rows} aria-label="Por onde começar">{result.rows.map(row => <li key={row.id}><Person name={row.title} size="lg" /><span><b>{row.title}</b><small>{row.summary}</small></span>
-        {row.value && <b className={s.value}>{exactReais(row.value)}</b>}</li>)}</ul>}</ReadState>}
+      {result.kind !== "none" && <ReadState read={result.radar}>{() => <ResultContacts rows={result.rows} />}</ReadState>}
     </div>
-    <footer className={s.resultFoot}><LinkButton tone="text" size="md" onClick={() => go("dashboard")}>Agora não</LinkButton>
+    <footer className={s.resultFoot}><LinkButton tone="text" size="md" onClick={() => go("visao")}>Agora não</LinkButton>
       <Button variant="primary" size="lg" disabled={result.waiting} onClick={result.kind === "read" ? () => go("entrada") : result.open}>{result.action}</Button></footer></main>
     <aside className={s.resultScene} aria-label="O que a Zoe encontrou"><ResultWindow result={result} /></aside></div>;
 }

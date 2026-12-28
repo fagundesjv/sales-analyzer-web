@@ -1,13 +1,14 @@
 "use client";
-import {Skeleton} from "@content-ventures/design-system/v3";
 import {ArrowUpDown, Bell, CircleHelp, KeyRound, Laptop, LoaderCircle, Lock, MessageSquareText, Plus} from "lucide-react";
 import {exactReais} from "../../work-queue";
 import {initials, presence} from "../../../../lib/onboarding-names.mjs";
 import {closedExample, hoursGrid, shortDays} from "../../../../lib/onboarding-week.mjs";
-import {contactName, wavePath} from "../../../../lib/onboarding-result.mjs";
+import {wavePath} from "../../../../lib/onboarding-result.mjs";
 import {useRenewal} from "../../../../lib/onboarding-whatsapp";
 import {Person, Zoe} from "../shared";
 import {QrImage} from "../../brand-qr-image";
+import {ResultTide} from "./result-tide";
+import {ResultExcerpt} from "./result-excerpt";
 import s from "./scene.module.css";
 
 const integers = new Intl.NumberFormat("pt-BR");
@@ -82,37 +83,24 @@ const settings = [[KeyRound,"Conta"],[Lock,"Privacidade"],[Laptop,"Aparelhos con
 const PhoneSettings = () => <div className={s.handset} aria-hidden="true"><div><b>Configurações</b>{settings.map(([Icon,label],i) => <span key={label} data-on={i === 2 || undefined}><em><Icon size={17} /></em>{label}</span>)}</div></div>;
 export const QrScene = ({whatsapp}) => <div className={s.middle}><div className={s.pair}><QrCard whatsapp={whatsapp} /><PhoneSettings /></div></div>;
 
-// ---- What the first reading already brought
-export function ReadingList({reading, name, compact}) {
-  const rows = reading.conversations, total = reading.progress?.total;
-  if (!rows.length && !["running","queued"].includes(reading.kind)) return null;
-  const list = <div className={s.list} data-compact={compact || undefined}>
-    <div className={s.listTop}><b>Conversas da {name}</b>{total > 0 && <span>{integers.format(total)}</span>}</div>
-    {rows.length ? <ul>{rows.slice(0,compact ? 5 : 9).map(item => <li key={item.id} data-now={item.id === reading.now || undefined}><Person name={contactName(item)} size="lg" />
-      <span><b>{contactName(item)}</b><small>{item.summary}</small></span>{item.id === reading.now && <em>lendo</em>}</li>)}</ul> :
-      <div className={s.waiting} aria-hidden="true">{[0,1,2,3,4,5].slice(0,compact ? 3 : 6).map(i => <span key={i}><Skeleton shape="circle" width={44} height={44} /><span><Skeleton width={i % 2 ? "38%" : "52%"} /><Skeleton width={i % 2 ? "74%" : "60%"} /></span></span>)}</div>}
-  </div>;
-  return compact ? list : <div className={s.middle}>{list}</div>;
-}
-
 // ---- The result. Numbers the API brings, or the conversation it starts with, and never the same number twice.
-export function Waves({waves, alone, height = 240}) {
+export function Waves({waves, alone, height = 240, result = false}) {
   const values = waves.map(wave => wave.value);
   return <div className={s.waves} data-alone={alone || undefined} style={{"--n":waves.length}}>
     <dl>{waves.map(wave => <div key={wave.label}><dt>{wave.label}</dt><dd>{integers.format(wave.value)}</dd></div>)}</dl>
-    <svg viewBox={"0 0 900 " + height} preserveAspectRatio="none" aria-hidden="true">
-      <path d={wavePath(values,900,height,{lift:26})} /><path d={wavePath(values,900,height,{lift:11})} /><path d={wavePath(values,900,height)} /></svg>
+    {result ? <ResultTide values={values} /> : <svg viewBox={"0 0 900 " + height} preserveAspectRatio="none" aria-hidden="true">
+      <path d={wavePath(values,900,height,{lift:26})} /><path d={wavePath(values,900,height,{lift:11})} /><path d={wavePath(values,900,height)} /></svg>}
   </div>;
 }
 /** The end of the conversation, as both sides wrote it, with the last word of the customer marked. */
 function Letter({result}) {
   return <div className={s.letter}><div className={s.threadTop}><Person name={result.contact} size="lg" /><span><b>{result.contact}</b></span></div>
-    <div className={s.letterBody} data-thread>{result.thread.map(item => <p key={item.key} data-me={item.me || undefined}><span>{item.mark ? <mark>{item.text}</mark> : item.text}</span><small>{item.when}</small></p>)}</div></div>;
+    <div className={s.letterBody} data-thread tabIndex={0} aria-label="Últimas mensagens" role="region">{result.thread.map(item => <p key={item.key} data-me={item.me || undefined}><span>{item.mark ? <mark>{item.text}</mark> : item.text}</span><small>{item.when}</small></p>)}</div></div>;
 }
 const Floor = () => <svg className={s.floor} viewBox="0 0 900 160" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60C170 20 300 96 470 84S760 30 900 66V160H0Z" /><path d="M0 82C170 44 300 114 470 102S760 54 900 88V160H0Z" /></svg>;
-function Numbers({over, big, under, line, waves}) {
+function Numbers({over, big, under, line, waves, result}) {
   return <>{big && <div className={s.sum}>{over && <p>{over}</p>}<b style={{"--len":big.length}}>{big}</b>{line && <strong>{line}</strong>}{under && <small>{under}</small>}</div>}
-    {waves.length > 0 ? <Waves waves={waves} alone={!big} /> : <Floor />}</>;
+    {waves.length > 0 ? <Waves waves={waves} alone={!big} result={result} /> : <Floor />}</>;
 }
 /** The same window for what the account already has, where there is no conversation to open. */
 export const NumbersScene = ({big, line, waves}) => <div className={s.win} data-kind={big ? "money" : "count"}><div className={s.winFlow}><div className={s.window}><Numbers big={big} line={line} waves={waves} /></div></div>
@@ -124,11 +112,12 @@ export function ResultWindow({result}) {
   // Nothing to show that the title does not already say: only Zoe.
   if (result.kind === "read" && result.looking) return <div className={s.win} data-kind="plain" />;
   if (result.kind === "read" && !letter) return <div className={s.win} data-kind="plain"><Floor /><span className={s.zoe}><Zoe size={260} /></span></div>;
-  return <div className={s.win} data-kind={result.kind}><div className={s.winFlow}><div className={s.window}>
-      {letter ? <Letter result={result} /> : <Numbers over={over} big={big} under={result.under} waves={many ? result.waves : []} />}</div>
-    {result.reply ? <p className={s.ready}><span>{result.reply}</span><i>pronta para enviar</i></p> :
-      result.message && !letter && <p className={s.ready} data-from="customer"><b>{result.contact}<time>{result.message.when}</time></b><span>{result.message.text}</span></p>}</div>
+  return <div className={s.win} data-kind={result.kind} data-result><div className={s.winFlow}>
     <span className={s.zoe}><Zoe size={196} /></span>
+    <div className={s.window}>
+      {letter ? <Letter result={result} /> : <Numbers result over={over} big={big} under={result.under} waves={many ? result.waves : []} />}</div>
+    {result.reply ? <div className={s.ready}><ResultExcerpt text={result.reply} contact="Resposta sugerida" message /><i>pronta para enviar</i></div> :
+      result.message && !letter && <div className={s.ready} data-from="customer"><b>{result.contact}<time>{result.message.when}</time></b><ResultExcerpt text={result.message.text} contact={result.contact} message /></div>}</div>
   </div>;
 }
 

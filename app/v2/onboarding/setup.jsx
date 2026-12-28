@@ -6,7 +6,7 @@ import {SentenceSetup} from "./frase/setup";
 import {StandardSetup} from "./padrao/setup";
 import s from "./setup.module.css";
 
-const titles = {company:"Sua empresa",hours:"Horário",analysis:"Análise",whatsapp:"WhatsApp",reading:"Primeira leitura",result:"Resultado"};
+const titles = {company:"Sua empresa",hours:"Horário",analysis:"Análise",whatsapp:"WhatsApp",first_reading:"Primeira leitura",result:"Resultado"};
 const looks = {padrao:StandardSetup,conversa:ConversationSetup,frase:SentenceSetup};
 
 export function Setup({session, route}) {

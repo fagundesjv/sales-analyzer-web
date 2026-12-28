@@ -170,7 +170,9 @@ function Workspace(props) {
   // The signal of use, only where the session turns it on (never in a support session): the server counts the time. Not while the terms wait, nor where the account is stopped: those screens ask for nothing but the account.
   useUsagePulse(session.capabilities?.usage === true && !session.support && !session.terms?.pending && !account.loading && !accountStops(account.data,page),context);
   // In a support session "Sair" is "Sair do suporte": it never ends anyone's login.
-  const signOut = session.support ? leaveSupport : () => logout.run("auth/session", "DELETE", undefined, () => {announceSessionChange(); onSession(null);});
+  const signOut = session.support ? leaveSupport : () => logout.run("auth/session", "DELETE", undefined, () => {
+    announceSessionChange(); onSession(null); window.location.replace("#visao");
+  });
   // A company opened by the team: before the panel, the terms. Nothing else is asked of the API meanwhile.
   if (session.terms?.pending) return <><title>Termos · Sales Analyzer</title><TermsGate session={session} context={context} onSession={onSession} signOut={signOut} leaving={logout.pending} /></>;
   if (account.loading) return <div className={gate.gate} data-sales-mode="integrated"><LoadingSurface full /></div>;
@@ -267,7 +269,7 @@ function OverviewWithLines({context, radar, session}) {
 function CustomerSales() {
   const [epoch, setEpoch] = useState(0);
   const [session, setSession] = useState(undefined);
-  const [route, setRoute] = useState("entrada");
+  const [route, setRoute] = useState("visao");
   const [dark, changeTheme] = useIntegratedTheme();
   const [signingUp, setSigningUp] = useState(false);
   const initial = useV2Read(session === undefined ? "session" : null, undefined, epoch);
@@ -277,7 +279,7 @@ function CustomerSales() {
       // The Radar became the "Precisam de você" filter of Conversas, and the hand-made agenda of Retornos was removed
       // (owner, 22/12): old links land in Conversas.
       if (/^(?:radar|tarefas)(?:[?/]|$)/.test(hash)) {window.location.replace("#entrada");return;}
-      setRoute(hash || "entrada");
+      setRoute(hash || "visao");
     }
     function resync() {setSession(undefined); setEpoch(v => v + 1);}
     changeRoute();
@@ -309,7 +311,14 @@ function CustomerSales() {
           return session.support ? <div style={{"--sales-support-bar":"36px"}}><SupportBar session={session} />{workspace}</div> : workspace;
         })() :
         session === null ? supportTab() ? <SupportEnded /> : route === "recuperar" ? <PasswordRecovery /> :
-          <Login onLogin={value => {announceSessionChange(); setSession(value);}} /> :
+          <Login onLogin={value => {
+            // Old entry points used the Results or Inbox tab. Keep specific links (a conversation, setup, etc.).
+            if (["visao","dashboard","entrada"].includes(route)) {
+              window.history.replaceState(window.history.state,"","#visao");
+              setRoute("visao");
+            }
+            announceSessionChange(); setSession(value);
+          }} /> :
         <div className={gate.gate} data-sales-mode="integrated">{initial.error && initial.error.status !== 401 ? <ReadState read={initial} /> : <LoadingSurface full />}</div>}
     </ThemeV3>
   </ThemeV3>;

@@ -128,12 +128,15 @@ function ZoeFocus({item, line, context}) {
   </>;
 }
 
-export function ZoeLane({items, total, lines, pending, alert, context, restartKey, sweep}) {
-  // Cinco linhas como na V1; numa janela alta, as que couberem até o pé (a fila da V2 traz até 8).
+export function ZoeLane({items, total, lines, alert, context, restartKey}) {
+  // O espaço limita só as linhas visíveis. A seleção percorre a fila inteira.
   const [extra, setExtra] = useState(0);
-  const rows = items.slice(0, LANE_ROWS + extra);
   const [choice, setChoice] = useState({index:0, seq:0, user:false});
-  const active = Math.min(Math.max(choice.index, 0), Math.max(rows.length - 1, 0));
+  const selected = Math.min(choice.index, Math.max(items.length - 1, 0));
+  const size = LANE_ROWS + extra;
+  const start = Math.min(Math.floor(selected / size) * size, Math.max(0,items.length - size));
+  const rows = items.slice(start,start + size), active = selected - start;
+  const focusChoice = useRef(false);
   const laneRef = useRef(null), beamRef = useRef(null), focusRef = useRef(null), rowRefs = useRef([]), lastSeq = useRef(choice.seq);
   const [hovered, setHovered] = useState(false), [keyboard, setKeyboard] = useState(false);
   const [view, setView] = useState({index:active, phase:"idle"});
@@ -145,11 +148,15 @@ export function ZoeLane({items, total, lines, pending, alert, context, restartKe
   useEffect(() => { setChoice(current => ({index:0, seq:current.seq, user:false})); }, [restartKey]);
 
   const hold = useLaneSweep({
-    enabled:sweep && !narrow && !reduced && !hovered && !keyboard && inView && rows.length > 0,
-    length:rows.length, restartKey,
-    onStep:first => onChoose(first ? active : nextPick(active, rows.length), false),
+    enabled:!narrow && !reduced && !hovered && !keyboard && inView && items.length > 0,
+    length:items.length, restartKey,
+    onStep:first => onChoose(first ? selected : nextPick(selected, items.length), false),
   });
-  const choose = index => { hold(); onChoose(index, true); };
+  const choose = index => { hold(); onChoose(start + index, true); };
+  useLayoutEffect(() => {
+    if (focusChoice.current) rowRefs.current[active]?.focus();
+    focusChoice.current = false;
+  },[choice.seq,active]);
 
   const placeBeam = useCallback(run => {
     const row = rowRefs.current[active], focus = focusRef.current, beam = beamRef.current, body = beam?.parentElement;
@@ -205,25 +212,26 @@ export function ZoeLane({items, total, lines, pending, alert, context, restartKe
 
   // Em telas largas o painel troca depois que a linha verde cruzou a linha.
   useEffect(() => {
-    if (!animate || view.index === active) return;
+    if (!animate || view.index === selected) return;
     const out = window.setTimeout(() => setView(current => ({index:current.index, phase:"leaving"})), SWAP_OUT_MS);
-    const swap = window.setTimeout(() => setView({index:active, phase:"entering"}), SWAP_OUT_MS + SWAP_IN_MS);
+    const swap = window.setTimeout(() => setView({index:selected, phase:"entering"}), SWAP_OUT_MS + SWAP_IN_MS);
     return () => { window.clearTimeout(out); window.clearTimeout(swap); };
-  }, [active, animate, view.index]);
+  }, [selected, animate, view.index]);
 
-  const shown = rows[animate ? view.index : active] ?? rows[active];
+  const shown = items[animate ? view.index : selected] ?? items[selected];
   const phase = animate ? view.phase : "idle";
-  const first = rows[0], firstWait = first ? waitLabel(first.waitMinutes ?? 0) : "";
+  const first = items[0], firstWait = first ? waitLabel(first.waitMinutes ?? 0) : "";
 
   const onKey = (event, index) => {
     if (event.key === "Enter" || event.key === " ") { event.preventDefault(); choose(index); return; }
     const move = KEYS[event.key];
     if (!move) return;
     event.preventDefault();
-    const lastIndex = rows.length - 1;
+    index += start;
+    const lastIndex = items.length - 1;
     const to = move === "next" ? Math.min(lastIndex, index + 1) : move === "previous" ? Math.max(0, index - 1) : move === "first" ? 0 : lastIndex;
-    rowRefs.current[to]?.focus();
-    choose(to);
+    focusChoice.current = true;
+    hold(); onChoose(to,true);
   };
 
   return <section ref={laneRef} className={l.lane} data-fill="" aria-label="Esperando resposta"
@@ -233,7 +241,7 @@ export function ZoeLane({items, total, lines, pending, alert, context, restartKe
     <div className={l.head}>
       <p className={l.say}>
         <i className={a.dot} data-pulse={alert.dot ?? undefined} data-tempo={alert.tempo ?? undefined} aria-hidden="true" />
-        {pending ? <span className={l.pending}>{pending}</span> : first ? <span key={restartKey} className={l.line}>
+        {first ? <span key={restartKey} className={l.line}>
           O mais urgente é <b>{first.title || "Contato sem nome"}</b>: {first.temperature === "quente" ? "está quente" : "escreveu por último"} e espera há <span className={l.mono} data-late={(first.waitMinutes ?? 0) > LATE_MINUTES}>{firstWait}</span>.
         </span> : <span key={restartKey} className={l.line}>Ninguém esperando resposta agora.</span>}
       </p>
@@ -248,7 +256,7 @@ export function ZoeLane({items, total, lines, pending, alert, context, restartKe
             const name = item.title || "Contato sem nome", line = lines.get(item.connectionId), late = (item.waitMinutes ?? 0) > LATE_MINUTES;
             const wait = waitLabel(item.waitMinutes ?? 0), value = item.valueCents ? money(item.valueCents) : "—";
             return <li key={item.id} ref={element => { rowRefs.current[index] = element; }} role="option"
-              aria-selected={index === active} tabIndex={index === active ? 0 : -1}
+              aria-setsize={items.length} aria-posinset={start + index + 1} aria-selected={index === active} tabIndex={index === active ? 0 : -1}
               aria-label={[name, {quente:"quente", morno:"morno", frio:"frio"}[item.temperature], `espera de ${wait}`, item.valueCents ? value : "sem valor identificado", line?.owner, line?.name].filter(Boolean).join(", ")}
               className={`${l.cols} ${l.row}`} data-current={index === active} data-temperature={ringOf(item.temperature)}
               style={narrow ? {order:index * 2} : undefined} onClick={() => choose(index)} onKeyDown={event => onKey(event, index)}>

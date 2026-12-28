@@ -322,7 +322,7 @@ export function SalesFrame({
             <use href="/assets/sales-mark.svg#mark" />
           </svg>
         }
-        home="#entrada"
+        home={live ? "#visao" : "#entrada"}
         areas={seller?[...sections,...quick]:sections}
         phoneAreas={!phoneThread ? [...sections, ...(zoeChatOpen ? [phoneZoe] : [])] : undefined}
         phoneMore={phoneMore}
