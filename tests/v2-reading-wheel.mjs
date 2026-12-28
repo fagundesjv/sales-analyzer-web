@@ -1,0 +1,153 @@
+// Compiled onboarding, synthetic WhatsApp history only.
+import assert from "node:assert/strict";
+import {resolve} from "node:path";
+import {chromium} from "playwright";
+import {startOnboarding} from "./fixtures/onboarding/server.mjs";
+
+const host = "roda-teste.localhost";
+const browser = await chromium.launch({channel:"chrome"});
+const web = await startOnboarding(resolve(process.argv[2]),{host});
+const message = "Quero saber se vocês têm a mesa de madeira clara e a poltrona em outras cores. ".repeat(16) + "Qual é o prazo de entrega?";
+const summary = "A cliente pediu um orçamento para entregar os móveis antes da mudança. ".repeat(9) + "Aguarda o prazo.";
+async function check(width,height,scenario,exercise) {
+  const mobile = width <= 600;
+  const context = await browser.newContext({viewport:{width,height},locale:"pt-BR",hasTouch:mobile,isMobile:mobile,
+    reducedMotion:width===1440?"no-preference":"reduce"});
+  const account = web.open(scenario);
+  await context.addCookies([{name:"sa2_session",value:account.token,domain:host,path:"/api/v2",httpOnly:true,sameSite:"Strict"}]);
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror",e=>errors.push(e.message));
+  page.setDefaultTimeout(10000);
+  await page.addInitScript(theme=>localStorage.setItem("sales-v2-integrated-theme",theme),width===320?"light":"dark");
+  const button = name => page.getByRole("button",{name,exact:true});
+  const snapshot = async name => {
+    await page.evaluate(()=>document.fonts.ready);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"A página cabe na tela");
+    if (process.env.SA_EVIDENCE_DIR) await page.screenshot({path:resolve(process.env.SA_EVIDENCE_DIR,name+"-"+width+".png")});
+  };
+  try {
+    await exercise({account,page,button,snapshot,mobile});
+    assert.deepEqual(errors,[]);
+    console.log(scenario,width,height,"OK");
+  } catch (err) {
+    console.error(width,scenario,errors,(await page.locator("body").innerText()).slice(0,800));
+    throw err;
+  } finally {await context.close();}
+}
+
+async function reading({account,page,button,snapshot,mobile}) {
+  const queries = [];
+  let released = false;
+  await page.route("**/api/v2/conversations?*",async route=>{
+    const url = new URL(route.request().url());
+    queries.push(url.searchParams.get("connectionId"));
+    if (!released) return route.fulfill({json:{items:[],nextCursor:null}});
+    await route.continue();
+  });
+  await page.goto(web.origin+"/#configurar/leitura");
+  await page.getByRole("heading",{name:"Recebendo as conversas do seu WhatsApp"}).waitFor();
+  await button("Histórico").waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(),/%|Lendo as conversas/);
+  await snapshot("historico");
+  await button("Próxima etapa").click();
+  await page.getByText(/A Zoe lê as conversas e identifica/).waitFor();
+  const firstList = page.waitForResponse(res=>res.url().includes("/api/v2/conversations?"));
+  account.reading = {stage:"reading",read:11,total:24};
+  await page.getByText("11 de 24 conversas",{exact:true}).waitFor();
+  await page.getByText("45%",{exact:true}).first().waitFor();
+  await firstList;
+  await page.getByText(/Faltam 13 conversas/).waitFor();
+  assert.equal(await page.locator("canvas").first().isVisible(),true);
+  await page.mouse.move(0,0);
+  await snapshot("leitura");
+  released = true;
+  account.reading = {stage:"reading",read:12,total:24};
+  await page.getByText("Pediu o orçamento e ficou sem resposta").waitFor();
+  await button("Próxima conversa").click();
+  await page.getByText("Perguntou sobre a entrega e o prazo").waitFor();
+  await button("Bianca Rocha").click();
+  await page.getByText("Comparou com outra loja").waitFor();
+  await page.keyboard.press("Home");
+  await page.getByText("Pediu o orçamento e ficou sem resposta").waitFor();
+  if (!mobile) {
+    await button("Marina Costa").hover();
+    await page.mouse.wheel(0,120);
+  } else await button("Próxima conversa").tap();
+  await page.getByText("Perguntou sobre a entrega e o prazo").waitFor();
+  const finalList = page.waitForResponse(res=>res.url().includes("/api/v2/conversations?"));
+  account.reading = {stage:"radar",report:{conversations:24,interested:20,open:19,recoverable:11}};
+  await button("Ver o resultado").waitFor();
+  await finalList;
+  await page.getByText("Perguntou sobre a entrega e o prazo").waitFor();
+  assert.ok(queries.length>=3 && queries.every(id=>id===account.lines[0].id));
+  await page.mouse.move(0,0);
+  await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{}))));
+  await snapshot("concluida");
+  await button("Ver o resultado").click();
+  await page.getByRole("heading",{name:"Onze vendas ainda estão na mesa."}).waitFor();
+}
+// The first import may publish all summaries together, with no intermediate count at all.
+async function batch({account,page,button,snapshot}) {
+  account.scenario.only=0;
+  await page.goto(web.origin+"/#configurar/leitura");
+  await button("Leitura").waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(),/%|de [0-9]+ conversas/);
+  const names = ["Alice", "Bento", "Clara", "Davi", "Elisa", "Felipe", "Gabi", "Hugo"];
+  account.items = names.map((name,i)=>({id:crypto.randomUUID(),connectionId:account.lines[0].id,
+    title:name,summary:i===0?summary:"Resumo de "+name}));
+  account.reading = {stage:"radar",report:{conversations:8}};
+  await button("Ver o resultado").waitFor();
+  await button("Alice").waitFor();
+  await button("Alice").press("End");
+  await page.getByText("Resumo de Hugo").waitFor();
+  await button("Próxima conversa").click();
+  await page.getByText(/Aguarda o prazo/).waitFor();
+  await button("Próxima conversa").click();
+  await page.getByText("Resumo de Bento").waitFor();
+  await page.mouse.move(0,0);
+  await snapshot("roda");
+}
+async function result({page,button,snapshot}) {
+  await page.route("**/api/v2/radar?*",async route=>{
+    const response = await route.fetch(), data = await response.json();
+    for (const item of data.items) item.summary=summary;
+    await route.fulfill({response,json:data});
+  });
+  await page.route(/\/api\/v2\/conversations\/[a-f0-9-]+$/,async route=>{
+    const response = await route.fetch(), data = await response.json();
+    data.evidence.at(-1).text=message;
+    await route.fulfill({response,json:data});
+  });
+  await page.goto(web.origin+"/#configurar/resultado");
+  const cta = button("Responder a Marina"), more = button("Ver mensagem completa de Marina Costa");
+  await cta.waitFor();
+  await more.waitFor();
+  await button("Ver resumo de Marina Costa").waitFor();
+  await snapshot("resultado");
+  const height=page.viewportSize().height;
+  for(const item of [cta,more,page.locator("aside dd").last()]){
+    const box = await item.boundingBox();
+    assert.ok(box.y>=0 && box.y+box.height<=height,JSON.stringify(box));
+  }
+  assert.equal(await page.locator("aside dd").count(),4);
+  await more.click();
+  await page.getByRole("dialog").getByText(/Qual é o prazo de entrega/).waitFor();
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({state:"detached"});
+  await button("Ver resumo de Marina Costa").click();
+  await page.getByRole("dialog").getByText(/Aguarda o prazo/).waitFor();
+}
+try {
+  for(const [w,h] of [[1440,860],[390,844],[320,650],[1024,680]]) await check(w,h,"res-contagem",result);
+  for(const [w,h] of [[1366,768],[320,650]]) await check(w,h,"lei-sem-total",batch);
+  for(const [w,h] of [[1440,860],[390,844]]) await check(w,h,"lei-historico",reading);
+} catch (error) {
+  console.error(error);
+  process.exitCode = 1;
+} finally {
+  await web.close();
+  // Chrome can exit before Playwright acknowledges the close on macOS.
+  await Promise.race([browser.close(),new Promise(done=>setTimeout(done,10000))]);
+  process.exit();
+}

@@ -1,6 +1,6 @@
 "use client";
 import {useState} from "react";
-import {Alert, Badge, Button, ButtonLink, Checkbox, ChoiceCard, ErrorSummary, Field, Input, LinkButton, Meter, SaveIndicator, Select, StepMarker, TimeField, ToggleGroup} from "@content-ventures/design-system/v3";
+import {Alert, Avatar, Button, ButtonLink, Checkbox, ChoiceCard, ErrorSummary, Field, Input, LinkButton, Meter, SaveIndicator, Select, StepMarker, TimeField, ToggleGroup} from "@content-ventures/design-system/v3";
 import {Check, ChevronRight, Clock3, Copy, RefreshCw, Smartphone} from "lucide-react";
 import {RowGroup, TileRow} from "../../../../src/ui/os/rows";
 import {zoneLabel, zones} from "../../../../lib/company-profile.mjs";
@@ -22,8 +22,10 @@ import {maskedInput} from "../../../operation-fields";
 import {SupportPlace} from "../account";
 import {ReadState} from "../../read-state";
 import {startTour} from "../tour";
-import {DevicesFull, InternalNumbers, Mark, Person, Rich, Title, WeekEditor} from "../shared";
-import {CompanyCard, QrCard, QrScene, ReadingList, ResultWindow, Tree, WeekGrid} from "./scene";
+import {DevicesFull, InternalNumbers, Mark, Rich, Title, WeekEditor} from "../shared";
+import {CompanyCard, QrCard, QrScene, ResultWindow, Tree, WeekGrid} from "./scene";
+import {ReadingWheel} from "./reading-wheel";
+import {ResultExcerpt} from "./result-excerpt";
 import s from "./setup.module.css";
 
 const wideQuery = "(min-width: 960px)";
@@ -187,15 +189,14 @@ function Meanwhile({flow, reading}) {
 function ReadingStep({flow, go}) {
   const reading = useReading({setup:flow.setup,context:flow.context,go,leave:flow.later});
   const act = action => action.leave ? flow.later() : action.href ? go(action.href) : reading.ask(action.ask);
-  const {action,progress} = reading, name = flow.name;
+  const {action,progress} = reading;
   const busy = ["running","queued"].includes(reading.kind);
-  return <Layout flow={flow} line={reading.said} quiet={!reading.conversations.length && !busy} scene={reading.conversations.length || busy ? <ReadingList reading={reading} name={name} /> : <CardOf flow={flow} line={reading.said} />} inline={busy ? <ReadingList compact reading={reading} name={name} /> : null}
+  const wheel = (busy || reading.kind === "completed") && <ReadingWheel key={[reading.line,reading.diagnostic].join(":")} reading={reading} context={flow.context} />;
+  return <Layout flow={flow} line={reading.said} quiet={!wheel} scene={wheel || <CardOf flow={flow} line={reading.said} />} inline={wheel}
     actions={action && <Button variant="primary" size="lg" loading={!!reading.pending} onClick={() => act(action)}>{action.label}</Button>}>
     <Title className={s.title} lead={reading.text}>{reading.title}</Title>
     <ReadingLines items={flow.data.firstReadings} />
     {progress && <div className={s.progress}><p role="status"><b>{progress.label}</b><span>{progress.percent}%</span></p><Meter label="Progresso da leitura" value={progress.read} max={progress.total} /></div>}
-    {busy && !progress && <p className={s.small}><Badge tone="gray" dot>{reading.kind === "queued" ? "Na fila" : "Lendo as conversas"}</Badge></p>}
-    {busy && reading.trail.length > 1 && <p className={s.small}>Agora: <b>{reading.trail.find(item => item.state === "current")?.label}</b></p>}
     {reading.note && <p className={s.small}>{reading.note}</p>}
     {reading.support && <SupportPlace />}
     {reading.choices.length > 0 && <RowGroup label="O que fazer agora" columns={1}>{reading.choices.map(({id,...row}) => <TileRow key={id} icon={choiceIcons[id]} {...row} onOpen={() => reading.ask(id)} end={<ChevronRight size={16} aria-hidden="true" />} />)}</RowGroup>}
@@ -210,7 +211,7 @@ function ResultStep({flow, go}) {
     <header className={s.head}><span className={s.brand}><Mark /><b>{flow.name}</b><small>leitura concluída</small></span></header>
     <div className={s.resultBody}>
       <Title className={s.resultTitle} lead={result.kind === "none" ? result.note : result.sub}>{result.title}</Title>
-      {result.kind !== "none" && <ReadState read={result.radar}>{() => result.rows.length > 0 && <ul className={s.rows} aria-label="Por onde começar">{result.rows.map(row => <li key={row.id}><Person name={row.title} size="lg" /><span><b>{row.title}</b><small>{row.summary}</small></span>
+      {result.kind !== "none" && <ReadState read={result.radar}>{() => result.rows.length > 0 && <ul className={s.rows} aria-label="Por onde começar">{result.rows.map(row => <li key={row.id}><Avatar name={row.title} size="lg" decorative /><span><b>{row.title}</b><small><ResultExcerpt text={row.summary} contact={row.title} /></small></span>
         {row.value && <b className={s.value}>{exactReais(row.value)}</b>}</li>)}</ul>}</ReadState>}
     </div>
     <footer className={s.resultFoot}><LinkButton tone="text" size="md" onClick={() => go("dashboard")}>Agora não</LinkButton>
